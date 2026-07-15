@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+**/node_modules/
+
+# environment variables (secrets - never commit these)
+.env
+**/.env
+.env.local
+
+# build outputs
+.next/
+dist/
+build/
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
