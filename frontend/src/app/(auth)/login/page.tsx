@@ -16,30 +16,31 @@ export default function LoginPage() {
               src="/images/persone-logo.png"
               alt="Persone"
               width={170}
-              height={42}
+              height={40}
+              priority
+              style={{
+                width: "170px",
+                height: "auto",
+              }}
             />
           </div>
 
-          <div className="login-header-right">
-            Enterprise secure access
-          </div>
+          <div className="login-header-right">Enterprise secure access</div>
         </header>
 
         {/* Content */}
         <div className="login-content">
           {/* Left Side */}
           <div className="login-left">
-            <p className="login-subtitle">
-              PEOPLE OPERATIONS, ELEVATED
-            </p>
+            <p className="login-subtitle">PEOPLE OPERATIONS, ELEVATED</p>
 
             <h1 className="login-title">
               Build a workplace where everyone can thrive.
             </h1>
 
             <p className="login-description">
-              One secure platform for your workforce, performance,
-              payroll, and everyday people operations.
+              One secure platform for your workforce, performance, payroll, and
+              everyday people operations.
             </p>
 
             <div className="login-stats">
