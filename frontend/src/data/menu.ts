@@ -1,22 +1,27 @@
-export const menuItems = [
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    roles: ["SUPERADMIN", "EMPLOYEE"],
-  },
-  {
-    title: "Employees",
-    href: "/employees",
-    roles: ["SUPERADMIN"],
-  },
-  {
-    title: "Attendance",
-    href: "/attendance",
-    roles: ["SUPERADMIN", "EMPLOYEE"],
-  },
-  {
-    title: "Payroll",
-    href: "/payroll",
-    roles: ["SUPERADMIN"],
-  },
-];
+export const menu = {
+  admin: [
+    {
+      name: "Dashboard",
+      href: "/dashboard",
+    },
+    {
+      name: "Employees",
+      href: "/employees",
+    },
+    {
+      name: "Settings",
+      href: "/settings",
+    },
+  ],
+
+  employee: [
+    {
+      name: "Dashboard",
+      href: "/dashboard",
+    },
+    {
+      name: "Profile",
+      href: "/profile",
+    },
+  ],
+};

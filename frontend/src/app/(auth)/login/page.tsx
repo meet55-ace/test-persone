@@ -1,8 +1,22 @@
+"use client"
 import LoginForm from "@/components/auth/LoginForm";
 import Image from "next/image";
 import "@/styles/login.css";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+
 
 export default function LoginPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      router.push("/dashboard");
+    }
+  }, [router]);
   return (
     <main className="login-page">
       <div className="login-shape login-shape-left"></div>
