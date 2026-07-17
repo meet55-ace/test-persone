@@ -1,16 +1,54 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 
+import { login } from "@/lib/auth";
+
 export default function LoginForm() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // Fake login for now
-    console.log("Login Clicked");
+    if (!email || !password) {
+      toast.error("Please enter email and password.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await login({
+        email,
+        password,
+      });
+
+      localStorage.setItem("token", response.token);
+
+      localStorage.setItem("user", JSON.stringify(response.user));
+
+      toast.success("Login successful");
+
+      router.push("/dashboard");
+    } catch (error) {
+      if (error instanceof Error) {
+        toast.error(error.message);
+      } else {
+        toast.error("Something went wrong.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -26,14 +64,10 @@ export default function LoginForm() {
 
         <div>
           <h2 className="login-heading">Welcome back</h2>
-          {/* <p className="login-subheading">
-        Sign in to your Super Admin account
-      </p> */}
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="login-form">
-        {/* email */}
         <div className="form-group">
           <label>Work email</label>
 
@@ -44,11 +78,12 @@ export default function LoginForm() {
               type="email"
               placeholder="Enter your username"
               className="form-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
         </div>
 
-        {/* Password */}
         <div className="form-group">
           <label>Password</label>
 
@@ -59,6 +94,8 @@ export default function LoginForm() {
               type={showPassword ? "text" : "password"}
               placeholder="Enter your password"
               className="form-input password-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
 
             <button
@@ -82,9 +119,10 @@ export default function LoginForm() {
           </button>
         </div>
 
-        <button type="submit" className="login-btn">
-          Sign in securely
-          <ArrowRight size={18} />
+        <button type="submit" className="login-btn" disabled={loading}>
+          {loading ? "Signing in..." : "Sign in securely"}
+
+          {!loading && <ArrowRight size={18} />}
         </button>
       </form>
 
