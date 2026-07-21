@@ -5,7 +5,12 @@ import authRouter from './auth.js';
 import employeesRouter from './routes/employees.js';
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
+  })
+);
 app.use(express.json()); // lets req.body work for JSON requests
 
 app.use('/api/auth', authRouter); // so POST /login becomes POST /api/auth/login
@@ -28,7 +33,7 @@ app.get('/api/test-admin-only', verifyToken, requireRole('admin'), (req, res) =>
 });
 
 
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
