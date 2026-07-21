@@ -6,10 +6,10 @@ import {
   clearStorage,
 } from "./storage";
 
-interface LoginData {
-  email: string;
-  password: string;
-}
+// interface LoginData {
+//   email: string;
+//   password: string;
+// }
 
 export async function login(
   data: LoginPayload
