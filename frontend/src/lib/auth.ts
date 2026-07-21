@@ -1,22 +1,36 @@
+import { api } from "./api";
 import { LoginPayload, LoginResponse } from "@/types/auth";
+import {
+  setToken,
+  setUser,
+  clearStorage,
+} from "./storage";
 
-export async function login(data: LoginPayload): Promise<LoginResponse> {
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/auth/login`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    },
-  );
+// interface LoginData {
+//   email: string;
+//   password: string;
+// }
 
-  const result = await response.json();
+export async function login(
+  data: LoginPayload
+): Promise<LoginResponse> {
 
-  if (!response.ok) {
-    throw new Error(result.error || "Login failed");
+  const response = await api("/auth/login", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify(data),
+  });
+
+  setToken(response.token);
+  setUser(response.user);
+
+  return response;
+}
+
+export function logout() {
+  clearStorage();
+
+  if (typeof window !== "undefined") {
+    window.location.href = "/login";
   }
-
-  return result;
 }
