@@ -1,6 +1,7 @@
 # Employees API
 
-**Base URL:** `http://localhost:5000/api`
+**Base URL (local):** `http://localhost:5000/api`
+**Base URL (live):** `https://hrm-system-vajr.onrender.com/api`
 
 All routes below require:
 ```
@@ -12,6 +13,7 @@ Authorization: Bearer <token>
 | 401 | No token / invalid or expired token |
 | 403 | Valid token, but wrong role for this route |
 | 404 | Employee not found |
+| 409 | Email or username already exists |
 | 500 | Server error |
 
 ---
@@ -27,15 +29,14 @@ POST /employees
 **Body:**
 ```json
 {
-  "name": "Priya Mehta",
-  "department": "HR",
-  "position": "HR Executive",
-  "joining_date": "2023-01-15",
+  "first_name": "Priya",
+  "last_name": "Mehta",
   "email": "priya@hrm.com",
+  "username": "priya.mehta",
   "password": "priya123"
 }
 ```
-Required: `name`, `email`, `password`. Optional: `department`, `position`, `joining_date`.
+Required: `first_name`, `email`, `username`, `password`. Optional: `last_name`.
 
 **Success — 201:**
 ```json
@@ -43,23 +44,22 @@ Required: `name`, `email`, `password`. Optional: `department`, `position`, `join
   "message": "Employee created successfully",
   "employee": {
     "id": 2,
-    "name": "Priya Mehta",
-    "department": "HR",
-    "position": "HR Executive",
-    "joining_date": "2023-01-15",
-    "email": "priya@hrm.com"
+    "first_name": "Priya",
+    "last_name": "Mehta",
+    "email": "priya@hrm.com",
+    "username": "priya.mehta"
   }
 }
 ```
 
-**Error — 409 (duplicate email):**
+**Error — 409 (duplicate email or username):**
 ```json
-{ "error": "An account with this email already exists" }
+{ "error": "An account with this email or username already exists" }
 ```
 
 **Error — 400 (missing fields):**
 ```json
-{ "error": "Name, email, and password are required" }
+{ "error": "First name, email, username, and password are required" }
 ```
 
 ---
@@ -73,8 +73,8 @@ GET /employees
 **Success — 200:**
 ```json
 [
-  { "id": 2, "name": "Priya Mehta", "department": "HR", "position": "HR Executive", "joining_date": "2023-01-15" },
-  { "id": 1, "name": "Aarav Shah", "department": "Engineering", "position": "Backend Developer", "joining_date": "2023-01-15" }
+  { "id": 2, "first_name": "Priya", "last_name": "Mehta", "email": "priya@hrm.com", "username": "priya.mehta" },
+  { "id": 1, "first_name": "Aarav", "last_name": "Shah", "email": "aarav@hrm.com", "username": "aarav.shah" }
 ]
 ```
 
@@ -92,10 +92,10 @@ No parameters needed — the server reads `employee_id` from the token itself.
 ```json
 {
   "id": 2,
-  "name": "Priya Mehta",
-  "department": "HR",
-  "position": "HR Executive",
-  "joining_date": "2023-01-15"
+  "first_name": "Priya",
+  "last_name": "Mehta",
+  "email": "priya@hrm.com",
+  "username": "priya.mehta"
 }
 ```
 
@@ -108,41 +108,48 @@ No parameters needed — the server reads `employee_id` from the token itself.
 
 ## 4. Update Employee (Admin only)
 
-Updates employee details only — does **not** change their email or password.
+Updates name always. Email/username only update if provided in the body.
 
 ```
 PUT /employees/:id
 ```
 Example: `PUT /employees/2`
 
-**Body:**
+**Body (name only):**
 ```json
 {
-  "name": "Priya Mehta",
-  "department": "HR",
-  "position": "Senior HR Executive",
-  "joining_date": "2023-01-15"
+  "first_name": "Priya",
+  "last_name": "Mehta Updated"
 }
 ```
-`name` is required. Others optional (send the full object to avoid clearing fields, since this replaces all four columns).
+
+**Body (also changing email/username):**
+```json
+{
+  "first_name": "Priya",
+  "last_name": "Mehta",
+  "email": "priya.new@hrm.com",
+  "username": "priya.new"
+}
+```
+`first_name` is required on every call.
 
 **Success — 200:**
 ```json
 {
   "message": "Employee updated successfully",
-  "employee": {
-    "id": 2,
-    "name": "Priya Mehta",
-    "department": "HR",
-    "position": "Senior HR Executive",
-    "joining_date": "2023-01-15"
-  }
+  "employee": { "id": 2, "first_name": "Priya", "last_name": "Mehta Updated" }
 }
 ```
 
 **Error — 404:**
 ```json
 { "error": "Employee not found" }
+```
+
+**Error — 409 (email/username taken by someone else):**
+```json
+{ "error": "Email or username already in use" }
 ```
 
 ---
@@ -166,7 +173,7 @@ Example: `DELETE /employees/2`
 { "error": "Employee not found" }
 ```
 
-⚠️ **This is permanent** — no soft-delete/archive exists yet. Confirm with the user before calling this in the UI (e.g. a confirmation modal).
+⚠️ **This is permanent** — no soft-delete/archive exists yet. Confirm with the user before calling this in the UI.
 
 ---
 
@@ -181,6 +188,7 @@ Example: `DELETE /employees/2`
 | `/employees/:id` | DELETE | admin | Delete employee + login |
 
 ## Not built yet
-- Changing an employee's email/password after creation
+- Password change/reset after creation
 - Pagination/search/filtering on the list endpoint
 - Soft delete / archive instead of hard delete
+- Extended profile fields (department, position, family, bank details, etc. — designed earlier, not yet re-added to this simplified schema)
