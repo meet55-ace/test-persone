@@ -25,7 +25,13 @@ export async function api(
     headers,
   });
 
-  const data = await response.json();
+  let data: any = {};
+
+  try {
+    data = await response.json();
+  } catch {
+    data = {};
+  }
 
   if (!response.ok) {
     if (
@@ -41,7 +47,11 @@ export async function api(
       throw new Error("Session expired. Please login again.");
     }
 
-    throw new Error(data.error || "Something went wrong");
+    throw new Error(
+      data.error ||
+      data.message ||
+      "Something went wrong."
+    );
   }
 
   return data;

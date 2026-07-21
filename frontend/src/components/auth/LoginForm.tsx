@@ -17,7 +17,7 @@ export default function LoginForm() {
   const router = useRouter();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -26,16 +26,20 @@ export default function LoginForm() {
   ) => {
     e.preventDefault();
 
-    const trimmedEmail = email.trim();
+    const trimmedLoginId = loginId.trim();
     const trimmedPassword = password.trim();
 
-    if (!trimmedEmail && !trimmedPassword) {
-      toast.error("Please enter your email and password.");
+    if (!trimmedLoginId && !trimmedPassword) {
+      toast.error(
+        "Please enter your email or username and password."
+      );
       return;
     }
 
-    if (!trimmedEmail) {
-      toast.error("Please enter your email.");
+    if (!trimmedLoginId) {
+      toast.error(
+        "Please enter your email or username."
+      );
       return;
     }
 
@@ -44,18 +48,14 @@ export default function LoginForm() {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailRegex.test(trimmedEmail)) {
-      toast.error("Please enter a valid email address.");
-      return;
-    }
+    const isEmail = trimmedLoginId.includes("@");
 
     try {
       setLoading(true);
 
       await login({
-        email: trimmedEmail,
+        email: isEmail ? trimmedLoginId : "",
+        username: isEmail ? "" : trimmedLoginId,
         password: trimmedPassword,
       });
 
@@ -64,9 +64,36 @@ export default function LoginForm() {
       router.push("/dashboard");
     } catch (error) {
       if (error instanceof Error) {
-        toast.error(error.message);
+        switch (error.message) {
+          case "Invalid email/username or password":
+            toast.error(
+              "Invalid email/username or password."
+            );
+            break;
+
+          case "Email/username and password are required":
+            toast.error(
+              "Please enter your email/username and password."
+            );
+            break;
+
+          case "Login failed":
+            toast.error(
+              "Unable to login. Please try again."
+            );
+            break;
+
+          case "Session expired. Please login again.":
+            toast.error(error.message);
+            break;
+
+          default:
+            toast.error(error.message);
+        }
       } else {
-        toast.error("Something went wrong. Please try again.");
+        toast.error(
+          "Something went wrong. Please try again."
+        );
       }
     } finally {
       setLoading(false);
@@ -85,24 +112,34 @@ export default function LoginForm() {
         </div>
 
         <div>
-          <h2 className="login-heading">Welcome back</h2>
+          <h2 className="login-heading">
+            Welcome back
+          </h2>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="login-form">
+      <form
+        onSubmit={handleSubmit}
+        className="login-form"
+      >
         <div className="form-group">
-          <label>Work email</label>
+          <label>Email or Username</label>
 
           <div className="input-wrapper">
-            <Mail size={18} className="input-icon" />
+            <Mail
+              size={18}
+              className="input-icon"
+            />
 
             <input
-              type="email"
-              placeholder="Enter your email"
+              type="text"
+              placeholder="Enter your email or username"
               className="form-input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
+              value={loginId}
+              onChange={(e) =>
+                setLoginId(e.target.value)
+              }
+              autoComplete="username"
               disabled={loading}
             />
           </div>
@@ -112,14 +149,21 @@ export default function LoginForm() {
           <label>Password</label>
 
           <div className="input-wrapper">
-            <LockKeyhole size={18} className="input-icon" />
+            <LockKeyhole
+              size={18}
+              className="input-icon"
+            />
 
             <input
-              type={showPassword ? "text" : "password"}
+              type={
+                showPassword ? "text" : "password"
+              }
               placeholder="Enter your password"
               className="form-input password-input"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) =>
+                setPassword(e.target.value)
+              }
               autoComplete="current-password"
               disabled={loading}
             />
@@ -128,7 +172,9 @@ export default function LoginForm() {
               type="button"
               className="password-toggle"
               onClick={() =>
-                setShowPassword((prev) => !prev)
+                setShowPassword(
+                  (prev) => !prev
+                )
               }
               aria-label={
                 showPassword
@@ -147,7 +193,10 @@ export default function LoginForm() {
 
         <div className="login-options">
           <label className="remember-me">
-            <input type="checkbox" defaultChecked />
+            <input
+              type="checkbox"
+              defaultChecked
+            />
             <span>Remember me</span>
           </label>
         </div>
@@ -157,16 +206,21 @@ export default function LoginForm() {
           className="login-btn"
           disabled={loading}
         >
-          {loading ? "Signing in..." : "Sign in securely"}
+          {loading
+            ? "Signing in..."
+            : "Sign in securely"}
 
-          {!loading && <ArrowRight size={18} />}
+          {!loading && (
+            <ArrowRight size={18} />
+          )}
         </button>
       </form>
 
       <p className="login-help">
         Need help?
         <button type="button">
-          Contact your organization administrator
+          Contact your organization
+          administrator
         </button>
       </p>
     </div>
