@@ -25,7 +25,7 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
   }
 });
 
-// GET /api/projects — any logged-in user (needed for sidebar filter)
+// GET /api/projects — any logged-in user (needed for sidebar hello)
 router.get('/', verifyToken, async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT id, name, description FROM projects ORDER BY name');
