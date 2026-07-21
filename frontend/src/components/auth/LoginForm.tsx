@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+} from "lucide-react";
 
 import { login } from "@/lib/auth";
 
@@ -11,31 +17,47 @@ export default function LoginForm() {
   const router = useRouter();
 
   const [showPassword, setShowPassword] = useState(false);
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
 
-    if (!email || !password) {
-      toast.error("Please enter email and password.");
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
+
+    if (!trimmedEmail && !trimmedPassword) {
+      toast.error("Please enter your email and password.");
+      return;
+    }
+
+    if (!trimmedEmail) {
+      toast.error("Please enter your email.");
+      return;
+    }
+
+    if (!trimmedPassword) {
+      toast.error("Please enter your password.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(trimmedEmail)) {
+      toast.error("Please enter a valid email address.");
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await login({
-        email,
-        password,
+      await login({
+        email: trimmedEmail,
+        password: trimmedPassword,
       });
-
-      localStorage.setItem("token", response.token);
-
-      localStorage.setItem("user", JSON.stringify(response.user));
 
       toast.success("Login successful");
 
@@ -44,7 +66,7 @@ export default function LoginForm() {
       if (error instanceof Error) {
         toast.error(error.message);
       } else {
-        toast.error("Something went wrong.");
+        toast.error("Something went wrong. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -76,10 +98,12 @@ export default function LoginForm() {
 
             <input
               type="email"
-              placeholder="Enter your username"
+              placeholder="Enter your email"
               className="form-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              disabled={loading}
             />
           </div>
         </div>
@@ -96,14 +120,27 @@ export default function LoginForm() {
               className="form-input password-input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={loading}
             />
 
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
               className="password-toggle"
+              onClick={() =>
+                setShowPassword((prev) => !prev)
+              }
+              aria-label={
+                showPassword
+                  ? "Hide password"
+                  : "Show password"
+              }
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPassword ? (
+                <EyeOff size={18} />
+              ) : (
+                <Eye size={18} />
+              )}
             </button>
           </div>
         </div>
@@ -113,13 +150,13 @@ export default function LoginForm() {
             <input type="checkbox" defaultChecked />
             <span>Remember me</span>
           </label>
-
-          <button type="button" className="forgot-password">
-            Forgot password?
-          </button>
         </div>
 
-        <button type="submit" className="login-btn" disabled={loading}>
+        <button
+          type="submit"
+          className="login-btn"
+          disabled={loading}
+        >
           {loading ? "Signing in..." : "Sign in securely"}
 
           {!loading && <ArrowRight size={18} />}
@@ -128,7 +165,9 @@ export default function LoginForm() {
 
       <p className="login-help">
         Need help?
-        <button type="button">Contact your organization administrator</button>
+        <button type="button">
+          Contact your organization administrator
+        </button>
       </p>
     </div>
   );
