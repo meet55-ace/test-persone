@@ -10,6 +10,7 @@ export function useAuth() {
   const [user] = useState<User | null>(() => getUser());
   const [loading] = useState(false);
 
+  // check
   return {
     user,
     token,
