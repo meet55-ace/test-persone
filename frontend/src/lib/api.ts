@@ -6,10 +6,15 @@ type RequestOptions = RequestInit & {
   auth?: boolean;
 };
 
-export async function api(
+type ApiError = {
+  error?: string;
+  message?: string;
+};
+
+export async function api<T>(
   endpoint: string,
   options: RequestOptions = {}
-) {
+): Promise<T> {
   const token = getToken();
 
   const headers = new Headers(options.headers);
@@ -25,13 +30,16 @@ export async function api(
     headers,
   });
 
-  const data = await response.json();
+  let data: T | ApiError = {} as T;
+
+  try {
+    data = await response.json();
+  } catch {
+    data = {} as T;
+  }
 
   if (!response.ok) {
-    if (
-      response.status === 401 &&
-      options.auth !== false
-    ) {
+    if (response.status === 401 && options.auth !== false) {
       clearStorage();
 
       if (typeof window !== "undefined") {
@@ -41,8 +49,14 @@ export async function api(
       throw new Error("Session expired. Please login again.");
     }
 
-    throw new Error(data.error || "Something went wrong");
+    const error = data as ApiError;
+
+    throw new Error(
+      error.error ||
+      error.message ||
+      "Something went wrong."
+    );
   }
 
-  return data;
+  return data as T;
 }

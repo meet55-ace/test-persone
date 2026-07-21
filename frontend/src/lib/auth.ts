@@ -1,25 +1,33 @@
 import { api } from "./api";
-import { LoginPayload, LoginResponse } from "@/types/auth";
-import {
-  setToken,
-  setUser,
-  clearStorage,
-} from "./storage";
+import { setToken, setUser } from "./storage";
 
-// interface LoginData {
-//   email: string;
-//   password: string;
-// }
+type LoginRequest = {
+  email?: string;
+  username?: string;
+  password: string;
+};
+
+type User = {
+  id: number;
+  email: string;
+  username: string;
+  role: "admin" | "employee";
+  employee_id: number | null;
+};
+
+type LoginResponse = {
+  token: string;
+  user: User;
+};
 
 export async function login(
-  data: LoginPayload
+  credentials: LoginRequest
 ): Promise<LoginResponse> {
-
-  const response = await api("/auth/login", {
-    method: "POST",
-    auth: false,
-    body: JSON.stringify(data),
-  });
+  const response = await api<LoginResponse>("/auth/login", {
+  method: "POST",
+  auth: false,
+  body: JSON.stringify(credentials),
+});
 
   setToken(response.token);
   setUser(response.user);
@@ -28,9 +36,8 @@ export async function login(
 }
 
 export function logout() {
-  clearStorage();
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
 
-  if (typeof window !== "undefined") {
-    window.location.href = "/login";
-  }
+  window.location.href = "/login";
 }
