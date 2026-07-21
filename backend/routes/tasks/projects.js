@@ -1,6 +1,6 @@
 // routes/tasks/projects.js
 import { Router } from 'express';
-import pool from '../../../../db.js';
+import pool from '../../db.js';  
 import { verifyToken, requireRole } from '../../middleware/auth.js';
 
 const router = Router();

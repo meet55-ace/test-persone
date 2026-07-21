@@ -2,6 +2,7 @@
 import express from 'express';
 import cors from 'cors';
 import authRouter from './auth.js';
+import pool from './db.js';  
 import employeesRouter from './routes/employees.js';
 import projectsRouter from './routes/tasks/projects.js';
 import tasksRouter from './routes/tasks/tasks.js';
