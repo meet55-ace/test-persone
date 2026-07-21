@@ -23,11 +23,11 @@ type LoginResponse = {
 export async function login(
   credentials: LoginRequest
 ): Promise<LoginResponse> {
-  const response = await api("/auth/login", {
-    method: "POST",
-    auth: false,
-    body: JSON.stringify(credentials),
-  });
+  const response = await api<LoginResponse>("/auth/login", {
+  method: "POST",
+  auth: false,
+  body: JSON.stringify(credentials),
+});
 
   setToken(response.token);
   setUser(response.user);

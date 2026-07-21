@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { getToken, getUser } from "@/lib/storage";
 
 type User = {
@@ -12,24 +11,13 @@ type User = {
 };
 
 export default function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const storedUser = getUser();
-    const storedToken = getToken();
-
-    setUser(storedUser);
-    setToken(storedToken);
-
-    setLoading(false);
-  }, []);
+  const token = getToken();
+  const user = getUser();
 
   return {
-    user,
+    user: user as User | null,
     token,
-    loading,
+    loading: false,
     isAuthenticated: !!token,
     isAdmin: user?.role === "admin",
     isEmployee: user?.role === "employee",
