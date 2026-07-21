@@ -1,7 +1,18 @@
-// hash.js — run this once to generate a hashed password, then delete it
-import bcrypt from 'bcrypt';
+import bcrypt from "bcrypt";
 
-const plainPassword = 'admin123'; // change this to whatever you want your admin password to be
+const plainPassword = "admin123"; // Change this password if needed
 
-const hashed = await bcrypt.hash(plainPassword, 10);
-console.log(hashed);
+async function generateHash() {
+  try {
+    const hashedPassword = await bcrypt.hash(plainPassword, 10);
+
+    console.log("Plain Password :", plainPassword);
+    console.log("Hashed Password:", hashedPassword);
+  } catch (err) {
+    console.error("Error generating hash:", err);
+  } finally {
+    process.exit();
+  }
+}
+
+generateHash();
