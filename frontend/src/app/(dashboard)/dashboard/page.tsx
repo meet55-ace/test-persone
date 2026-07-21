@@ -1,26 +1,32 @@
 "use client";
 
 import { useAuth } from "@/hooks/useAuth";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 
-export default function DashboardPage() {
-  const { user } = useAuth();
-   const router = useRouter();
-
-   useEffect(() => {
-     const token = localStorage.getItem("token");
-
-     if (!token) {
-       router.push("/login");
-     }
-   }, [router]);
+export default function Dashboard() {
+  const { user, logout } = useAuth();
 
   return (
-    <div className="p-10">
-      <h1 className="text-4xl font-bold">
-        {user?.role === "admin" ? "Hello Super Admin" : "Hello Employee"}
-      </h1>
+    <div style={{ padding: "40px" }}>
+      <h1>Good Morning, {user?.first_name}</h1>
+
+      <p>Role: {user?.role}</p>
+
+      <br />
+
+      <button
+        onClick={logout}
+        style={{
+          padding: "10px 20px",
+          cursor: "pointer",
+          borderRadius: "8px",
+          border: "none",
+          background: "#ef4444",
+          color: "#fff",
+          fontWeight: 600,
+        }}
+      >
+        Logout
+      </button>
     </div>
   );
 }
