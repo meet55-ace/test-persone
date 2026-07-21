@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "HRM System API",
-    "description": "Login + Employee management endpoints for the HRM system (simplified fields).",
+    "description": "Login (email or username) + Employee management endpoints.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,7 +11,7 @@
   ],
   "item": [
     {
-      "name": "1. Login as Admin",
+      "name": "1. Login as Admin (via email)",
       "event": [
         {
           "listen": "test",
@@ -28,7 +28,30 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"admin@hrm.com\",\n  \"password\": \"admin123\"\n}"
+          "raw": "{\n  \"identifier\": \"admin@hrm.com\",\n  \"password\": \"admin123\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "1b. Login as Admin (via username)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) { pm.collectionVariables.set('adminToken', data.token); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"admin\",\n  \"password\": \"admin123\"\n}"
         },
         "url": "{{baseUrl}}/auth/login"
       }
@@ -49,7 +72,7 @@
       }
     },
     {
-      "name": "3. Login as Employee",
+      "name": "3. Login as Employee (via username)",
       "event": [
         {
           "listen": "test",
@@ -66,7 +89,30 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"priya@hrm.com\",\n  \"password\": \"priya123\"\n}"
+          "raw": "{\n  \"identifier\": \"priya.mehta\",\n  \"password\": \"priya123\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "3b. Login as Employee (via email)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data.token) { pm.collectionVariables.set('employeeToken', data.token); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"priya@hrm.com\",\n  \"password\": \"priya123\"\n}"
         },
         "url": "{{baseUrl}}/auth/login"
       }

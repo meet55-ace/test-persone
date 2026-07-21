@@ -2,7 +2,10 @@
 import express from 'express';
 import cors from 'cors';
 import authRouter from './auth.js';
+import pool from './db.js';  
 import employeesRouter from './routes/employees.js';
+import projectsRouter from './routes/tasks/projects.js';
+import tasksRouter from './routes/tasks/tasks.js';
 const app = express();
 
 app.use(
@@ -15,6 +18,8 @@ app.use(express.json()); // lets req.body work for JSON requests
 
 app.use('/api/auth', authRouter); // so POST /login becomes POST /api/auth/login
 app.use('/api/employees', employeesRouter);
+app.use('/api/projects', projectsRouter);
+app.use('/api/tasks', tasksRouter);
 
 
 app.get('/', (req, res) => {
