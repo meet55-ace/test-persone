@@ -1,11 +1,14 @@
 // server.js
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import authRouter from './auth.js';
-import pool from './db.js';  
+import pool from './db.js';
+import authRouter from './routes/auth.js';
 import employeesRouter from './routes/employees.js';
 import projectsRouter from './routes/tasks/projects.js';
 import tasksRouter from './routes/tasks/tasks.js';
+import { verifyToken, requireRole } from './middleware/auth.js';
+
 const app = express();
 
 app.use(
@@ -21,13 +24,9 @@ app.use('/api/employees', employeesRouter);
 app.use('/api/projects', projectsRouter);
 app.use('/api/tasks', tasksRouter);
 
-
 app.get('/', (req, res) => {
   res.send('HRM API running');
 });
-
-
-import { verifyToken, requireRole } from './middleware/auth.js';
 
 app.get('/api/test-protected', verifyToken, (req, res) => {
   res.json({ message: 'You are authenticated!', user: req.user });
@@ -36,7 +35,6 @@ app.get('/api/test-protected', verifyToken, (req, res) => {
 app.get('/api/test-admin-only', verifyToken, requireRole('admin'), (req, res) => {
   res.json({ message: 'You are an admin!', user: req.user });
 });
-
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

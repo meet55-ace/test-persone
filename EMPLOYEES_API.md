@@ -1,194 +1,186 @@
 # Employees API
 
-**Base URL (local):** `http://localhost:5000/api`
-**Base URL (live):** `https://hrm-system-vajr.onrender.com/api`
+Base path: `/api/employees`
 
-All routes below require:
-```
-Authorization: Bearer <token>
-```
+All routes require `Authorization: Bearer <token>` (see AUTH_API.md).
+Routes marked **admin only** additionally require `user_type = 'admin'`
+(or `role = 'admin'`) on the logged-in account.
 
-| Status | Meaning |
-|---|---|
-| 401 | No token / invalid or expired token |
-| 403 | Valid token, but wrong role for this route |
-| 404 | Employee not found |
-| 409 | Email or username already exists |
-| 500 | Server error |
+Every employee is stored across two tables that mirror the legacy PHP
+system:
+- `employees` — full HR profile (60+ fields: personal, bank, family, docs)
+- `user` — login (`user_name`, `email`, `password`, `role`, `user_type`)
+
+They are linked by `employees.unique_code = user.user_code` (a random
+string), **not** by matching integer IDs.
 
 ---
 
-## 1. Add Employee (Admin only)
+## POST /api/employees — admin only
 
-Creates the employee record AND their login in one call. There is no separate register step.
+Creates the `employees` row and its linked `user` (login) row together,
+in a single transaction.
 
-```
-POST /employees
-```
+### Required fields
+`first_name`, `email`, `user_name`, `password`
 
-**Body:**
+### All accepted fields
 ```json
 {
-  "first_name": "Priya",
-  "last_name": "Mehta",
-  "email": "priya@hrm.com",
-  "username": "priya.mehta",
-  "password": "priya123"
+  "first_name": "Riyaben",
+  "last_name": "Patel",
+  "email": "riyaben@example.com",
+  "user_name": "riyaben",
+  "password": "Employee@123",
+  "role": "emp",
+  "user_type": "user",
+  "photo": null,
+  "father_name": "Rameshbhai Patel",
+  "company": "GreenCubes",
+  "application_date": "2026-01-10",
+  "employee_id": "EMP-021",
+  "department_id": "1",
+  "designation_id": "1",
+  "joining_date": "2026-01-15",
+  "training_start_date": "2026-01-15",
+  "training_end_date": "2026-02-14",
+  "training_tenure": "1",
+  "official_job_start_date": "2026-02-15",
+  "official_job_end_date": null,
+  "official_job_tenure": null,
+  "gender": "female",
+  "emp_status": "on",
+  "dob": "1998-04-12",
+  "phone": "9998887776",
+  "local_address": "Ahmedabad, Gujarat",
+  "permanent_address": "Ahmedabad, Gujarat",
+  "gmail": "riyaben@example.com",
+  "personal_gmail": "riyaben.personal@gmail.com",
+  "work_gmail_password": "",
+  "work_slack_account": "",
+  "work_slack_password": "",
+  "skype": "",
+  "have_vehical": "yes",
+  "vehicle_no": "GJ01AB1234",
+  "tranportation_comment": "",
+  "family_father_name": "Rameshbhai Patel",
+  "family_father_occupation": "Business",
+  "family_mother_name": "Sitaben Patel",
+  "family_mothr_occupation": "Housewife",
+  "family_sibiling": "1 brother",
+  "married": "no",
+  "family_spous_name": "",
+  "t_shirt_size": "M",
+  "account_holder_name": "Riyaben Patel",
+  "account_no": "123456789012",
+  "bank_name": "Bank of India",
+  "branch_name": "Maninagar",
+  "ifsc_code": "BKID0001234",
+  "emergency_person_name": "Rameshbhai Patel",
+  "emergency_person_phone_no": "9998887775",
+  "resume": null,
+  "offer_letter": null,
+  "appointment_letter": "",
+  "confidential_letter": "",
+  "joining_letter": null,
+  "experience_letter": "",
+  "contract_and_aggrement": null,
+  "id_proof": null,
+  "letters": null,
+  "certificate": null,
+  "misc": null
 }
 ```
-Required: `first_name`, `email`, `username`, `password`. Optional: `last_name`.
+Fields you leave out are simply not sent to the DB (they fall back to the
+column defaults / NULL). Only whitelisted `employees` columns are accepted
+— unknown keys in the body are silently ignored.
 
-**Success — 201:**
+### Success response — `201`
 ```json
 {
   "message": "Employee created successfully",
   "employee": {
-    "id": 2,
-    "first_name": "Priya",
-    "last_name": "Mehta",
-    "email": "priya@hrm.com",
-    "username": "priya.mehta"
+    "id": 12,
+    "unique_code": "aB3xQ9kLmZp1s7T",
+    "first_name": "Riyaben",
+    "...": "...rest of the employees fields you sent"
   }
 }
 ```
 
-**Error — 409 (duplicate email or username):**
-```json
-{ "error": "An account with this email or username already exists" }
-```
-
-**Error — 400 (missing fields):**
-```json
-{ "error": "First name, email, username, and password are required" }
-```
+### Errors
+| Status | Reason |
+|---|---|
+| 400 | Missing first_name / email / user_name / password |
+| 409 | Email or user_name already exists |
+| 500 | Server/DB error |
 
 ---
 
-## 2. List All Employees (Admin only)
+## GET /api/employees — admin only
 
-```
-GET /employees
-```
+Returns every employee, left-joined with their login row.
 
-**Success — 200:**
 ```json
 [
-  { "id": 2, "first_name": "Priya", "last_name": "Mehta", "email": "priya@hrm.com", "username": "priya.mehta" },
-  { "id": 1, "first_name": "Aarav", "last_name": "Shah", "email": "aarav@hrm.com", "username": "aarav.shah" }
+  {
+    "id": 12,
+    "unique_code": "aB3xQ9kLmZp1s7T",
+    "first_name": "Riyaben",
+    "last_name": "Patel",
+    "...": "...all other employees columns",
+    "login_role": "emp",
+    "user_type": "user",
+    "status": "on"
+  }
 ]
 ```
+(Password is never included in this response.)
 
 ---
 
-## 3. Get My Own Data (Any logged-in user)
+## GET /api/employees/me
 
-```
-GET /employees/me
-```
-
-No parameters needed — the server reads `employee_id` from the token itself.
-
-**Success — 200 (employee):**
-```json
-{
-  "id": 2,
-  "first_name": "Priya",
-  "last_name": "Mehta",
-  "email": "priya@hrm.com",
-  "username": "priya.mehta"
-}
-```
-
-**Error — 400 (called with an admin token):**
-```json
-{ "error": "Admin accounts are not linked to an employee record" }
-```
+Logged-in employee's own record (same shape as one item from `GET /`).
+Returns `400` if called by an admin account (admins aren't linked to an
+employee row).
 
 ---
 
-## 4. Update Employee (Admin only)
+## PUT /api/employees/:id — admin only
 
-Updates name always. Email/username only update if provided in the body.
+`:id` is the `employees.id` (not `unique_code`). Requires `first_name` in
+the body; any other whitelisted `employees` field is optional and only
+updates what you send.
 
-```
-PUT /employees/:id
-```
-Example: `PUT /employees/2`
+If you send `first_name`, `last_name`, `email`, `user_name`, `role`, or
+`photo`, those are also mirrored onto the linked `user` row automatically,
+so login credentials stay in sync with the HR profile.
 
-**Body (name only):**
 ```json
 {
-  "first_name": "Priya",
-  "last_name": "Mehta Updated"
+  "first_name": "Riyaben",
+  "last_name": "Patel",
+  "phone": "9998887770",
+  "designation_id": "2"
 }
 ```
 
-**Body (also changing email/username):**
-```json
-{
-  "first_name": "Priya",
-  "last_name": "Mehta",
-  "email": "priya.new@hrm.com",
-  "username": "priya.new"
-}
-```
-`first_name` is required on every call.
-
-**Success — 200:**
-```json
-{
-  "message": "Employee updated successfully",
-  "employee": { "id": 2, "first_name": "Priya", "last_name": "Mehta Updated" }
-}
-```
-
-**Error — 404:**
-```json
-{ "error": "Employee not found" }
-```
-
-**Error — 409 (email/username taken by someone else):**
-```json
-{ "error": "Email or username already in use" }
-```
+### Errors
+| Status | Reason |
+|---|---|
+| 400 | Missing first_name |
+| 404 | No employee with that id |
+| 409 | Email or user_name already in use by someone else |
+| 500 | Server/DB error |
 
 ---
 
-## 5. Delete Employee (Admin only)
+## DELETE /api/employees/:id — admin only
 
-Deletes the employee record AND their login together.
+Deletes the `employees` row **and** its linked `user` row in one
+transaction. Returns `404` if no employee has that id.
 
-```
-DELETE /employees/:id
-```
-Example: `DELETE /employees/2`
-
-**Success — 200:**
 ```json
 { "message": "Employee deleted successfully" }
 ```
-
-**Error — 404:**
-```json
-{ "error": "Employee not found" }
-```
-
-⚠️ **This is permanent** — no soft-delete/archive exists yet. Confirm with the user before calling this in the UI.
-
----
-
-## Quick reference
-
-| Endpoint | Method | Role | Purpose |
-|---|---|---|---|
-| `/employees` | POST | admin | Add employee (+ login) |
-| `/employees` | GET | admin | List all employees |
-| `/employees/me` | GET | any logged-in user | Get own record |
-| `/employees/:id` | PUT | admin | Update employee details |
-| `/employees/:id` | DELETE | admin | Delete employee + login |
-
-## Not built yet
-- Password change/reset after creation
-- Pagination/search/filtering on the list endpoint
-- Soft delete / archive instead of hard delete
-- Extended profile fields (department, position, family, bank details, etc. — designed earlier, not yet re-added to this simplified schema)
