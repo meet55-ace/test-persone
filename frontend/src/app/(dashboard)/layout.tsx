@@ -1,9 +1,20 @@
-import type { ReactNode } from "react";
+import Footer from "@/components/layout/Footer";
+import Header from "@/components/layout/Header";
 
 export default function DashboardLayout({
   children,
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <div className="dashboard-layout">
+      <Header />
+
+      <main className="dashboard-main">
+        {children}
+      </main>
+
+      <Footer />
+    </div>
+  );
 }

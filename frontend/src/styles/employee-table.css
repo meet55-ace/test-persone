@@ -1,0 +1,117 @@
+.employee-table-wrapper {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+.employee-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.employee-table thead {
+    background: #f8fafc;
+}
+
+.employee-table th {
+    padding: 16px 20px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.employee-table td {
+    padding: 18px 20px;
+    font-size: 14px;
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.employee-table tbody tr {
+    transition: .3s;
+}
+
+.employee-table tbody tr:hover {
+    background: #fafbfd;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 85px;
+    padding: 6px 12px;
+    border-radius: 50px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status.active {
+    color: #0f9d58;
+    background: rgba(15, 157, 88, .12);
+}
+
+.status.inactive {
+    color: #d93025;
+    background: rgba(217, 48, 37, .12);
+}
+
+.table-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.table-actions button {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.view-btn {
+    background: rgba(21, 180, 239, .12);
+    color: var(--blue);
+}
+
+.edit-btn {
+    background: rgba(246, 149, 35, .12);
+    color: var(--orange);
+}
+
+.delete-btn {
+    background: rgba(236, 13, 145, .12);
+    color: var(--pink);
+}
+
+.table-actions button:hover {
+    transform: translateY(-2px);
+}
+
+.table-message {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+@media (max-width:768px) {
+
+    .employee-table th,
+    .employee-table td {
+        padding: 14px;
+        font-size: 13px;
+    }
+
+}

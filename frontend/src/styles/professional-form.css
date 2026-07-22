@@ -1,0 +1,31 @@
+.professional-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:22px;
+}
+.password-group{
+    display:flex;
+    gap:10px;
+}
+
+.password-group input{
+    flex:1;
+}
+
+.generate-btn{
+    padding:0 16px;
+    background:var(--blue);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+}
+
+@media(max-width:768px){
+
+.professional-grid{
+    grid-template-columns:1fr;
+}
+
+}
