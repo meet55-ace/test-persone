@@ -1,7 +1,12 @@
 "use client";
 
 import useAuth from "@/hooks/useAuth";
-import { logout } from "@/lib/auth";
+
+import PageHeader from "@/components/common/PageHeader";
+import DateCard from "@/components/dashboard/DateCard";
+
+import "@/styles/dashboard.css";
+import EmployeeCard from "@/components/dashboard/EmployeeCard";
 
 export default function DashboardPage() {
   const { user, loading } = useAuth();
@@ -27,22 +32,22 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="p-8">
-      <h1 className="text-4xl font-bold">
-        {greeting}, {user.username}
-      </h1>
+    <main className="dashboard-page">
+      <div className="container-custom">
+        <PageHeader
+          breadcrumb="Home"
+          title={`${greeting}, ${user.username}`}
+          subtitle="Welcome back! Here's what's happening today."
+          buttonText="Add Employee"
+          buttonLink="/employees/add"
+          showButton
+        />
 
-      <p className="mt-2 text-gray-500">
-        Role: {user.role}
-      </p>
-
-      <button
-        type="button"
-        onClick={logout}
-        className="mt-6 rounded-lg bg-red-600 px-5 py-2.5 text-white hover:bg-red-700"
-      >
-        Logout
-      </button>
+        <div className="dashboard-cards">
+          <DateCard />
+          <EmployeeCard/>
+        </div>
+      </div>
     </main>
   );
 }
