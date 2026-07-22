@@ -1,0 +1,88 @@
+{
+  "info": {
+    "name": "HRM Departments API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "hrm-departments-collection-0001"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:5000" },
+    { "key": "admin_token", "value": "" },
+    { "key": "department_code", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Create Department",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "const data = pm.response.json();",
+        "if (data.department) pm.collectionVariables.set('department_code', data.department.unique_code);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"department_name\": \"Digital Marketing\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/departments",
+          "host": ["{{base_url}}"],
+          "path": ["api", "departments"]
+        },
+        "description": "Admin only. Creates a department and auto-generates its unique_code."
+      }
+    },
+    {
+      "name": "Get All Departments",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/departments",
+          "host": ["{{base_url}}"],
+          "path": ["api", "departments"]
+        },
+        "description": "Any logged-in user. Used to populate the department dropdown."
+      }
+    },
+    {
+      "name": "Update Department",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"department_name\": \"Digital Marketing & Growth\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/departments/{{department_code}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "departments", "{{department_code}}"]
+        },
+        "description": "Admin only. :department_code is a department's unique_code."
+      }
+    },
+    {
+      "name": "Delete Department",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/departments/{{department_code}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "departments", "{{department_code}}"]
+        },
+        "description": "Admin only. Deletes a department by its unique_code."
+      }
+    }
+  ]
+}

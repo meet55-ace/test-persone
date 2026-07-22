@@ -1,0 +1,195 @@
+{
+  "info": {
+    "name": "HRM Task Management API",
+    "description": "Projects + Tasks endpoints — Zoho-style task module.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "adminToken", "value": "" },
+    { "key": "employeeToken", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "taskId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Login as Admin",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "const data = pm.response.json();",
+        "if (data.token) pm.collectionVariables.set('adminToken', data.token);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@hrm.com\",\n  \"password\": \"admin123\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "2. Login as Employee",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "const data = pm.response.json();",
+        "if (data.token) pm.collectionVariables.set('employeeToken', data.token);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"priya@hrm.com\",\n  \"password\": \"priya123\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "3. Create Project (Admin)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "const data = pm.response.json();",
+        "if (data.project) pm.collectionVariables.set('projectId', data.project.id);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Website Redesign\",\n  \"description\": \"Q1 website revamp project\"\n}" },
+        "url": "{{baseUrl}}/projects"
+      }
+    },
+    {
+      "name": "4. List Projects (Sidebar)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/projects"
+      }
+    },
+    {
+      "name": "5. Update Project (Admin)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Website Redesign v2\",\n  \"description\": \"Updated description\"\n}" },
+        "url": "{{baseUrl}}/projects/{{projectId}}"
+      }
+    },
+    {
+      "name": "6. Create Task (Admin, multi-assignee, non-repeating)",
+      "event": [{ "listen": "test", "script": { "exec": [
+        "const data = pm.response.json();",
+        "if (data.task_id) pm.collectionVariables.set('taskId', data.task_id);"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"project_id\": {{projectId}},\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Create the new homepage design in Figma\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-05\",\n  \"priority\": \"high\",\n  \"status\": \"pending\",\n  \"is_repeating\": false,\n  \"assignee_ids\": [1]\n}"
+        },
+        "url": "{{baseUrl}}/tasks"
+      }
+    },
+    {
+      "name": "7. Create Repeating Task (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"project_id\": {{projectId}},\n  \"task_name\": \"Daily standup notes\",\n  \"description\": \"Post daily standup summary\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-01\",\n  \"priority\": \"low\",\n  \"status\": \"pending\",\n  \"is_repeating\": true,\n  \"repeat_end_date\": \"2026-08-07\",\n  \"assignee_ids\": [1]\n}"
+        },
+        "url": "{{baseUrl}}/tasks"
+      }
+    },
+    {
+      "name": "8. List All Tasks (Admin, with filters)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/tasks?project_id={{projectId}}&status=pending"
+      }
+    },
+    {
+      "name": "9. Get Task Details (with assignees + files)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/tasks/{{taskId}}"
+      }
+    },
+    {
+      "name": "10. My Tasks (Employee)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeToken}}" }],
+        "url": "{{baseUrl}}/tasks/me"
+      }
+    },
+    {
+      "name": "11. My Tasks filtered by Project (Employee)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeToken}}" }],
+        "url": "{{baseUrl}}/tasks/me?project_id={{projectId}}"
+      }
+    },
+    {
+      "name": "12. Update Task (Admin)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"task_name\": \"Design homepage mockup (v2)\",\n  \"description\": \"Updated scope\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-06\",\n  \"priority\": \"medium\",\n  \"status\": \"in_progress\",\n  \"project_id\": {{projectId}},\n  \"assignee_ids\": [1]\n}"
+        },
+        "url": "{{baseUrl}}/tasks/{{taskId}}"
+      }
+    },
+    {
+      "name": "13. Upload File to Task (Admin)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "body": {
+          "mode": "formdata",
+          "formdata": [{ "key": "file", "type": "file", "src": [] }]
+        },
+        "url": "{{baseUrl}}/tasks/{{taskId}}/files"
+      }
+    },
+    {
+      "name": "14. Employee tries admin task list (should 403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeToken}}" }],
+        "url": "{{baseUrl}}/tasks"
+      }
+    },
+    {
+      "name": "15. Delete Task (Admin)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/tasks/{{taskId}}"
+      }
+    },
+    {
+      "name": "16. Delete Project (Admin)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/projects/{{projectId}}"
+      }
+    }
+  ]
+}
