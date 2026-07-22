@@ -1,35 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
 import { getToken, getUser } from "@/lib/storage";
 
-type User = {
-  id: number;
-  email: string;
-  username: string;
-  role: "admin" | "employee";
-  employee_id: number | null;
-};
+import type { User } from "@/types/user";
 
 export default function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+    const user = useMemo(
+        () => getUser() as User | null,
+        []
+    );
 
-  useEffect(() => {
-    setUser(getUser());
-    setToken(getToken());
+    const token = useMemo(
+        () => getToken(),
+        []
+    );
 
-    setLoading(false);
-  }, []);
+    return {
+        user,
+        token,
+        loading: false,
 
-  return {
-    user,
-    token,
-    loading,
-    isAuthenticated: !!token,
-    isAdmin: user?.role === "admin",
-    isEmployee: user?.role === "employee",
-  };
+        isAuthenticated: !!token,
+
+        // Authorization
+        isAdmin: user?.user_type === "admin",
+        isEmployee: user?.user_type === "user",
+
+        // Helpers
+        role: user?.role,
+        userType: user?.user_type,
+        fullName: user
+            ? `${user.first_name} ${user.last_name}`
+            : "",
+    };
 }

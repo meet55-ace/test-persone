@@ -19,7 +19,10 @@ export async function api<T>(
 
   const headers = new Headers(options.headers);
 
-  headers.set("Content-Type", "application/json");
+  // ✅ JSON request ho tabhi Content-Type set karo
+  if (!(options.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
 
   if (options.auth !== false && token) {
     headers.set("Authorization", `Bearer ${token}`);
@@ -54,7 +57,7 @@ export async function api<T>(
     throw new Error(
       error.error ||
       error.message ||
-      "Something went wrong."
+      `Request failed (${response.status})`
     );
   }
 

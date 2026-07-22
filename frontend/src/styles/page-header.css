@@ -30,6 +30,7 @@
     font-weight: 700;
     line-height: 1.2;
     color: #18212f;
+    text-transform: capitalize;
 }
 
 .page-header p {

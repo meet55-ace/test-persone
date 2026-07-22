@@ -1,0 +1,42 @@
+.employee-layout{
+    display:flex;
+    gap:24px;
+    align-items:flex-start;
+}
+
+.employee-form-card{
+    flex:1;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:32px;
+    min-height:700px;
+}
+
+.employee-form-card h2{
+    margin:0;
+    font-size:34px;
+    color:var(--foreground);
+}
+
+.employee-form-card p{
+    margin-top:8px;
+    color:var(--muted);
+}
+.form-divider{
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 24px 0 28px;
+}
+
+@media(max-width:992px){
+
+.employee-layout{
+    flex-direction:column;
+}
+
+.employee-form-card{
+    width:100%;
+}
+
+}

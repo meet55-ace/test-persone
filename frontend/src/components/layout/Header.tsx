@@ -48,7 +48,7 @@ export default function Header() {
                 </Link>
 
                 <nav className="header-nav">
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <div className="nav-dropdown">
                             <button className="nav-link">
                                 <span>Employee</span>
@@ -76,19 +76,19 @@ export default function Header() {
                         <span>Daily Updates</span>
                     </Link>
 
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <Link href="/interviews" className="nav-link">
                             <span>Interviews</span>
                         </Link>
                     )}
 
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <Link href="/checklist" className="nav-link">
                             <span>Checklist</span>
                         </Link>
                     )}
 
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <Link href="/training" className="nav-link">
                             <span>Training</span>
                         </Link>
@@ -114,7 +114,7 @@ export default function Header() {
 
                         <div className="profile-info">
                             <h5>
-                                {user?.username}
+                                {user?.user_name}
                             </h5>
                         </div>
 
@@ -156,7 +156,7 @@ export default function Header() {
             </div>
             {mobileMenu && (
                 <div className="mobile-menu">
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <>
                             <button
                                 type="button"
@@ -188,19 +188,19 @@ export default function Header() {
                         Daily Updates
                     </Link>
 
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <Link href="/interviews">
                             Interviews
                         </Link>
                     )}
 
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <Link href="/checklist">
                             Checklist
                         </Link>
                     )}
 
-                    {user?.role === "admin" && (
+                    {user?.user_type === "admin" && (
                         <Link href="/training">
                             Training
                         </Link>

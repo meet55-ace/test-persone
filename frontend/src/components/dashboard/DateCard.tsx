@@ -25,7 +25,7 @@ export default function DateCard() {
           <CalendarDays size={34} />
         </div>
       <div className="date-card-header">
-        <span>Today's Date</span>
+        <span>Today&apos;s Date</span>
       </div>
 
         <h3>{date}</h3>

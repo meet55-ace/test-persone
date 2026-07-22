@@ -1,0 +1,17 @@
+.employee-page {
+    padding: 30px 0 40px;
+}
+
+.employee-content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+@media (max-width:768px) {
+
+    .employee-page {
+        padding: 20px 0 30px;
+    }
+
+}

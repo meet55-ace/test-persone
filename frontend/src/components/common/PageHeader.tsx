@@ -40,7 +40,7 @@ export default function PageHeader({
           <p>{subtitle}</p>
         </div>
 
-        {showButton && user?.role === "admin" && (
+        {showButton && user?.user_type === "admin" && (
           <Link
             href={buttonLink}
             className="page-header-btn"
