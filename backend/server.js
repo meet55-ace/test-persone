@@ -7,6 +7,8 @@ import authRouter from './routes/auth.js';
 import employeesRouter from './routes/employees.js';
 import projectsRouter from './routes/tasks/projects.js';
 import tasksRouter from './routes/tasks/tasks.js';
+import departmentsRouter from './routes/departments.js';
+import designationsRouter from './routes/designations.js';
 import { verifyToken, requireRole } from './middleware/auth.js';
 
 const app = express();
@@ -23,6 +25,8 @@ app.use('/api/auth', authRouter); // so POST /login becomes POST /api/auth/login
 app.use('/api/employees', employeesRouter);
 app.use('/api/projects', projectsRouter);
 app.use('/api/tasks', tasksRouter);
+app.use('/api/departments', departmentsRouter);
+app.use('/api/designations', designationsRouter);
 
 app.get('/', (req, res) => {
   res.send('HRM API running');
@@ -40,3 +44,4 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
+  
