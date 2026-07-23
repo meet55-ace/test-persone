@@ -289,14 +289,14 @@ router.patch('/:unique_code/status', verifyToken, requireRole('admin'), async (r
 
         // 3. Update user table
         await connection.query(
-            'UPDATE user SET status = ? WHERE unique_code = ?',
+            'UPDATE user SET status = ? WHERE user_code = ?',
             [status, unique_code]
         );
 
         // 4. Check if the record actually existed
         if (empResult.affectedRows === 0) {
             await connection.rollback();
-            return res.status(404).json({ error: 'Employee or User not found' });
+            return res.status(404).json({ error: 'Employee or User not found.' });
         }
 
         await connection.commit();
