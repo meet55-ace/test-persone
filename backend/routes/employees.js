@@ -267,6 +267,19 @@ router.put('/:unique_code', verifyToken, requireRole('admin'), async (req, res) 
   }
 });
 
+router.patch('/:unique_code/status', verifyToken, requireRole('admin'), async (req, res) => {
+    const { unique_code } = req.params;
+    const { status } = req.body;
+
+    await pool.query(
+        'UPDATE employees SET status = ? WHERE unique_code = ?',
+        [status, unique_code]
+    );
+
+    res.json({ message: 'Status updated successfully' });
+});
+
+
 // DELETE /api/employees/:unique_code
 router.delete('/:unique_code', verifyToken, requireRole('admin'), async (req, res) => {
   const { unique_code } = req.params;
