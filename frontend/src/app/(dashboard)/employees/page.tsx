@@ -10,6 +10,7 @@ import DeleteEmployeeModal from "@/components/employees/DeleteEmployeeModal";
 
 import useEmployees from "@/hooks/useEmployees";
 import useDepartments from "@/hooks/useDepartments";
+import updateEmployeeStatus from "@/lib/employee";
 
 import {
     deleteEmployee,
@@ -21,7 +22,12 @@ import type { Employee } from "@/types/employee";
 import "@/styles/employee-page.css";
 
 export default function EmployeesPage() {
-    const { employees, loading } = useEmployees();
+    // const { employees, loading } = useEmployees();
+    const {
+        employees,
+        setEmployees,
+        loading,
+    } = useEmployees();
     const { departments } = useDepartments();
 
     const [search, setSearch] = useState("");
@@ -43,6 +49,44 @@ export default function EmployeesPage() {
             ),
         ];
     }, [employees]);
+    
+
+    const handleStatusToggle = async (
+        employee: Employee
+    ) => {
+        const newStatus =
+            employee.status === "on"
+                ? "off"
+                : "on";
+
+        try {
+            await updateEmployeeStatus(
+                employee.unique_code,
+                newStatus
+            );
+
+            setEmployees((prev) =>
+                prev.map((item) =>
+                    item.unique_code ===
+                        employee.unique_code
+                        ? {
+                            ...item,
+                            status: newStatus,
+                        }
+                        : item
+                )
+            );
+
+            toast.success("Status updated.");
+        } catch (error) {
+            console.error(error);
+
+            toast.error(
+                "Failed to update status."
+            );
+        }
+    };
+
 
     const filteredEmployees = useMemo(() => {
         return employees.filter((employee) => {
@@ -166,6 +210,7 @@ export default function EmployeesPage() {
                             employees={filteredEmployees}
                             loading={loading}
                             onDelete={handleDeleteClick}
+                            onStatusToggle={handleStatusToggle}
                         />
 
                     </div>

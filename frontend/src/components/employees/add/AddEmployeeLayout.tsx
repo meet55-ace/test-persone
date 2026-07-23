@@ -21,7 +21,7 @@ import useDesignations from "@/hooks/useDesignations";
 export default function AddEmployeeLayout() {
     const [step, setStep] = useState(1);
 
-    
+
     const router = useRouter();
 
     const [formData, setFormData] =
@@ -175,7 +175,8 @@ export default function AddEmployeeLayout() {
                         <PersonalDetailsForm
                             formData={formData}
                             handleChange={handleChange}
-                            handlePhoto={handlePhoto}
+                            // handlePhoto={handlePhoto}
+                            
                             onNext={() =>
                                 setStep(2)
                             }

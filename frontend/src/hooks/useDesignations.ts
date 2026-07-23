@@ -17,7 +17,6 @@ export default function useDesignations(
 
     useEffect(() => {
         if (!departmentId) {
-            setDesignations([]);
             return;
         }
 

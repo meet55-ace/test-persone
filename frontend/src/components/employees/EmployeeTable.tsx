@@ -15,12 +15,14 @@ type Props = {
     employees: Employee[];
     loading: boolean;
     onDelete: (employee: Employee) => void;
+    onStatusToggle: (employee: Employee) => void;
 };
 
 export default function EmployeeTable({
     employees,
     loading,
     onDelete,
+    onStatusToggle,
 }: Props) {
 
     if (loading) {
@@ -42,6 +44,7 @@ export default function EmployeeTable({
             </div>
         );
     }
+
 
     return (
         <div className="employee-table-wrapper">
@@ -76,7 +79,7 @@ export default function EmployeeTable({
 
                             <td>{employee.user_name}</td>
 
-                            
+
 
                             <td>
                                 {new Date(employee.joining_date).toLocaleDateString(
@@ -143,9 +146,7 @@ export default function EmployeeTable({
                                     <input
                                         type="checkbox"
                                         checked={employee.status === "on"}
-                                        onChange={() => {
-                                            // Backend API baad me
-                                        }}
+                                        onChange={() => onStatusToggle(employee)}
                                     />
 
                                     <span className="toggle-slider"></span>

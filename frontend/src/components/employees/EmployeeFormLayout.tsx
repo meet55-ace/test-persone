@@ -87,7 +87,7 @@ export default function EmployeeFormLayout({
                         <PersonalDetailsForm
                             formData={formData}
                             handleChange={handleChange}
-                            handlePhoto={handlePhoto}
+                            // handlePhoto={handlePhoto}
                             onNext={() =>
                                 setStep(2)
                             }

@@ -38,3 +38,17 @@ export async function deactivateEmployee(
         }
     );
 }
+export default async function updateEmployeeStatus(
+    uniqueCode: string,
+    status: "on" | "off"
+) {
+    return api(
+        `/employees/${uniqueCode}/status`,
+        {
+            method: "PATCH",
+            body: JSON.stringify({
+                status,
+            }),
+        }
+    );
+}

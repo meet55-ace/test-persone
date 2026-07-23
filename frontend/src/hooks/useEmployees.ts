@@ -8,6 +8,7 @@ import type { Employee } from "@/types/employee";
 
 export default function useEmployees() {
     const [employees, setEmployees] = useState<Employee[]>([]);
+    
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -34,5 +35,6 @@ export default function useEmployees() {
     return {
         employees,
         loading,
+        setEmployees,
     };
 }

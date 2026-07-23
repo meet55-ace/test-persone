@@ -17,7 +17,6 @@ export default function useEmployee(
 
     useEffect(() => {
         if (!uniqueCode) {
-            setLoading(false);
             return;
         }
 

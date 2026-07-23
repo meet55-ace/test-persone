@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+import { TriangleAlert } from "lucide-react";
 
 import type { Employee } from "@/types/employee";
 
 import "@/styles/delete-employee-modal.css";
-import { TriangleAlert } from "lucide-react";
 
 type Props = {
     open: boolean;
@@ -28,11 +29,23 @@ export default function DeleteEmployeeModal({
     const [permanent, setPermanent] =
         useState(false);
 
-    useEffect(() => {
-        if (open) {
-            setPermanent(false);
+    const handleClose = () => {
+        setPermanent(false);
+        onClose();
+    };
+
+    const handleDelete = () => {
+        if (!employee) {
+            return;
         }
-    }, [open]);
+
+        onDelete(
+            employee.unique_code,
+            permanent
+        );
+
+        setPermanent(false);
+    };
 
     if (!open || !employee) {
         return null;
@@ -41,7 +54,7 @@ export default function DeleteEmployeeModal({
     return (
         <div
             className="modal-overlay"
-            onClick={onClose}
+            onClick={handleClose}
         >
             <div
                 className="delete-modal"
@@ -56,27 +69,33 @@ export default function DeleteEmployeeModal({
                     </div>
 
                     <div>
-
-                        <h2>Delete Employee</h2>
+                        <h2>
+                            Delete Employee
+                        </h2>
 
                         <p>
-                            This action will either deactivate or permanently delete the employee.
+                            This action will
+                            either deactivate or
+                            permanently delete
+                            the employee.
                         </p>
-
                     </div>
 
                 </div>
 
                 <div className="employee-delete-info">
+
                     <h3>
                         {employee.first_name}{" "}
                         {employee.last_name}
                     </h3>
 
                     <p>{employee.email}</p>
+
                 </div>
 
                 <label className="permanent-checkbox">
+
                     <input
                         type="checkbox"
                         checked={permanent}
@@ -91,13 +110,15 @@ export default function DeleteEmployeeModal({
                         Permanently delete
                         employee
                     </span>
+
                 </label>
 
                 <div className="modal-actions">
+
                     <button
                         type="button"
                         className="cancel-btn"
-                        onClick={onClose}
+                        onClick={handleClose}
                     >
                         Cancel
                     </button>
@@ -105,21 +126,15 @@ export default function DeleteEmployeeModal({
                     <button
                         type="button"
                         className="delete-btnn"
-                        onClick={() =>{
-                            console.log("BUTTON CLICKED");
-
-                        
-                            onDelete(
-                                employee.unique_code,
-                                permanent
-                            )
-                        }}
+                        onClick={handleDelete}
                     >
                         {permanent
                             ? "Delete Permanently"
                             : "Deactivate Employee"}
                     </button>
+
                 </div>
+
             </div>
         </div>
     );
