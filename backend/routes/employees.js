@@ -271,13 +271,47 @@ router.patch('/:unique_code/status', verifyToken, requireRole('admin'), async (r
     const { unique_code } = req.params;
     const { status } = req.body;
 
-    await pool.query(
-        'UPDATE employees SET status = ? WHERE unique_code = ?',
-        [status, unique_code]
-    );
+    // 1. Strict Input Validation
+    if (status !== 'on' && status !== 'off') {
+        return res.status(400).json({ error: "Invalid status. Allowed values are 'on' or 'off'." });
+    }
 
-    res.json({ message: 'Status updated successfully' });
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        // 2. Update employees table
+        const [empResult] = await connection.query(
+            'UPDATE employees SET emp_status = ? WHERE unique_code = ?',
+            [status, unique_code]
+        );
+
+        // 3. Update user table
+        await connection.query(
+            'UPDATE user SET status = ? WHERE unique_code = ?',
+            [status, unique_code]
+        );
+
+        // 4. Check if the record actually existed
+        if (empResult.affectedRows === 0) {
+            await connection.rollback();
+            return res.status(404).json({ error: 'Employee or User not found' });
+        }
+
+        await connection.commit();
+        res.json({ message: `Status updated successfully to ${status}` });
+
+    } catch (error) {
+        await connection.rollback();
+        console.error('Transaction Error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+
+    } finally {
+        connection.release();
+    }
 });
+
 
 
 // DELETE /api/employees/:unique_code
