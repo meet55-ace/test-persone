@@ -1,16 +1,25 @@
 "use client";
 
 import type { EmployeeFormData } from "@/types/employee-form";
+import type {
+    Department,
+    Designation,
+} from "@/types/department";
 
 import "@/styles/professional-form.css";
 
 type Props = {
     formData: EmployeeFormData;
+
+    departments: Department[];
+    designations: Designation[];
+
     handleChange: (
         event: React.ChangeEvent<
             HTMLInputElement | HTMLSelectElement
         >
     ) => void;
+
     generatePassword: () => void;
     onPrevious: () => void;
     onSubmit: () => void;
@@ -18,6 +27,8 @@ type Props = {
 
 export default function ProfessionalDetailsForm({
     formData,
+    departments,
+    designations,
     handleChange,
     generatePassword,
     onPrevious,
@@ -75,7 +86,6 @@ export default function ProfessionalDetailsForm({
                     <label>Password *</label>
 
                     <div className="password-group">
-
                         <input
                             type="text"
                             name="password"
@@ -90,7 +100,6 @@ export default function ProfessionalDetailsForm({
                         >
                             Generate
                         </button>
-
                     </div>
                 </div>
 
@@ -100,20 +109,33 @@ export default function ProfessionalDetailsForm({
                     <input
                         type="text"
                         name="role"
-                        placeholder="Enter role (e.g. emp)"
+                        placeholder="Enter role"
                         value={formData.role}
                         onChange={handleChange}
                     />
                 </div>
 
                 <div className="form-group">
-                    <label>Department</label>
+                    <label>Department *</label>
 
-                    <input
-                        type="text"
-                        value="Not Required"
-                        disabled
-                    />
+                    <select
+                        name="department_id"
+                        value={formData.department_id}
+                        onChange={handleChange}
+                    >
+                        <option value="">
+                            Select Department
+                        </option>
+
+                        {departments.map((department) => (
+                            <option
+                                key={department.unique_code}
+                                value={department.unique_code}
+                            >
+                                {department.department_name}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 <div className="form-group">
@@ -123,34 +145,20 @@ export default function ProfessionalDetailsForm({
                         name="designation_id"
                         value={formData.designation_id}
                         onChange={handleChange}
+                        disabled={!formData.department_id}
                     >
-                        <option value="">Select Designation</option>
+                        <option value="">
+                            Select Designation
+                        </option>
 
-                        <option value="17">Trainee PHP/WordPress Developer</option>
-                        <option value="16">Jr. PHP/WordPress Developer</option>
-                        <option value="18">PHP/WordPress Developer</option>
-                        <option value="19">Sr. PHP/WordPress Developer</option>
-                        <option value="20">Shopify Developer</option>
-                        <option value="21">Laravel Developer</option>
-                        <option value="22">Jr. Web Designer</option>
-                        <option value="23">Web Designer</option>
-                        <option value="24">Sr. Web Designer</option>
-                        <option value="25">Trainee Web Designer</option>
-                        <option value="26">Jr. Business Developer Executive</option>
-                        <option value="27">Sr. Business Developer Executive</option>
-                        <option value="28">Project Manager</option>
-                        <option value="29">Business Developer Executive</option>
-                        <option value="30">Trainee Quality Analyst</option>
-                        <option value="31">Jr. Wordpress Developer</option>
-                        <option value="32">Wordpress Developer</option>
-                        <option value="33">Sr. Wordpress Developer</option>
-                        <option value="34">Sr. PHP Developer</option>
-                        <option value="35">PHP Developer</option>
-                        <option value="36">Jr. PHP Developer</option>
-                        <option value="37">Jr. Web & Graphics Designer</option>
-                        <option value="38">Jr. Quality Analyst</option>
-                        <option value="39">Sr. Quality Analyst</option>
-                        <option value="40">Quality Analyst Manager</option>
+                        {designations.map((designation) => (
+                            <option
+                                key={designation.unique_code}
+                                value={designation.unique_code}
+                            >
+                                {designation.designation_name}
+                            </option>
+                        ))}
                     </select>
                 </div>
 
@@ -173,8 +181,13 @@ export default function ProfessionalDetailsForm({
                         value={formData.status}
                         onChange={handleChange}
                     >
-                        <option value="on">Active</option>
-                        <option value="off">Inactive</option>
+                        <option value="on">
+                            Active
+                        </option>
+
+                        <option value="off">
+                            Inactive
+                        </option>
                     </select>
                 </div>
 
