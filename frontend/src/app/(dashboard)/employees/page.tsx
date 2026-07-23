@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import toast from "react-hot-toast";
 
 import PageHeader from "@/components/common/PageHeader";
 import EmployeeFilters from "@/components/employees/EmployeeFilters";
@@ -10,11 +11,14 @@ import DeleteEmployeeModal from "@/components/employees/DeleteEmployeeModal";
 import useEmployees from "@/hooks/useEmployees";
 import useDepartments from "@/hooks/useDepartments";
 
+import {
+    deleteEmployee,
+    deactivateEmployee,
+} from "@/lib/employee";
+
 import type { Employee } from "@/types/employee";
 
 import "@/styles/employee-page.css";
-import toast from "react-hot-toast";
-import { deleteEmployee } from "@/lib/employee";
 
 export default function EmployeesPage() {
     const { employees, loading } = useEmployees();
@@ -42,8 +46,7 @@ export default function EmployeesPage() {
 
     const filteredEmployees = useMemo(() => {
         return employees.filter((employee) => {
-            const value =
-                search.toLowerCase();
+            const value = search.toLowerCase();
 
             const matchesSearch =
                 employee.first_name
@@ -61,8 +64,7 @@ export default function EmployeesPage() {
 
             const matchesDepartment =
                 department === "" ||
-                employee.department_id ===
-                    department;
+                employee.department_id === department;
 
             const matchesRole =
                 role === "" ||
@@ -95,33 +97,41 @@ export default function EmployeesPage() {
     };
 
     const handleDelete = async (
-    uniqueCode: string,
-    permanent: boolean
-) => {
-    try {
-        await deleteEmployee(
-            uniqueCode,
-            permanent
-        );
+        uniqueCode: string,
+        permanent: boolean
+    ) => {
+        try {
+            if (permanent) {
+                await deleteEmployee(uniqueCode);
 
-        toast.success(
-            permanent
-                ? "Employee deleted successfully."
-                : "Employee deactivated successfully."
-        );
+                toast.success(
+                    "Employee deleted permanently."
+                );
+            } else {
+                await deactivateEmployee(
+                    uniqueCode
+                );
 
-        setDeleteOpen(false);
-        setSelectedEmployee(null);
+                toast.success(
+                    "Employee deactivated successfully."
+                );
+            }
 
-        // Baad me list refresh karenge
-    } catch (error) {
-        toast.error(
-            error instanceof Error
-                ? error.message
-                : "Something went wrong."
-        );
-    }
-};
+            setDeleteOpen(false);
+            setSelectedEmployee(null);
+
+            // Temporary
+            window.location.reload();
+        } catch (error) {
+            console.error(error);
+
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : "Something went wrong."
+            );
+        }
+    };
 
     return (
         <>
@@ -143,12 +153,8 @@ export default function EmployeesPage() {
                             search={search}
                             setSearch={setSearch}
                             department={department}
-                            setDepartment={
-                                setDepartment
-                            }
-                            departments={
-                                departments
-                            }
+                            setDepartment={setDepartment}
+                            departments={departments}
                             role={role}
                             setRole={setRole}
                             roles={roles}
@@ -157,13 +163,9 @@ export default function EmployeesPage() {
                         />
 
                         <EmployeeTable
-                            employees={
-                                filteredEmployees
-                            }
+                            employees={filteredEmployees}
                             loading={loading}
-                            onDelete={
-                                handleDeleteClick
-                            }
+                            onDelete={handleDeleteClick}
                         />
 
                     </div>

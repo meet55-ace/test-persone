@@ -14,17 +14,26 @@ export async function getEmployee(
     );
 }
 
-// Temporary
 export async function deleteEmployee(
-    uniqueCode: string,
-    permanent: boolean
+    uniqueCode: string
 ) {
     return api(
         `/employees/${uniqueCode}`,
         {
             method: "DELETE",
+        }
+    );
+}
+
+export async function deactivateEmployee(
+    uniqueCode: string
+) {
+    return api(
+        `/employees/${uniqueCode}/status`,
+        {
+            method: "PATCH",
             body: JSON.stringify({
-                permanent,
+                status: "off",
             }),
         }
     );
