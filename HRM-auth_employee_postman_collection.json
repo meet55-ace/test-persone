@@ -222,6 +222,39 @@
           }
         },
         {
+  "name": "Update Employee Status",
+  "request": {
+    "method": "PATCH",
+    "header": [
+      {
+        "key": "Content-Type",
+        "value": "application/json"
+      },
+      {
+        "key": "Authorization",
+        "value": "Bearer {{admin_token}}"
+      }
+    ],
+    "body": {
+      "mode": "raw",
+      "raw": "{\n  \"status\": \"off\"\n}"
+    },
+    "url": {
+      "raw": "{{base_url}}/api/employees/{{employee_unique_code}}/status",
+      "host": [
+        "{{base_url}}"
+      ],
+      "path": [
+        "api",
+        "employees",
+        "{{employee_unique_code}}",
+        "status"
+      ]
+    },
+    "description": "Admin only. Update employee status. Use 'on' to enable and 'off' to disable the employee."
+  }
+},
+        {
           "name": "Delete Employee",
           "request": {
             "method": "DELETE",

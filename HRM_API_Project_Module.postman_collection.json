@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "HRM API - Project Module",
+    "name": "HRM API - TASK Module",
     "description": "Projects, Users, Task Lists, Tasks, Tags, Dashboard, Documents, Phases, Issues. Import alongside your existing 'HRM API' collection. Set collection variables: base_url, token, project_id.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
