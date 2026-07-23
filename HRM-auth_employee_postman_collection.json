@@ -5,10 +5,22 @@
     "_postman_id": "hrm-api-collection-0001"
   },
   "variable": [
-    { "key": "base_url", "value": "http://localhost:5000" },
-    { "key": "admin_token", "value": "" },
-    { "key": "employee_token", "value": "" },
-    { "key": "employee_id", "value": "" }
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "employee_token",
+      "value": ""
+    },
+    {
+      "key": "employee_unique_code",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -19,7 +31,10 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -27,8 +42,14 @@
             },
             "url": {
               "raw": "{{base_url}}/api/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["api", "auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
             },
             "description": "Login using the seeded admin (from seed-admin.js). Copy the returned `token` into the `admin_token` collection variable."
           }
@@ -38,16 +59,25 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identifier\": \"riyaben\",\n  \"password\": \"Employee@123\"\n}"
+              "raw": "{\n  \"identifier\": \"riyank\",\n  \"password\": \"Employee@123\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["api", "auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
             },
             "description": "Login as the dummy employee created via 'Create Employee' below. Copy the returned `token` into the `employee_token` collection variable."
           }
@@ -62,8 +92,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -71,8 +107,13 @@
             },
             "url": {
               "raw": "{{base_url}}/api/employees",
-              "host": ["{{base_url}}"],
-              "path": ["api", "employees"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
             },
             "description": "Admin only. Creates the employees row + linked login row together. Requires admin_token."
           }
@@ -82,14 +123,46 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "url": {
               "raw": "{{base_url}}/api/employees",
-              "host": ["{{base_url}}"],
-              "path": ["api", "employees"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
             },
             "description": "Admin only. Lists all employees joined with their login info."
+          }
+        },
+        {
+          "name": "Get Employee Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/employees/{{employee_unique_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{employee_unique_code}}"
+              ]
+            },
+            "description": "Admin only. View a single employee by unique_code."
           }
         },
         {
@@ -97,12 +170,21 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{employee_token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employee_token}}"
+              }
             ],
             "url": {
               "raw": "{{base_url}}/api/employees/me",
-              "host": ["{{base_url}}"],
-              "path": ["api", "employees", "me"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "me"
+              ]
             },
             "description": "Logged-in employee fetches their own record."
           }
@@ -112,19 +194,31 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"first_name\": \"Riyaben\",\n  \"last_name\": \"Patel\",\n  \"phone\": \"9998887770\",\n  \"designation_id\": \"2\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/api/employees/{{employee_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "employees", "{{employee_id}}"]
+              "raw": "{{base_url}}/api/employees/{{employee_unique_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{employee_unique_code}}"
+              ]
             },
-            "description": "Admin only. Set employee_id variable to the employees.id you want to update."
+            "description": "Admin only. Set employee_unique_code variable to the employee unique_code you want to update."
           }
         },
         {
@@ -132,12 +226,21 @@
           "request": {
             "method": "DELETE",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
             ],
             "url": {
-              "raw": "{{base_url}}/api/employees/{{employee_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "employees", "{{employee_id}}"]
+              "raw": "{{base_url}}/api/employees/{{employee_unique_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{employee_unique_code}}"
+              ]
             },
             "description": "Admin only. Deletes the employees row and its linked login row."
           }

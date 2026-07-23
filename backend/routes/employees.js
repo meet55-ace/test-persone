@@ -156,11 +156,50 @@ router.get('/me', verifyToken, async (req, res) => {
   }
 });
 
-// PUT /api/employees/:id — admin only, updates employees fields and keeps
+
+// GET /api/employees/:unique_code
+// Admin only - View single employee details
+router.get('/:unique_code', verifyToken, requireRole('admin'), async (req, res) => {
+  const { unique_code } = req.params;
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT
+          e.*,
+          u.role AS login_role,
+          u.user_type,
+          u.status
+       FROM employees e
+       LEFT JOIN user u
+       ON u.user_code = e.unique_code
+       WHERE e.unique_code = ?`,
+      [unique_code]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        error: 'Employee not found'
+      });
+    }
+
+    res.status(200).json({
+      message: 'Employee fetched successfully',
+      employee: rows[0]
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      error: 'Failed to fetch employee'
+    });
+  }
+});
+
+// PUT /api/employees/:unique_code — admin only, updates employees fields and keeps
 // the mirrored columns on `user` (first_name, last_name, email, user_name,
 // role, photo) in sync.
-router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
-  const { id } = req.params;
+router.put('/:unique_code', verifyToken, requireRole('admin'), async (req, res) => {
+  const { unique_code } = req.params;
   const body = req.body;
 
   if (!body.first_name) {
@@ -171,30 +210,51 @@ router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    const [existingRows] = await connection.query('SELECT unique_code FROM employees WHERE id = ?', [id]);
+    const [existingRows] = await connection.query(
+      'SELECT unique_code FROM employees WHERE unique_code = ?',
+      [unique_code]
+    );
+
     if (existingRows.length === 0) {
       await connection.rollback();
       connection.release();
-      return res.status(404).json({ error: 'Employee not found' });
+      return res.status(404).json({
+        error: 'Employee not found',
+      });
     }
-    const uniqueCode = existingRows[0].unique_code;
-
     const employeeData = pickFields(body, EMPLOYEE_FIELDS);
     if (Object.keys(employeeData).length > 0) {
-      const empUpdate = buildUpdate('employees', employeeData, 'id = ?');
-      await connection.query(empUpdate.sql, [...empUpdate.values, id]);
+      const empUpdate = buildUpdate(
+        'employees',
+        employeeData,
+        'unique_code = ?'
+      );
+
+      await connection.query(
+        empUpdate.sql,
+        [...empUpdate.values, unique_code]
+      );
     }
 
     // Keep the linked login row's mirrored fields up to date
     const userMirrorData = pickFields(body, ['first_name', 'last_name', 'email', 'user_name', 'role', 'photo']);
     if (Object.keys(userMirrorData).length > 0) {
       const userUpdate = buildUpdate('user', userMirrorData, 'user_code = ?');
-      await connection.query(userUpdate.sql, [...userUpdate.values, uniqueCode]);
+      await connection.query(
+        userUpdate.sql,
+        [...userUpdate.values, unique_code]
+      );
     }
 
     await connection.commit();
 
-    res.json({ message: 'Employee updated successfully', employee: { id: Number(id), unique_code: uniqueCode, ...employeeData } });
+    res.json({
+      message: 'Employee updated successfully',
+      employee: {
+        unique_code,
+        ...employeeData,
+      },
+    });
   } catch (err) {
     await connection.rollback();
     console.error(err);
@@ -207,24 +267,33 @@ router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
   }
 });
 
-// DELETE /api/employees/:id — admin only, removes employees row AND its linked login row
-router.delete('/:id', verifyToken, requireRole('admin'), async (req, res) => {
-  const { id } = req.params;
+// DELETE /api/employees/:unique_code
+router.delete('/:unique_code', verifyToken, requireRole('admin'), async (req, res) => {
+  const { unique_code } = req.params;
 
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
 
-    const [existingRows] = await connection.query('SELECT unique_code FROM employees WHERE id = ?', [id]);
+  const [existingRows] = await connection.query(
+      'SELECT unique_code FROM employees WHERE unique_code = ?',
+      [unique_code]
+    );
+
     if (existingRows.length === 0) {
       await connection.rollback();
-      connection.release();
-      return res.status(404).json({ error: 'Employee not found' });
+      return res.status(404).json({
+        error: 'Employee not found',
+      });
     }
-    const uniqueCode = existingRows[0].unique_code;
-
-    await connection.query('DELETE FROM user WHERE user_code = ?', [uniqueCode]);
-    await connection.query('DELETE FROM employees WHERE id = ?', [id]);
+    await connection.query(
+      'DELETE FROM user WHERE user_code = ?',
+      [unique_code]
+    );
+   await connection.query(
+    'DELETE FROM employees WHERE unique_code = ?',
+    [unique_code]
+  );
 
     await connection.commit();
 

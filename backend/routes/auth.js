@@ -31,9 +31,7 @@ router.post('/login', async (req, res) => {
 
     const user = rows[0];
 
-    if (user.status !== 'on') {
-      return res.status(403).json({ error: 'This account has been disabled' });
-    }
+    
 
     // Legacy rows can have an empty password (e.g. users imported without a
     // login yet) — bcrypt.compare throws on an empty hash, so guard first.
@@ -45,6 +43,10 @@ router.post('/login', async (req, res) => {
 
     if (!isMatch) {
       return res.status(401).json({ error: 'Invalid email/username or password' });
+    }
+
+    if (user.status !== 'on') {
+      return res.status(403).json({ error: 'This account has been Inactive' });
     }
 
     const token = jwt.sign(
