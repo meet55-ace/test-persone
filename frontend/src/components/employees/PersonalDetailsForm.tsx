@@ -2,7 +2,7 @@
 
 import type { EmployeeFormData } from "@/types/employee-form";
 
-import EmployeePhotoUpload from "./EmployeePhotoUpload";
+// import EmployeePhotoUpload from "./EmployeePhotoUpload";
 
 import "@/styles/employee-form.css";
 
@@ -15,21 +15,20 @@ type Props = {
             HTMLTextAreaElement
         >
     ) => void;
-    handlePhoto: (file: File) => void;
+    // handlePhoto: (file: File) => void;
     onNext: () => void;
 };
 
 export default function PersonalDetailsForm({
     formData,
     handleChange,
-    handlePhoto,
     onNext,
 }: Props) {
     return (
         <>
-            <EmployeePhotoUpload
+            {/* <EmployeePhotoUpload
                 onChange={handlePhoto}
-            />
+            /> */}
 
             <div className="employee-form-grid">
 

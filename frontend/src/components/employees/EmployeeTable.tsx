@@ -9,15 +9,20 @@ import {
 import type { Employee } from "@/types/employee";
 
 import "@/styles/employee-table.css";
+import Link from "next/link";
 
 type Props = {
     employees: Employee[];
     loading: boolean;
+    onDelete: (employee: Employee) => void;
+    onStatusToggle: (employee: Employee) => void;
 };
 
 export default function EmployeeTable({
     employees,
     loading,
+    onDelete,
+    onStatusToggle,
 }: Props) {
 
     if (loading) {
@@ -40,6 +45,7 @@ export default function EmployeeTable({
         );
     }
 
+
     return (
         <div className="employee-table-wrapper">
 
@@ -47,14 +53,13 @@ export default function EmployeeTable({
 
                 <thead>
                     <tr>
-                        <th>First Name</th>
-                        <th>Last Name</th>
+                        <th>Full Name</th>
                         <th>Email</th>
                         <th>Username</th>
-                        <th>Password</th>
                         <th>Joining Date</th>
                         <th>Status</th>
                         <th>Actions</th>
+                        <th>Active</th>
                     </tr>
                 </thead>
 
@@ -64,15 +69,17 @@ export default function EmployeeTable({
 
                         <tr key={employee.id}>
 
-                            <td>{employee.first_name}</td>
-
-                            <td>{employee.last_name}</td>
+                            <td className="fullname">
+                                {[employee.first_name, employee.last_name]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                            </td>
 
                             <td>{employee.email}</td>
 
                             <td>{employee.user_name}</td>
 
-                            <td>********</td>
+
 
                             <td>
                                 {new Date(employee.joining_date).toLocaleDateString(
@@ -89,8 +96,8 @@ export default function EmployeeTable({
 
                                 <span
                                     className={`status ${employee.status === "on"
-                                            ? "active"
-                                            : "inactive"
+                                        ? "active"
+                                        : "inactive"
                                         }`}
                                 >
                                     {employee.status === "on"
@@ -104,29 +111,46 @@ export default function EmployeeTable({
 
                                 <div className="table-actions">
 
-                                    <button
-                                        type="button"
-                                        className="view-btn"
+                                    <Link href={`/employees/view/${employee.unique_code}`}>
+                                        <button
+                                            type="button"
+                                            className="view-btn"
+                                        >
+                                            <Eye size={18} />
+                                        </button>
+                                    </Link>
+                                    <Link
+                                        href={`/employees/edit/${employee.unique_code}`}
                                     >
-                                        <Eye size={18} />
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        className="edit-btn"
-                                    >
-                                        <SquarePen size={18} />
-                                    </button>
+                                        <button
+                                            type="button"
+                                            className="edit-btn"
+                                        >
+                                            <SquarePen size={18} />
+                                        </button>
+                                    </Link>
 
                                     <button
                                         type="button"
                                         className="delete-btn"
+                                        onClick={() => onDelete(employee)}
                                     >
                                         <Trash2 size={18} />
                                     </button>
 
                                 </div>
 
+                            </td>
+                            <td>
+                                <label className="status-toggle">
+                                    <input
+                                        type="checkbox"
+                                        checked={employee.status === "on"}
+                                        onChange={() => onStatusToggle(employee)}
+                                    />
+
+                                    <span className="toggle-slider"></span>
+                                </label>
                             </td>
 
                         </tr>
