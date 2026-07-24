@@ -6,12 +6,13 @@ export async function getEmployees() {
     return api<Employee[]>("/employees");
 }
 
-export async function getEmployee(
-    uniqueCode: string
-) {
-    return api<Employee>(
-        `/employees/${uniqueCode}`
-    );
+export async function getEmployee(uniqueCode: string) {
+  const response = await api<{
+    message: string;
+    employee: Employee;
+  }>(`/employees/${uniqueCode}`);
+
+  return response.employee;
 }
 
 export async function deleteEmployee(
