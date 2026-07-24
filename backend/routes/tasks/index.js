@@ -1,16 +1,11 @@
 // routes/tasks/index.js
-// Wires every Project Module route onto the main Express app.
-// In your main app.js / server.js, replace your old project/task mounting with:
-//
-//   import projectRoutes from './routes/tasks/index.js';
-//   app.use('/api', projectRoutes);
-//
 import { Router } from 'express';
 
 import projects from './projects.js';
 import projectUsers from './projectUsers.js';
 import taskLists from './taskLists.js';
 import tasks from './tasks.js';
+import allTasks from './allTasks.js';
 import tags from './tags.js';
 import dashboard from './dashboard.js';
 import documents from './documents.js';
@@ -20,18 +15,23 @@ const router = Router();
 // Top-level projects CRUD: /api/projects, /api/projects/:id, /api/projects/:id/status
 router.use('/projects', projects);
 
-// Everything nested under a project uses { mergeParams: true } so :projectId
-// from the parent path is available inside the child router's req.params.
+// Everything nested under a project uses { mergeParams: true }
 router.use('/projects/:projectId/users', projectUsers);
 router.use('/projects/:projectId/task-lists', taskLists);
-router.use('/projects/:projectId/tasks', tasks);
+router.use('/projects/:projectId/tasks', tasks);   // project-scoped task list ("Projects" menu -> project-wise tasks)
 router.use('/projects/:projectId/tags', tags);
 router.use('/projects/:projectId/dashboard', dashboard);
 router.use('/projects/:projectId/documents', documents);
 
-// Task-level direct operations that are NOT scoped to a single project path,
-// e.g. GET /api/tasks/me, GET /api/tasks/:id, PUT /api/tasks/:id, PATCH status, files.
-// tasks.js already defines all of these on the same router, so it's reused here too.
+// IMPORTANT: allTasks is mounted FIRST at /tasks — this is what powers the
+// standalone "Tasks" menu (GET /api/tasks, all projects together, default status=open).
+// Because it's mounted first, Express matches its GET '/' before ever reaching
+// tasks.js's own (project-scoped) GET '/' handler — so there's no conflict,
+// and no need to touch tasks.js at all.
+router.use('/tasks', allTasks);
+
+// tasks.js still handles everything else under /tasks that ISN'T the bare GET '/':
+// GET /tasks/me, GET /tasks/:id, PUT /tasks/:id, PATCH /tasks/:id/status, files, DELETE.
 router.use('/tasks', tasks);
 
 export default router;
