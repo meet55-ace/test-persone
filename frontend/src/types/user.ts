@@ -6,6 +6,8 @@ export type User = {
   first_name: string;
   last_name: string;
   role: string;
-  user_type: string;
+
+  user_type: "admin" | "user";
+
   photo: string | null;
 };
