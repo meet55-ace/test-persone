@@ -32,9 +32,10 @@ app.use(express.json()); // lets req.body work for JSON requests
 
 app.use('/api/auth', authRouter); // so POST /login becomes POST /api/auth/login
 app.use('/api/employees', employeesRouter);
-app.use('/api', projectModuleRouter); // mounts /api/projects, /api/projects/:projectId/..., /api/tasks
-app.use('/api/departments', departmentsRouter);
-app.use('/api/designations', designationsRouter);
+app.use("/api/departments", departmentsRouter);
+app.use("/api/designations", designationsRouter);
+ app.use('/api', projectModuleRouter); // mounts /api/projects, /api/projects/:projectId/..., /api/tasks
+
 
 app.get('/', (req, res) => {
   res.send('HRM API running');
