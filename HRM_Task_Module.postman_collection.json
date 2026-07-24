@@ -35,6 +35,28 @@
             }
           }
         },
+         {
+      "name": "List All Projects",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/projects",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "projects"
+          ]
+        }
+      }
+    },
         {
           "name": "List Projects (Active)",
           "request": { "method": "GET", "url": "{{base_url}}/projects?status=active" }

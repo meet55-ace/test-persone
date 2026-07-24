@@ -64,50 +64,84 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
 });
 
 // --------------------------------------------------------------
-// GET /api/projects — Active / Deactivated tabs
-// query: ?status=active|deactivated (default active)
-// Returns exactly the list-screen columns:
-//   Project Name, Users, Tasks (count + % complete), Start Date, End Date, Status
+// GET /api/projects
+// All Projects
+// Active:       /api/projects?status=active
+// Deactivated:  /api/projects?status=deactivated
 // --------------------------------------------------------------
 router.get('/', verifyToken, async (req, res) => {
-  const { status = 'active' } = req.query;
-
-  const sql = `
-    SELECT
-      p.id,
-      p.project_code,
-      p.name AS project_name,
-      p.start_date,
-      p.end_date,
-      p.status,
-      (SELECT COUNT(*) FROM project_users pu WHERE pu.project_id = p.id) AS users_count,
-      (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS tasks_total,
-      (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'completed') AS tasks_completed
-    FROM projects p
-    WHERE p.status = ?
-    ORDER BY p.id DESC
-  `;
-
   try {
-    const [rows] = await pool.query(sql, [status]);
+    const { status } = req.query;
+
+    let sql = `
+      SELECT
+        p.project_code,
+        p.name AS project_name,
+        p.start_date,
+        p.end_date,
+        p.status,
+
+        (
+          SELECT COUNT(*)
+          FROM project_users pu
+          WHERE pu.project_id = p.id
+        ) AS users_count,
+
+        (
+          SELECT COUNT(*)
+          FROM tasks t
+          WHERE t.project_id = p.id
+        ) AS tasks_total,
+
+        (
+          SELECT COUNT(*)
+          FROM tasks t
+          WHERE t.project_id = p.id
+          AND t.status = 'completed'
+        ) AS tasks_completed
+
+      FROM projects p
+    `;
+
+    const params = [];
+
+    if (status) {
+      sql += ` WHERE p.status = ?`;
+      params.push(status);
+    }
+
+    sql += ` ORDER BY p.id DESC`;
+
+    const [rows] = await pool.query(sql, params);
+
     const data = rows.map((r) => ({
-      id: r.id,
       project_code: r.project_code,
       project_name: r.project_name,
       users: r.users_count,
       tasks: {
         total: r.tasks_total,
         completed: r.tasks_completed,
-        percent_complete: r.tasks_total > 0 ? Math.round((r.tasks_completed / r.tasks_total) * 100) : 0,
+        percent_complete:
+          r.tasks_total > 0
+            ? Math.round((r.tasks_completed * 100) / r.tasks_total)
+            : 0,
       },
       start_date: r.start_date,
       end_date: r.end_date,
       status: r.status,
     }));
-    res.json(data);
+
+    res.json({
+      success: true,
+      total: data.length,
+      data,
+    });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Failed to fetch projects' });
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch projects',
+    });
   }
 });
 
