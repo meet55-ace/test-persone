@@ -1,0 +1,121 @@
+.project-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.project-stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: .3s;
+}
+
+.project-stat-card:hover {
+    transform: translateY(-2px);
+}
+
+.project-stat-card h3 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--foreground);
+}
+
+.project-stat-card p {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.project-stat-icon {
+    width: 54px;
+    min-width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.project-stat-icon.green {
+    background: rgba(140, 198, 65, .12);
+    color: var(--green);
+}
+
+.project-stat-icon.blue {
+    background: rgba(21, 180, 239, .12);
+    color: var(--blue);
+}
+
+/* Laptop */
+@media (max-width: 992px) {
+
+    .project-stats {
+        gap: 16px;
+    }
+
+    .project-stat-card {
+        padding: 20px;
+    }
+
+    .project-stat-card h3 {
+        font-size: 30px;
+    }
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+
+    .project-stats {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .project-stat-card {
+        padding: 18px;
+    }
+
+    .project-stat-card h3 {
+        font-size: 28px;
+    }
+
+    .project-stat-card p {
+        font-size: 14px;
+    }
+
+    .project-stat-icon {
+        width: 48px;
+        min-width: 48px;
+        height: 48px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+
+    .project-stat-card {
+        padding: 16px;
+        gap: 14px;
+    }
+
+    .project-stat-card h3 {
+        font-size: 24px;
+    }
+
+    .project-stat-card p {
+        font-size: 13px;
+    }
+
+    .project-stat-icon {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        border-radius: 12px;
+    }
+}

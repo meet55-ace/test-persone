@@ -1,0 +1,346 @@
+/* ===========================
+   Project Page
+=========================== */
+
+.project-page {
+    padding: 30px 0;
+}
+
+/* ===========================
+   Stats
+=========================== */
+
+.project-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin: 24px 0;
+}
+
+.project-stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.project-stat-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(140, 198, 65, .12);
+    color: var(--green);
+}
+
+.project-stat-content h3 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--foreground);
+}
+
+.project-stat-content p {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* ===========================
+   Tabs
+=========================== */
+
+.project-tabs {
+    display: flex;
+    gap: 10px;
+    margin: 26px 0 20px;
+}
+
+.project-tab {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    border-radius: 8px;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: .3s;
+}
+
+.project-tab.active {
+    background: var(--green);
+    color: #fff;
+    border-color: var(--green);
+}
+
+/* ===========================
+   Search
+=========================== */
+
+
+
+.project-search input {
+    width: 100%;
+    height: 50px;
+    /* border: 1px solid var(--border); */
+    border-radius: 10px;
+    padding: 0 16px;
+    font-size: 14px;
+    outline: none;
+}
+
+/* ===========================
+   Table
+=========================== */
+
+.project-table-wrapper {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+.project-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.project-table thead {
+    background: #f8fafc;
+}
+
+.project-table th {
+    padding: 16px 20px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.project-table td {
+    padding: 18px 20px;
+    font-size: 14px;
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.project-table tbody tr {
+    transition: .3s;
+}
+
+.project-table tbody tr:hover {
+    background: #fafbfd;
+}
+
+/* ===========================
+   Project Name
+=========================== */
+
+.project-name h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--foreground);
+}
+
+.project-name span {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* ===========================
+   Progress
+=========================== */
+
+.project-progress {
+    width: 180px;
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #edf2f7;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 999px;
+}
+
+/* ===========================
+   Status
+=========================== */
+
+.project-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 85px;
+    padding: 6px 12px;
+    border-radius: 50px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.project-status.active {
+    color: #0f9d58;
+    background: rgba(15, 157, 88, .12);
+}
+
+.project-status.inactive {
+    color: #d93025;
+    background: rgba(217, 48, 37, .12);
+}
+
+/* ===========================
+   Actions
+=========================== */
+
+.project-actions {
+    position: relative;
+}
+
+.action-trigger {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(21, 180, 239, .12);
+    color: var(--blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.action-trigger:hover {
+    transform: translateY(-2px);
+}
+
+.action-menu {
+    position: absolute;
+    top: 44px;
+    right: 0;
+    width: 180px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 8px 25px rgba(0,0,0,.08);
+    z-index: 100;
+}
+
+.action-menu a,
+.action-menu button {
+    width: 100%;
+    border: none;
+    background: none;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--foreground);
+    font-size: 14px;
+}
+
+.action-menu a:hover,
+.action-menu button:hover {
+    background: #f8fafc;
+}
+
+/* ===========================
+   Empty
+=========================== */
+
+.project-empty {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.table-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.table-actions a,
+.table-actions button {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: .3s;
+    text-decoration: none;
+}
+
+.view-btn {
+    background: rgba(21, 180, 239, .12);
+    color: var(--blue);
+}
+
+.edit-btn {
+    background: rgba(246, 149, 35, .12);
+    color: var(--orange);
+}
+
+.delete-btn {
+    background: rgba(236, 13, 145, .12);
+    color: var(--pink);
+}
+
+.table-actions a:hover,
+.table-actions button:hover {
+    transform: translateY(-2px);
+}
+
+
+
+@media (max-width:768px) {
+
+    .project-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .project-table th,
+    .project-table td {
+        padding: 14px;
+        font-size: 13px;
+    }
+    .project-tabs{
+        flex-direction: column;
+    }
+
+}

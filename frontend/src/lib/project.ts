@@ -1,0 +1,46 @@
+import { api } from "./api";
+
+import type { Project } from "@/types/project";
+
+export async function getProjects() {
+  return api<Project[]>("/projects");
+}
+
+export async function getProject(uniqueCode: string) {
+  return api<Project>(`/projects/${uniqueCode}`);
+}
+
+export async function addProject(data: Partial<Project>) {
+  return api("/projects", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateProject(
+  uniqueCode: string,
+  data: Partial<Project>,
+) {
+  return api(`/projects/${uniqueCode}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateProjectStatus(
+  uniqueCode: string,
+  status: "active" | "inactive",
+) {
+  return api(`/projects/${uniqueCode}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      status,
+    }),
+  });
+}
+
+export async function deleteProject(uniqueCode: string) {
+  return api(`/projects/${uniqueCode}`, {
+    method: "DELETE",
+  });
+}
