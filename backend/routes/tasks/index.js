@@ -14,8 +14,6 @@ import tasks from './tasks.js';
 import tags from './tags.js';
 import dashboard from './dashboard.js';
 import documents from './documents.js';
-import phases from './phases.js';
-import issues from './issues.js';
 
 const router = Router();
 
@@ -30,8 +28,6 @@ router.use('/projects/:projectId/tasks', tasks);
 router.use('/projects/:projectId/tags', tags);
 router.use('/projects/:projectId/dashboard', dashboard);
 router.use('/projects/:projectId/documents', documents);
-router.use('/projects/:projectId/phases', phases);
-router.use('/projects/:projectId/issues', issues);
 
 // Task-level direct operations that are NOT scoped to a single project path,
 // e.g. GET /api/tasks/me, GET /api/tasks/:id, PUT /api/tasks/:id, PATCH status, files.

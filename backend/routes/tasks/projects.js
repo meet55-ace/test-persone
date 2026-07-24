@@ -12,7 +12,7 @@ function genProjectCode(id) {
 
 // --------------------------------------------------------------
 // POST /api/projects — admin only — Create Project
-// body: { name, description, owner_id, start_date, end_date }
+// body: { name*, description, owner_id, start_date, end_date }
 // --------------------------------------------------------------
 router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
   const { name, description, owner_id, start_date, end_date } = req.body;
@@ -34,13 +34,13 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
     const projectCode = genProjectCode(projectId);
     await conn.query('UPDATE projects SET project_code = ? WHERE id = ?', [projectCode, projectId]);
 
-    // default task list every project needs
+    // every project gets a default task list to hold tasks
     await conn.query(
       `INSERT INTO task_lists (project_id, name, sort_order) VALUES (?, 'General', 0)`,
       [projectId]
     );
 
-    // owner is automatically added to project_users as Project Owner / Portal Owner
+    // owner is automatically added as a project user
     if (owner_id) {
       await conn.query(
         `INSERT INTO project_users (project_id, employee_id, project_role, portal_role)
@@ -64,10 +64,10 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
 });
 
 // --------------------------------------------------------------
-// GET /api/projects — Active Projects / Deactivated Projects tabs
+// GET /api/projects — Active / Deactivated tabs
 // query: ?status=active|deactivated (default active)
-// Returns the exact list-screen columns: Project Name, Users, Tasks
-//   (with % complete + total count), Start Date, End Date, Status
+// Returns exactly the list-screen columns:
+//   Project Name, Users, Tasks (count + % complete), Start Date, End Date, Status
 // --------------------------------------------------------------
 router.get('/', verifyToken, async (req, res) => {
   const { status = 'active' } = req.query;
@@ -90,11 +90,9 @@ router.get('/', verifyToken, async (req, res) => {
 
   try {
     const [rows] = await pool.query(sql, [status]);
-    // Response matches the client's requested columns exactly:
-    // Project Name, Users, Tasks (count + progress bar %), Start Date, End Date, Status
-    const data = rows.map(r => ({
-      id: r.id,                    // needed by frontend to build the link into the project
-      project_code: r.project_code, // shown as the "ID" column, e.g. GR-22
+    const data = rows.map((r) => ({
+      id: r.id,
+      project_code: r.project_code,
       project_name: r.project_name,
       users: r.users_count,
       tasks: {
@@ -114,8 +112,7 @@ router.get('/', verifyToken, async (req, res) => {
 });
 
 // --------------------------------------------------------------
-// GET /api/projects/:id — single project header (used by the top bar:
-// "GR-22 Rooftech Hawkes Bay Limited" + tabs)
+// GET /api/projects/:id — single project header
 // --------------------------------------------------------------
 router.get('/:id', verifyToken, async (req, res) => {
   const { id } = req.params;
@@ -161,7 +158,6 @@ router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
 // --------------------------------------------------------------
 // PATCH /api/projects/:id/status — admin only — Activate / Deactivate
 // body: { status: 'active' | 'deactivated' }
-// This powers the "Active Projects" / "Deactivated projects" tabs.
 // --------------------------------------------------------------
 router.patch('/:id/status', verifyToken, requireRole('admin'), async (req, res) => {
   const { id } = req.params;

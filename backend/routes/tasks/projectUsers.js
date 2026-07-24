@@ -10,6 +10,8 @@ const router = Router({ mergeParams: true });
 // --------------------------------------------------------------
 // GET /api/projects/:projectId/users
 // Columns: User Name, Email ID, Role, Project Role, Portal Role
+// NOTE: `role` (admin/employee) lives on the `users` table, not `employees` —
+// so we join through users via employee_id to get it correctly.
 // --------------------------------------------------------------
 router.get('/', verifyToken, async (req, res) => {
   const { projectId } = req.params;
@@ -19,12 +21,13 @@ router.get('/', verifyToken, async (req, res) => {
          pu.id AS project_user_id,
          e.id AS employee_id,
          CONCAT(e.first_name, ' ', e.last_name) AS user_name,
-         e.email AS email_id,
-         e.role AS role,
+         u.email AS email_id,
+         u.role AS role,
          pu.project_role,
          pu.portal_role
        FROM project_users pu
        JOIN employees e ON e.id = pu.employee_id
+       LEFT JOIN users u ON u.employee_id = e.id
        WHERE pu.project_id = ?
        ORDER BY (pu.project_role = 'Project Owner') DESC, user_name ASC`,
       [projectId]
@@ -65,8 +68,6 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
 
 // --------------------------------------------------------------
 // PUT /api/projects/:projectId/users/:employeeId — admin only
-// Change a member's Project Role / Portal Role
-// body: { project_role, portal_role }
 // --------------------------------------------------------------
 router.put('/:employeeId', verifyToken, requireRole('admin'), async (req, res) => {
   const { projectId, employeeId } = req.params;
@@ -86,7 +87,7 @@ router.put('/:employeeId', verifyToken, requireRole('admin'), async (req, res) =
 });
 
 // --------------------------------------------------------------
-// DELETE /api/projects/:projectId/users/:employeeId — admin only — remove from project
+// DELETE /api/projects/:projectId/users/:employeeId — admin only
 // --------------------------------------------------------------
 router.delete('/:employeeId', verifyToken, requireRole('admin'), async (req, res) => {
   const { projectId, employeeId } = req.params;
