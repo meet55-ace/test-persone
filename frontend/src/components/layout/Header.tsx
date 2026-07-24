@@ -58,8 +58,8 @@ export default function Header() {
                             <div className="dropdown-menu">
                                 <Link href="/employees">View Employees</Link>
                                 <Link href="/employees/add">Add Employee</Link>
-                                <Link href="/employees/edit">Edit Employee</Link>
-                                <Link href="/employees/delete">Delete Employee</Link>
+                                <Link href="/employees">Edit Employee</Link>
+                                <Link href="/employees">Delete Employee</Link>
                             </div>
                         </div>
                     )}

@@ -3,134 +3,102 @@
 import EmployeeSteps from "./EmployeeSteps";
 import PersonalDetailsForm from "./PersonalDetailsForm";
 import ProfessionalDetailsForm from "./ProfessionalDetailsForm";
+// import PasswordSecurityForm from "./PasswordSecurityForm";
 
 import type { EmployeeFormData } from "@/types/employee-form";
-import type {
-    Department,
-    Designation,
-} from "@/types/employee";
+import type { Department, Designation } from "@/types/employee";
 
 import "@/styles/add-employee.css";
 
 type Props = {
-    step: number;
-    setStep: React.Dispatch<
-        React.SetStateAction<number>
-    >;
+  mode: "add" | "edit";
 
-    title: string;
-    subtitle: string;
+  step: number;
+  setStep: React.Dispatch<React.SetStateAction<number>>;
 
-    formData: EmployeeFormData;
+  title: string;
+  subtitle: string;
 
-    departments: Department[];
-    designations: Designation[];
+  formData: EmployeeFormData;
 
-    handleChange: (
-        event: React.ChangeEvent<
-            | HTMLInputElement
-            | HTMLSelectElement
-            | HTMLTextAreaElement
-        >
-    ) => void;
+  departments: Department[];
+  designations: Designation[];
 
-    handlePhoto: (
-        file: File
-    ) => void;
+  handleChange: (
+    event: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >,
+  ) => void;
 
-    generatePassword: () => void;
+  // handlePhoto: (file: File) => void;
 
-    onSubmit: () => void;
+  generatePassword: () => void;
+
+  onSubmit: () => void;
 };
 
 export default function EmployeeFormLayout({
-    step,
-    setStep,
+  // mode,
 
-    title,
-    subtitle,
+  step,
+  setStep,
 
-    formData,
+  title,
+  subtitle,
 
-    departments,
-    designations,
+  formData,
 
-    handleChange,
-    handlePhoto,
+  departments,
+  designations,
 
-    generatePassword,
+  handleChange,
+  // handlePhoto,
 
-    onSubmit,
+  generatePassword,
+
+  onSubmit,
 }: Props) {
-    return (
-        <div className="employee-layout">
+  return (
+    <div className="employee-layout">
+      <EmployeeSteps step={step} setStep={setStep} />
 
-            <EmployeeSteps
-                step={step}
-                setStep={setStep}
+      <div className="employee-form-card">
+        {step === 1 && (
+          <>
+            <h2>{title}</h2>
+
+            <p>{subtitle}</p>
+
+            <hr className="form-divider" />
+
+            <PersonalDetailsForm
+              formData={formData}
+              handleChange={handleChange}
+              onNext={() => setStep(2)}
             />
+          </>
+        )}
 
-            <div className="employee-form-card">
+        {step === 2 && (
+          <>
+            <h2>Professional Details</h2>
 
-                {step === 1 && (
-                    <>
-                        <h2>
-                            {title}
-                        </h2>
+            <p>Fill in employee professional information.</p>
 
-                        <p>
-                            {subtitle}
-                        </p>
+            <hr className="form-divider" />
 
-                        <hr className="form-divider" />
-
-                        <PersonalDetailsForm
-                            formData={formData}
-                            handleChange={handleChange}
-                            // handlePhoto={handlePhoto}
-                            onNext={() =>
-                                setStep(2)
-                            }
-                        />
-                    </>
-                )}
-
-                {step === 2 && (
-                    <>
-                        <h2>
-                            Professional Details
-                        </h2>
-
-                        <p>
-                            Fill in employee professional information.
-                        </p>
-
-                        <hr className="form-divider" />
-
-                        <ProfessionalDetailsForm
-                            formData={formData}
-                            departments={
-                                departments
-                            }
-                            designations={
-                                designations
-                            }
-                            handleChange={
-                                handleChange
-                            }
-                            generatePassword={
-                                generatePassword
-                            }
-                            onPrevious={() =>
-                                setStep(1)
-                            }
-                            onSubmit={onSubmit}
-                        />
-                    </>
-                )}
-
-            </div>
-
-        </div>
-    );
+            <ProfessionalDetailsForm
+              formData={formData}
+              departments={departments}
+              designations={designations}
+              handleChange={handleChange}
+              generatePassword={generatePassword}
+              onPrevious={() => setStep(1)}
+              onSubmit={onSubmit}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
 }

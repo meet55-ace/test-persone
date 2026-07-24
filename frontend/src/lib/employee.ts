@@ -14,6 +14,12 @@ export async function getEmployee(uniqueCode: string) {
 
   return response.employee;
 }
+export async function updateEmployee(uniqueCode: string, body: FormData) {
+  return api(`/employees/${uniqueCode}`, {
+    method: "PUT",
+    body,
+  });
+}
 
 export async function deleteEmployee(
     uniqueCode: string
