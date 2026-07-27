@@ -3,14 +3,22 @@ import { api } from "./api";
 import type { Project } from "@/types/project";
 
 export async function getProjects() {
-  return api<Project[]>("/projects");
+  return api<Project[]>("/projects", {
+    method: "GET",
+  });
 }
 
 export async function getProject(uniqueCode: string) {
   return api<Project>(`/projects/${uniqueCode}`);
 }
 
-export async function addProject(data: Partial<Project>) {
+export async function addProject(data: {
+  name: string;
+  description: string;
+  owner_id: number;
+  start_date: string;
+  end_date: string;
+}) {
   return api("/projects", {
     method: "POST",
     body: JSON.stringify(data),

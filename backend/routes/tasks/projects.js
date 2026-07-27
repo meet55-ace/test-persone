@@ -110,7 +110,7 @@ router.get('/', verifyToken, async (req, res) => {
 
     if (status) {
       sql += ` WHERE p.status = ?`;
-      params.push(normalizeStatusInput(status));
+      params.push(status);
     }
 
     sql += ` ORDER BY p.id DESC`;
@@ -121,7 +121,7 @@ router.get('/', verifyToken, async (req, res) => {
       id: r.id,
       project_code: r.project_code,
       project_name: r.project_name,
-      owner_name: r.owner_name || '',
+      owner_name: r.owner_name || "",
       users: r.users_count,
       tasks: {
         total: r.tasks_total,
@@ -133,7 +133,7 @@ router.get('/', verifyToken, async (req, res) => {
       },
       start_date: r.start_date,
       end_date: r.end_date,
-      status: normalizeStatusOutput(r.status),
+      status: r.status,
     }));
 
     res.json(data);

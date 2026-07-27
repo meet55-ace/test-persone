@@ -14,5 +14,5 @@ export type Project = {
   start_date: string;
   end_date: string;
 
-  status: "active" | "inactive";
+  status: "active" | "deactivated";
 };

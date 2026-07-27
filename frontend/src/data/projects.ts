@@ -33,6 +33,6 @@ export const projects: Project[] = [
     start_date: "2026-05-01",
     end_date: "2026-10-15",
 
-    status: "inactive",
+    status: "deactivated",
   },
 ];

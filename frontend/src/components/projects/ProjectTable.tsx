@@ -2,6 +2,7 @@
 
 import ProjectActions from "./ProjectActions";
 import ProjectProgress from "./ProjectProgress";
+import ProjectStatus from "./ProjectStatus";
 
 type Project = {
   id: number;
@@ -17,7 +18,7 @@ type Project = {
   start_date: string;
   end_date: string;
 
-  status: "active" | "inactive";
+  status: "active" | "deactivated";
 };
 
 type Props = {
@@ -81,9 +82,7 @@ export default function ProjectTable({
               <td>{project.end_date}</td>
 
               <td>
-                <span className={`project-status ${project.status}`}>
-                  {project.status}
-                </span>
+                <ProjectStatus status={project.status} />
               </td>
 
               <td>

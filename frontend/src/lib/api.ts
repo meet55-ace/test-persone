@@ -13,13 +13,12 @@ type ApiError = {
 
 export async function api<T>(
   endpoint: string,
-  options: RequestOptions = {}
+  options: RequestOptions = {},
 ): Promise<T> {
   const token = getToken();
 
   const headers = new Headers(options.headers);
 
-  // ✅ JSON request ho tabhi Content-Type set karo
   if (!(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
@@ -55,9 +54,7 @@ export async function api<T>(
     const error = data as ApiError;
 
     throw new Error(
-      error.error ||
-      error.message ||
-      `Request failed (${response.status})`
+      error.error || error.message || `Request failed (${response.status})`,
     );
   }
 

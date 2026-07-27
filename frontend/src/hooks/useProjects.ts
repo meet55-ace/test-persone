@@ -14,13 +14,12 @@ export default function useProjects() {
     async function fetchProjects() {
       try {
         const response = await getProjects();
+         console.log("Projects API:", response);
 
-        console.log("Projects API:", response);
 
         setProjects(Array.isArray(response) ? response : []);
       } catch (error) {
         console.error(error);
-
         setProjects([]);
       } finally {
         setLoading(false);
