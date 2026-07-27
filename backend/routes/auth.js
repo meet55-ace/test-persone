@@ -3,6 +3,7 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import pool from '../db.js';
+import { verifyToken } from '../middleware/auth.js';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -49,6 +50,17 @@ router.post('/login', async (req, res) => {
       return res.status(403).json({ error: 'This account has been Inactive' });
     }
 
+    let employee_id = null;
+    if (user.user_code) {
+      const [empRows] = await pool.query(
+        'SELECT id FROM employees WHERE unique_code = ? LIMIT 1',
+        [user.user_code]
+      );
+      if (empRows.length > 0) {
+        employee_id = empRows[0].id;
+      }
+    }
+
     const token = jwt.sign(
       {
         id: user.id,
@@ -57,6 +69,7 @@ router.post('/login', async (req, res) => {
         email: user.email,
         role: user.role,
         user_type: user.user_type,
+        employee_id,
       },
       JWT_SECRET,
       { expiresIn: '8h' }
@@ -73,6 +86,7 @@ router.post('/login', async (req, res) => {
         last_name: user.last_name,
         role: user.role,
         user_type: user.user_type,
+        employee_id,
         photo: user.photo,
       },
     });
@@ -83,4 +97,80 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// --------------------------------------------------------------
+// POST /api/auth/change-password
+// Body:
+// {
+//   "currentPassword": "oldpassword",
+//   "newPassword": "newpassword"
+// }
+// --------------------------------------------------------------
+
+
+router.post('/change-password', verifyToken, async (req, res) => {
+
+   console.log("CHANGE PASSWORD API HIT");
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({
+      error: 'Current password and new password are required'
+    });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({
+      error: 'New password must be at least 6 characters'
+    });
+  }
+
+  try {
+    const userId = req.user.id;
+
+    const [rows] = await pool.query(
+      'SELECT password FROM user WHERE id = ? LIMIT 1',
+      [userId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        error: 'User not found'
+      });
+    }
+
+    const user = rows[0];
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+
+    if (!isMatch) {
+      return res.status(401).json({
+        error: 'Current password is incorrect'
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await pool.query(
+      'UPDATE user SET password = ? WHERE id = ?',
+      [hashedPassword, userId]
+    );
+
+    res.json({
+      message: 'Password changed successfully'
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      error: 'Failed to change password'
+    });
+  }
+});
+
+
+console.log("Auth routes loaded");
+
+router.get('/hello', (req, res) => {
+  res.json({ message: 'Hello Auth' });
+});
 export default router;

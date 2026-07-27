@@ -10,8 +10,7 @@ const router = Router({ mergeParams: true });
 // --------------------------------------------------------------
 // GET /api/projects/:projectId/users
 // Columns: User Name, Email ID, Role, Project Role, Portal Role
-// NOTE: `role` (admin/employee) lives on the `users` table, not `employees` —
-// so we join through users via employee_id to get it correctly.
+// NOTE: login rows live on the legacy `user` table, linked by user_code = employees.unique_code.
 // --------------------------------------------------------------
 router.get('/', verifyToken, async (req, res) => {
   const { projectId } = req.params;
@@ -27,7 +26,7 @@ router.get('/', verifyToken, async (req, res) => {
          pu.portal_role
        FROM project_users pu
        JOIN employees e ON e.id = pu.employee_id
-       LEFT JOIN users u ON u.employee_id = e.id
+       LEFT JOIN user u ON u.user_code = e.unique_code
        WHERE pu.project_id = ?
        ORDER BY (pu.project_role = 'Project Owner') DESC, user_name ASC`,
       [projectId]
