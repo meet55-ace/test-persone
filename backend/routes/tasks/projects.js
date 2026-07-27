@@ -75,8 +75,10 @@ router.get('/', verifyToken, async (req, res) => {
 
     let sql = `
       SELECT
+        p.id,
         p.project_code,
         p.name AS project_name,
+        CONCAT(e.first_name, ' ', e.last_name) AS owner_name,
         p.start_date,
         p.end_date,
         p.status,
@@ -101,13 +103,14 @@ router.get('/', verifyToken, async (req, res) => {
         ) AS tasks_completed
 
       FROM projects p
+      LEFT JOIN employees e ON e.id = p.owner_id
     `;
 
     const params = [];
 
     if (status) {
       sql += ` WHERE p.status = ?`;
-      params.push(status);
+      params.push(normalizeStatusInput(status));
     }
 
     sql += ` ORDER BY p.id DESC`;
@@ -115,8 +118,10 @@ router.get('/', verifyToken, async (req, res) => {
     const [rows] = await pool.query(sql, params);
 
     const data = rows.map((r) => ({
+      id: r.id,
       project_code: r.project_code,
       project_name: r.project_name,
+      owner_name: r.owner_name || '',
       users: r.users_count,
       tasks: {
         total: r.tasks_total,
@@ -128,20 +133,13 @@ router.get('/', verifyToken, async (req, res) => {
       },
       start_date: r.start_date,
       end_date: r.end_date,
-      status: r.status,
+      status: normalizeStatusOutput(r.status),
     }));
 
-    res.json({
-      success: true,
-      total: data.length,
-      data,
-    });
+    res.json(data);
   } catch (err) {
     console.error(err);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to fetch projects',
-    });
+    res.status(500).json({ error: 'Failed to fetch projects' });
   }
 });
 
@@ -151,14 +149,20 @@ router.get('/', verifyToken, async (req, res) => {
 router.get('/:id', verifyToken, async (req, res) => {
   const { id } = req.params;
   try {
+    const projectId = await findProjectId(id);
+    if (!projectId) return res.status(404).json({ error: 'Project not found' });
+
     const [rows] = await pool.query(
       `SELECT p.*, CONCAT(e.first_name, ' ', e.last_name) AS owner_name
        FROM projects p LEFT JOIN employees e ON e.id = p.owner_id
        WHERE p.id = ?`,
-      [id]
+      [projectId]
     );
     if (rows.length === 0) return res.status(404).json({ error: 'Project not found' });
-    res.json(rows[0]);
+
+    const project = rows[0];
+    project.status = normalizeStatusOutput(project.status);
+    res.json(project);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to fetch project' });
@@ -177,9 +181,12 @@ router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
   }
 
   try {
+    const projectId = await findProjectId(id);
+    if (!projectId) return res.status(404).json({ error: 'Project not found' });
+
     const [result] = await pool.query(
       `UPDATE projects SET name = ?, description = ?, owner_id = ?, start_date = ?, end_date = ? WHERE id = ?`,
-      [name, description || null, owner_id || null, start_date || null, end_date || null, id]
+      [name, description || null, owner_id || null, start_date || null, end_date || null, projectId]
     );
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Project not found' });
     res.json({ message: 'Project updated successfully' });
@@ -191,20 +198,23 @@ router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
 
 // --------------------------------------------------------------
 // PATCH /api/projects/:id/status — admin only — Activate / Deactivate
-// body: { status: 'active' | 'deactivated' }
+// body: { status: 'active' | 'deactivated' | 'inactive' }
 // --------------------------------------------------------------
 router.patch('/:id/status', verifyToken, requireRole('admin'), async (req, res) => {
   const { id } = req.params;
-  const { status } = req.body;
+  const dbStatus = normalizeStatusInput(req.body.status);
 
-  if (!['active', 'deactivated'].includes(status)) {
-    return res.status(400).json({ error: "status must be 'active' or 'deactivated'" });
+  if (!['active', 'deactivated'].includes(dbStatus)) {
+    return res.status(400).json({ error: "status must be 'active', 'deactivated', or 'inactive'" });
   }
 
   try {
-    const [result] = await pool.query('UPDATE projects SET status = ? WHERE id = ?', [status, id]);
+    const projectId = await findProjectId(id);
+    if (!projectId) return res.status(404).json({ error: 'Project not found' });
+
+    const [result] = await pool.query('UPDATE projects SET status = ? WHERE id = ?', [dbStatus, projectId]);
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Project not found' });
-    res.json({ message: `Project ${status === 'active' ? 'activated' : 'deactivated'} successfully` });
+    res.json({ message: `Project ${dbStatus === 'active' ? 'activated' : 'deactivated'} successfully` });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to update project status' });
@@ -217,7 +227,10 @@ router.patch('/:id/status', verifyToken, requireRole('admin'), async (req, res) 
 router.delete('/:id', verifyToken, requireRole('admin'), async (req, res) => {
   const { id } = req.params;
   try {
-    const [result] = await pool.query('DELETE FROM projects WHERE id = ?', [id]);
+    const projectId = await findProjectId(id);
+    if (!projectId) return res.status(404).json({ error: 'Project not found' });
+
+    const [result] = await pool.query('DELETE FROM projects WHERE id = ?', [projectId]);
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Project not found' });
     res.json({ message: 'Project deleted successfully' });
   } catch (err) {

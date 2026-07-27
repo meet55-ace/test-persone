@@ -9,6 +9,7 @@ import allTasks from './allTasks.js';
 import tags from './tags.js';
 import dashboard from './dashboard.js';
 import documents from './documents.js';
+import { resolveProjectId } from './projectHelpers.js';
 
 const router = Router();
 
@@ -16,12 +17,12 @@ const router = Router();
 router.use('/projects', projects);
 
 // Everything nested under a project uses { mergeParams: true }
-router.use('/projects/:projectId/users', projectUsers);
-router.use('/projects/:projectId/task-lists', taskLists);
-router.use('/projects/:projectId/tasks', tasks);   // project-scoped task list ("Projects" menu -> project-wise tasks)
-router.use('/projects/:projectId/tags', tags);
-router.use('/projects/:projectId/dashboard', dashboard);
-router.use('/projects/:projectId/documents', documents);
+router.use('/projects/:projectId/users', resolveProjectId, projectUsers);
+router.use('/projects/:projectId/task-lists', resolveProjectId, taskLists);
+router.use('/projects/:projectId/tasks', resolveProjectId, tasks);
+router.use('/projects/:projectId/tags', resolveProjectId, tags);
+router.use('/projects/:projectId/dashboard', resolveProjectId, dashboard);
+router.use('/projects/:projectId/documents', resolveProjectId, documents);
 
 // IMPORTANT: allTasks is mounted FIRST at /tasks — this is what powers the
 // standalone "Tasks" menu (GET /api/tasks, all projects together, default status=open).

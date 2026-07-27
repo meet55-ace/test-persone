@@ -5,8 +5,8 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "base_url", "value": "http://localhost:5000/api" },
-    { "key": "token", "value": "PASTE_LOGIN_TOKEN_HERE" },
+    { "key": "base_url", "value": "http://localhost:5000" },
+    { "key": "token", "value": "admin_token" },
     { "key": "project_id", "value": "1" },
     { "key": "task_id", "value": "1" },
     { "key": "employee_id", "value": "1" },

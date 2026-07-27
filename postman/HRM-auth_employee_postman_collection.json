@@ -81,7 +81,40 @@
             },
             "description": "Login as the dummy employee created via 'Create Employee' below. Copy the returned `token` into the `employee_token` collection variable."
           }
-        }
+        },
+        {
+  "name": "Change Password",
+  "request": {
+    "method": "POST",
+    "header": [
+      {
+        "key": "Content-Type",
+        "value": "application/json"
+      },
+      {
+        "key": "Authorization",
+        "value": "Bearer {{admin_token}}"
+      }
+    ],
+    "body": {
+      "mode": "raw",
+      "raw": "{\n  \"currentPassword\": \"Admin@123\",\n  \"newPassword\": \"Admin@456\"\n}"
+    },
+    "url": {
+      "raw": "{{base_url}}/api/auth/change-password",
+      "host": [
+        "{{base_url}}"
+      ],
+      "path": [
+        "api",
+        "auth",
+        "change-password"
+      ]
+    },
+    "description": "Change password for the logged-in user. Requires a valid JWT token."
+  },
+  "response": []
+}
       ]
     },
     {
