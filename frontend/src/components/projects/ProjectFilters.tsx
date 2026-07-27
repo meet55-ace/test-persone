@@ -16,20 +16,20 @@ type Props = {
 
   sort: string;
   setSort: React.Dispatch<React.SetStateAction<string>>;
+
+  owners: string[];
 };
 
 export default function ProjectFilters({
   search,
   setSearch,
-
   status,
   setStatus,
-
   owner,
   setOwner,
-
   sort,
   setSort,
+  owners,
 }: Props) {
   return (
     <div className="project-filters">
@@ -50,14 +50,17 @@ export default function ProjectFilters({
       >
         <option value="">All Status</option>
         <option value="active">Active</option>
-        <option value="inactive">Inactive</option>
-        <option value="completed">Completed</option>
+        <option value="deactivated">Deactivated</option>
       </select>
 
       <select value={owner} onChange={(event) => setOwner(event.target.value)}>
         <option value="">All Owners</option>
-        <option value="Miraj Mor">Miraj Mor</option>
-        <option value="Meet">Meet</option>
+
+        {owners.map((ownerName) => (
+          <option key={ownerName} value={ownerName}>
+            {ownerName}
+          </option>
+        ))}
       </select>
 
       <select value={sort} onChange={(event) => setSort(event.target.value)}>

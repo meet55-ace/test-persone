@@ -1,13 +1,13 @@
 "use client";
 
 type Props = {
-  status: "active" | "inactive";
+  status: "active" | "deactivated";
 };
 
 export default function ProjectStatus({ status }: Props) {
   return (
     <span className={`project-status ${status}`}>
-      {status === "active" ? "Active" : "Inactive"}
+      {status === "active" ? "Active" : "Deactivated"}
     </span>
   );
 }

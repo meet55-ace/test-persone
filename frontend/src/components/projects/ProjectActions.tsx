@@ -6,7 +6,7 @@ import { Eye, Pencil, CircleOff, CircleCheck } from "lucide-react";
 
 type Props = {
   uniqueCode: string;
-  status: "active" | "inactive";
+  status: "active" | "deactivated";
 
   onStatusToggle: () => void;
 };
@@ -16,6 +16,8 @@ export default function ProjectActions({
   status,
   onStatusToggle,
 }: Props) {
+  const isActive = status === "active";
+
   return (
     <div className="table-actions">
       <Link
@@ -36,15 +38,11 @@ export default function ProjectActions({
 
       <button
         type="button"
-        className={status === "active" ? "delete-btn" : "view-btn"}
-        title={status === "active" ? "Deactivate Project" : "Activate Project"}
+        className={isActive ? "delete-btn" : "view-btn"}
+        title={isActive ? "Deactivate Project" : "Activate Project"}
         onClick={onStatusToggle}
       >
-        {status === "active" ? (
-          <CircleOff size={18} />
-        ) : (
-          <CircleCheck size={18} />
-        )}
+        {isActive ? <CircleOff size={18} /> : <CircleCheck size={18} />}
       </button>
     </div>
   );

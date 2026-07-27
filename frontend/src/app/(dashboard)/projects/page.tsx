@@ -29,40 +29,56 @@ export default function ProjectsPage() {
 
   const [sort, setSort] = useState("latest");
 
-  const filteredProjects = projects.filter((project) => {
-    const value = search.toLowerCase();
+  const owners = [
+    ...new Set(projects.map((project) => project.owner_name).filter(Boolean)),
+  ].sort();
 
-    const matchesSearch =
-      project.project_name.toLowerCase().includes(value) ||
-      project.project_code.toLowerCase().includes(value);
+  const filteredProjects = [...projects]
+    .filter((project) => {
+      const value = search.toLowerCase();
 
-    const matchesStatus = status === "" || project.status === status;
+      const matchesSearch =
+        project.project_name.toLowerCase().includes(value) ||
+        project.project_code.toLowerCase().includes(value);
 
-    const matchesOwner = owner === "" || project.owner_name === owner;
+      const matchesOwner = owner === "" || project.owner_name === owner;
 
-    if (activeTab === "active") {
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        matchesOwner &&
-        project.status === "active"
-      );
-    }
+      // Status dropdown filter
+      if (status && project.status !== status) {
+        return false;
+      }
 
-    if (activeTab === "completed") {
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        matchesOwner &&
-        project.tasks.percent_complete === 100
-      );
-    }
+      // Tabs filter
+      if (activeTab === "active" && project.status !== "active") {
+        return false;
+      }
 
-    return matchesSearch && matchesStatus && matchesOwner;
-  });
+      if (activeTab === "completed" && project.tasks.percent_complete !== 100) {
+        return false;
+      }
+
+      return matchesSearch && matchesOwner;
+    })
+    .sort((a, b) => {
+      switch (sort) {
+        case "oldest":
+          return a.id - b.id;
+
+        case "az":
+          return a.project_name.localeCompare(b.project_name);
+
+        case "za":
+          return b.project_name.localeCompare(a.project_name);
+
+        default:
+          return b.id - a.id;
+      }
+    });
+
+  
 
   const handleStatusToggle = (project: Project) => {
-    const newStatus = project.status === "active" ? "inactive" : "active";
+    const newStatus = project.status === "active" ? "deactivated" : "active";
 
     setProjects((prev) =>
       prev.map((item) =>
@@ -118,6 +134,7 @@ export default function ProjectsPage() {
           setOwner={setOwner}
           sort={sort}
           setSort={setSort}
+          owners={owners}
         />
 
         <ProjectTable
