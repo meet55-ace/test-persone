@@ -1,9 +1,14 @@
+import { Project } from "@/types/project";
 import { api } from "./api";
 
-import type { Project } from "@/types/project";
+// import type { Project } from "@/types/project";
 
-export async function getProjects() {
-  return api<Project[]>("/projects", {
+export async function getProjects(
+  status?: "active" | "completed" | "deactivated",
+) {
+  const query = status ? `?status=${status}` : "";
+
+  return api(`/projects${query}`, {
     method: "GET",
   });
 }
@@ -15,14 +20,11 @@ export async function getProject(uniqueCode: string) {
 export async function addProject(data: {
   name: string;
   description: string;
-  owner_id: number;
+  owner_code: string;
   start_date: string;
   end_date: string;
 }) {
-  return api("/projects", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
+  return api("/projects", { method: "POST", body: JSON.stringify(data) });
 }
 
 export async function updateProject(
@@ -37,7 +39,7 @@ export async function updateProject(
 
 export async function updateProjectStatus(
   uniqueCode: string,
-  status: "active" | "inactive",
+  status: "active" | "deactivated",
 ) {
   return api(`/projects/${uniqueCode}/status`, {
     method: "PATCH",
@@ -46,6 +48,7 @@ export async function updateProjectStatus(
     }),
   });
 }
+
 
 export async function deleteProject(uniqueCode: string) {
   return api(`/projects/${uniqueCode}`, {

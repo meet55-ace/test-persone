@@ -1,18 +1,35 @@
+export type ProjectStatus =
+  | "active"
+  | "deactivated"
+  | "completed";
+
+export type ProjectTasks = {
+  total: number;
+  percent_complete: number;
+};
+
 export type Project = {
-  id: number;
+  id?: number;
+
+  unique_code: string;
 
   project_code: string;
+
   project_name: string;
 
-  owner_name: string;
+  description?: string;
 
-  tasks: {
-    total: number;
-    percent_complete: number;
-  };
+  owner_id?: string;
+
+  owner_code?: string;
+
+  owner_name?: string;
 
   start_date: string;
+
   end_date: string;
 
-  status: "active" | "deactivated";
+  status: ProjectStatus;
+
+  tasks?: ProjectTasks;
 };
