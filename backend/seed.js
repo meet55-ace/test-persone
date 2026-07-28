@@ -96,23 +96,11 @@ async function seed() {
   const taskListId = taskListResult.insertId;
   console.log('✔ 1 task list created: General');
 
-  // ---------- 8. Tags ----------
-  const tagNames = ['urgent', 'design', 'backend'];
-  const tagIds = [];
-  for (const tagName of tagNames) {
-    const [tagResult] = await pool.query(
-      'INSERT INTO tags (project_id, tag_name, color) VALUES (?, ?, ?)',
-      [projectId, tagName, '#' + Math.floor(Math.random() * 16777215).toString(16)]
-    );
-    tagIds.push(tagResult.insertId);
-  }
-  console.log(`✔ ${tagNames.length} tags created`);
-
-  // ---------- 9. Tasks ----------
+  // ---------- 8. Tasks ----------
   const taskData = [
-    { name: 'Design homepage mockup', owner: employeeIds[0], priority: 'high', status: 'open', tag: tagIds[1] },
-    { name: 'Set up API routes', owner: employeeIds[1], priority: 'medium', status: 'in_progress', tag: tagIds[2] },
-    { name: 'Fix login bug', owner: employeeIds[2], priority: 'high', status: 'open', tag: tagIds[0] },
+    { name: 'Design homepage mockup', owner: employeeIds[0], priority: 'high', status: 'open' },
+    { name: 'Set up API routes', owner: employeeIds[1], priority: 'medium', status: 'in_progress' },
+    { name: 'Fix login bug', owner: employeeIds[2], priority: 'high', status: 'open' },
   ];
 
   for (const t of taskData) {
@@ -123,9 +111,8 @@ async function seed() {
     );
     const taskId = taskResult.insertId;
     await pool.query('INSERT IGNORE INTO task_assignees (task_id, employee_id) VALUES (?, ?)', [taskId, t.owner]);
-    await pool.query('INSERT IGNORE INTO task_tags (task_id, tag_id) VALUES (?, ?)', [taskId, t.tag]);
   }
-  console.log(`✔ ${taskData.length} tasks created with tags + assignees`);
+  console.log(`✔ ${taskData.length} tasks created with assignees`);
 
   console.log('\nSeeding complete! Test accounts:');
   console.log('  Admin:    admin@hrm.com / admin123');
