@@ -77,7 +77,7 @@ export default function ProjectForm({
               </option>
 
               {employees.map((employee) => (
-                <option key={employee.id} value={employee.id}>
+                <option key={employee.id} value={employee.unique_code}>
                   {employee.first_name} {employee.last_name}
                 </option>
               ))}

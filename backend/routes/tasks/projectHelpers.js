@@ -1,46 +1,42 @@
 import pool from '../../db.js';
+import { randomBytes } from 'crypto';
 
-export function isNumericId(value) {
-  return /^\d+$/.test(String(value));
+const codeTables = new Set(['projects', 'task_lists', 'tasks', 'project_documents', 'task_files']);
+
+// Public identifiers follow the same opaque, random format as employees.unique_code.
+// Database numeric IDs and business codes (project_code, task_code) are never exposed.
+export function makeUniqueCode() {
+  return randomBytes(12).toString('base64url');
 }
 
-export async function findProjectId(idOrCode) {
-  if (isNumericId(idOrCode)) return Number(idOrCode);
-
-  const [rows] = await pool.query(
-    'SELECT id FROM projects WHERE project_code = ? LIMIT 1',
-    [idOrCode]
+export async function findIdByCode(table, uniqueCode, connection = pool) {
+  if (!codeTables.has(table) || !uniqueCode) return null;
+  const [rows] = await connection.query(
+    `SELECT id FROM ${table} WHERE unique_code = ? LIMIT 1`,
+    [uniqueCode]
   );
   return rows[0]?.id ?? null;
 }
 
-// DB stores "deactivated"; some clients send/expect "inactive"
-export function normalizeStatusInput(status) {
-  if (status === 'inactive') return 'deactivated';
-  return status;
-}
-
-export function normalizeStatusOutput(status) {
-  if (status === 'deactivated') return 'inactive';
-  return status;
+export async function findEmployeeId(uniqueCode, connection = pool) {
+  if (!uniqueCode) return null;
+  const [rows] = await connection.query(
+    'SELECT id FROM employees WHERE unique_code = ? LIMIT 1',
+    [uniqueCode]
+  );
+  return rows[0]?.id ?? null;
 }
 
 export async function resolveProjectId(req, res, next) {
-  const { projectId } = req.params;
-
-  if (isNumericId(projectId)) {
-    return next();
-  }
-
   try {
-    const id = await findProjectId(projectId);
-    if (!id) {
-      return res.status(404).json({ error: 'Project not found' });
-    }
-    req.params.projectId = String(id);
+    const id = await findIdByCode('projects', req.params.projectCode);
+    if (!id) return res.status(404).json({ error: 'Project not found' });
+    req.projectId = id;
     next();
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to resolve project' });
   }
 }
+
+export const projectStatuses = new Set(['active', 'deactivated', 'completed']);

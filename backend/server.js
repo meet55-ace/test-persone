@@ -19,6 +19,7 @@ app.use(
   })
 );
 app.use(express.json()); // lets req.body work for JSON requests
+app.use('/uploads', express.static('uploads'));
 
 app.use('/api/auth', authRouter); // so POST /login becomes POST /api/auth/login
 app.use('/api/employees', employeesRouter);

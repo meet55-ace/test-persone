@@ -4,28 +4,13 @@ import ProjectActions from "./ProjectActions";
 import ProjectProgress from "./ProjectProgress";
 import ProjectStatus from "./ProjectStatus";
 
-type Project = {
-  id: number;
-  project_code: string;
-  project_name: string;
-  owner_name: string;
+import { formatDateDMY } from "@/lib/utils";
 
-  tasks: {
-    total: number;
-    percent_complete: number;
-  };
-
-  start_date: string;
-  end_date: string;
-
-  status: "active" | "deactivated";
-};
+import type { Project } from "@/types/project";
 
 type Props = {
   projects: Project[];
-
   loading?: boolean;
-
   onStatusToggle: (project: Project) => void;
 };
 
@@ -35,11 +20,19 @@ export default function ProjectTable({
   onStatusToggle,
 }: Props) {
   if (loading) {
-    return <div className="project-empty">Loading...</div>;
+    return (
+      <div className="project-empty">
+        Loading...
+      </div>
+    );
   }
 
   if (!projects.length) {
-    return <div className="project-empty">No projects found.</div>;
+    return (
+      <div className="project-empty">
+        No projects found.
+      </div>
+    );
   }
 
   return (
@@ -59,37 +52,64 @@ export default function ProjectTable({
 
         <tbody>
           {projects.map((project) => (
-            <tr key={project.id}>
+            <tr key={project.unique_code}>
               <td>
                 <div className="project-name">
-                  <h4>{project.project_name}</h4>
+                  <h4>
+                    {project.project_name}
+                  </h4>
 
-                  <span>{project.project_code}</span>
+                  <span>
+                    {project.project_code}
+                  </span>
                 </div>
               </td>
 
-              <td>{project.owner_name}</td>
+              <td>
+                {project.owner_name ?? "—"}
+              </td>
 
               <td>
                 <ProjectProgress
-                  total={project.tasks.total}
-                  percent={project.tasks.percent_complete}
+                  total={
+                    project.tasks?.total ?? 0
+                  }
+                  percent={
+                    project.tasks
+                      ?.percent_complete ?? 0
+                  }
                 />
               </td>
 
-              <td>{project.start_date}</td>
-
-              <td>{project.end_date}</td>
+              <td>
+                {formatDateDMY(
+                  project.start_date,
+                )}
+              </td>
 
               <td>
-                <ProjectStatus status={project.status} />
+                {formatDateDMY(
+                  project.end_date,
+                )}
+              </td>
+
+              <td>
+                <ProjectStatus
+                  status={project.status}
+                />
               </td>
 
               <td>
                 <ProjectActions
-                  uniqueCode={project.project_code}
-                  status={project.status}
-                  onStatusToggle={() => onStatusToggle(project)}
+                  uniqueCode={
+                    project.unique_code
+                  }
+                  status={
+                    project.status
+                  }
+                  onStatusToggle={() =>
+                    onStatusToggle(project)
+                  }
                 />
               </td>
             </tr>

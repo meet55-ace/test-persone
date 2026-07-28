@@ -1,19 +1,18 @@
 {
   "info": {
     "name": "HRM API - Project & Task Module",
-    "description": "Projects, Users, Task Lists, Tasks, Tags, Dashboard, Documents. Set collection variables: base_url, token, project_id, employee_id, task_list_id, task_id, tag_id, document_id, file_id.",
+    "description": "Projects, Users, Task Lists, Tasks, Tags, Dashboard, Documents. All public CRUD uses unique_code; numeric database IDs are never sent in URLs or bodies.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "base_url", "value": "http://localhost:5000" },
+    { "key": "base_url", "value": "http://localhost:5000/api" },
     { "key": "token", "value": "admin_token" },
-    { "key": "project_id", "value": "1" },
-    { "key": "task_id", "value": "1" },
-    { "key": "employee_id", "value": "1" },
-    { "key": "task_list_id", "value": "1" },
-    { "key": "tag_id", "value": "1" },
-    { "key": "document_id", "value": "1" },
-    { "key": "file_id", "value": "1" }
+    { "key": "project_code", "value": "P9cLm2Qx7Vn4AbCd" },
+    { "key": "task_code", "value": "Xr3Pa8Lm5Vq2JdNw" },
+    { "key": "employee_code", "value": "WRltp0iKqK2u7LJ" },
+    { "key": "task_list_code", "value": "Hs8Qm1Vr6Kp3ZtDx" },
+    { "key": "document_code", "value": "document_unique_code" },
+    { "key": "file_code", "value": "file_unique_code" }
   ],
   "auth": {
     "type": "bearer",
@@ -46,12 +45,11 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}/api/projects",
+          "raw": "{{base_url}}/projects",
           "host": [
             "{{base_url}}"
           ],
           "path": [
-            "api",
             "projects"
           ]
         }
@@ -66,15 +64,19 @@
           "request": { "method": "GET", "url": "{{base_url}}/projects?status=deactivated" }
         },
         {
+          "name": "List Projects (Completed)",
+          "request": { "method": "GET", "url": "{{base_url}}/projects?status=completed" }
+        },
+        {
           "name": "Get Single Project",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}" }
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}" }
         },
         {
           "name": "Update Project",
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}",
+            "url": "{{base_url}}/projects/{{project_code}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Website Redesign v2\",\n  \"description\": \"Updated description\",\n  \"owner_id\": {{employee_id}},\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-12-31\"\n}"
@@ -86,13 +88,13 @@
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/status",
+            "url": "{{base_url}}/projects/{{project_code}}/status",
             "body": { "mode": "raw", "raw": "{\n  \"status\": \"deactivated\"\n}" }
           }
         },
         {
           "name": "Delete Project",
-          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_id}}" }
+          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_code}}" }
         }
       ]
     },
@@ -101,14 +103,14 @@
       "item": [
         {
           "name": "List Project Users",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}/users" }
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/users" }
         },
         {
           "name": "Add Users to Project",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/users",
+            "url": "{{base_url}}/projects/{{project_code}}/users",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"employee_ids\": [{{employee_id}}],\n  \"project_role\": \"Employee\",\n  \"portal_role\": \"Employee\"\n}"
@@ -120,13 +122,13 @@
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/users/{{employee_id}}",
+            "url": "{{base_url}}/projects/{{project_code}}/users/{{employee_code}}",
             "body": { "mode": "raw", "raw": "{\n  \"project_role\": \"Manager\",\n  \"portal_role\": \"Employee\"\n}" }
           }
         },
         {
           "name": "Remove User from Project",
-          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_id}}/users/{{employee_id}}" }
+          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_code}}/users/{{employee_code}}" }
         }
       ]
     },
@@ -135,14 +137,14 @@
       "item": [
         {
           "name": "List Task Lists",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}/task-lists" }
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/task-lists" }
         },
         {
           "name": "Create Task List",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/task-lists",
+            "url": "{{base_url}}/projects/{{project_code}}/task-lists",
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Design Phase\"\n}" }
           }
         },
@@ -151,13 +153,13 @@
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/task-lists/{{task_list_id}}",
+            "url": "{{base_url}}/projects/{{project_code}}/task-lists/{{task_list_code}}",
             "body": { "mode": "raw", "raw": "{\n  \"name\": \"Design Phase - Renamed\",\n  \"sort_order\": 1,\n  \"is_completed_list\": false\n}" }
           }
         },
         {
           "name": "Delete Task List",
-          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_id}}/task-lists/{{task_list_id}}" }
+          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_code}}/task-lists/{{task_list_code}}" }
         }
       ]
     },
@@ -169,10 +171,10 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/tasks",
+            "url": "{{base_url}}/projects/{{project_code}}/tasks",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Include hero banner and services section\",\n  \"task_list_id\": {{task_list_id}},\n  \"owner_id\": {{employee_id}},\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-05\",\n  \"priority\": \"high\",\n  \"tags\": [\"design\", \"urgent\"],\n  \"reminder\": \"1_day_before\",\n  \"is_repeating\": false\n}"
+              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Include hero banner and services section\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-05\",\n  \"priority\": \"high\",\n  \"status\": \"pending\",\n  \"reminder\": \"1_day_before\"\n}"
             }
           }
         },
@@ -181,34 +183,46 @@
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/tasks",
+            "url": "{{base_url}}/projects/{{project_code}}/tasks",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"task_name\": \"Daily standup notes\",\n  \"description\": \"Post daily standup summary\",\n  \"task_list_id\": {{task_list_id}},\n  \"owner_id\": {{employee_id}},\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-01\",\n  \"priority\": \"low\",\n  \"is_repeating\": true,\n  \"repeat_end_date\": \"2026-08-07\"\n}"
+              "raw": "{\n  \"task_name\": \"Daily standup notes\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-01\",\n  \"priority\": \"low\",\n  \"status\": \"open\"\n}"
             }
           }
         },
         {
           "name": "List Tasks (All Open)",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}/tasks?status=open" }
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/tasks?status=open" }
+        },
+        {
+          "name": "List Tasks (Pending)",
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/tasks?status=pending" }
+        },
+        {
+          "name": "List Tasks (In Progress)",
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/tasks?status=in_progress" }
+        },
+        {
+          "name": "List Tasks (Completed)",
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/tasks?status=completed" }
         },
         {
           "name": "List Tasks (filter by priority + owner)",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}/tasks?priority=high&owner_id={{employee_id}}" }
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/tasks?priority=high&owner_code={{employee_code}}" }
         },
         {
           "name": "Get Task Detail",
-          "request": { "method": "GET", "url": "{{base_url}}/tasks/{{task_id}}" }
+          "request": { "method": "GET", "url": "{{base_url}}/tasks/{{task_code}}" }
         },
         {
           "name": "Update Task",
           "request": {
             "method": "PUT",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/tasks/{{task_id}}",
+            "url": "{{base_url}}/tasks/{{task_code}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Updated description\",\n  \"task_list_id\": {{task_list_id}},\n  \"owner_id\": {{employee_id}},\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-08\",\n  \"priority\": \"medium\",\n  \"status\": \"in_progress\",\n  \"percent_complete\": 50,\n  \"reminder\": \"on_due_date\",\n  \"tags\": [\"design\"]\n}"
+              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Updated description\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-08\",\n  \"priority\": \"medium\",\n  \"status\": \"in_progress\",\n  \"percent_complete\": 50,\n  \"reminder\": \"on_due_date\"\n}"
             }
           }
         },
@@ -217,7 +231,7 @@
           "request": {
             "method": "PATCH",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/tasks/{{task_id}}/status",
+            "url": "{{base_url}}/tasks/{{task_code}}/status",
             "body": { "mode": "raw", "raw": "{\n  \"status\": \"completed\"\n}" }
           }
         },
@@ -229,39 +243,17 @@
           "name": "Attach File to Task",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/tasks/{{task_id}}/files",
+            "url": "{{base_url}}/tasks/{{task_code}}/files",
             "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": [] }] }
           }
         },
         {
           "name": "Remove File from Task",
-          "request": { "method": "DELETE", "url": "{{base_url}}/tasks/{{task_id}}/files/{{file_id}}" }
+          "request": { "method": "DELETE", "url": "{{base_url}}/tasks/{{task_code}}/files/{{file_code}}" }
         },
         {
           "name": "Delete Task",
-          "request": { "method": "DELETE", "url": "{{base_url}}/tasks/{{task_id}}" }
-        }
-      ]
-    },
-    {
-      "name": "Tags",
-      "item": [
-        {
-          "name": "List Tags",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}/tags" }
-        },
-        {
-          "name": "Create Tag",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "url": "{{base_url}}/projects/{{project_id}}/tags",
-            "body": { "mode": "raw", "raw": "{\n  \"tag_name\": \"urgent\",\n  \"color\": \"#ff5252\"\n}" }
-          }
-        },
-        {
-          "name": "Delete Tag",
-          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_id}}/tags/{{tag_id}}" }
+          "request": { "method": "DELETE", "url": "{{base_url}}/tasks/{{task_code}}" }
         }
       ]
     },
@@ -270,7 +262,7 @@
       "item": [
         {
           "name": "Get Project Dashboard",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}/dashboard" }
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/dashboard" }
         }
       ]
     },
@@ -279,19 +271,19 @@
       "item": [
         {
           "name": "List Documents",
-          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_id}}/documents" }
+          "request": { "method": "GET", "url": "{{base_url}}/projects/{{project_code}}/documents" }
         },
         {
           "name": "Upload Document",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/projects/{{project_id}}/documents",
+            "url": "{{base_url}}/projects/{{project_code}}/documents",
             "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": [] }] }
           }
         },
         {
           "name": "Delete Document",
-          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_id}}/documents/{{document_id}}" }
+          "request": { "method": "DELETE", "url": "{{base_url}}/projects/{{project_code}}/documents/{{document_code}}" }
         }
       ]
     }
