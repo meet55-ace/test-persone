@@ -13,85 +13,51 @@ const router = Router({ mergeParams: true });
 // overdue_work_items (tasks only), team_status (table)
 // --------------------------------------------------------------
 router.get('/', verifyToken, async (req, res) => {
+  const { projectId } = req.params;
+  const today = new Date().toISOString().slice(0, 10);
+
   try {
-    const { projectCode } = req.params;
+    // 1) Task Status pie — count of tasks per status
+    const [taskStatusRows] = await pool.query(
+      `SELECT status, COUNT(*) AS count FROM tasks WHERE project_id = ? GROUP BY status`,
+      [projectId]
+    );
 
-    const [chartRows] = await pool.query(`
-        SELECT t.status, COUNT(*) AS count 
-        FROM tasks t
-        WHERE t.project_id = ?
-        GROUP BY t.status
-    `, [projectCode]);
+    // 2) Overdue Work Items — tasks past due_date and not completed/closed
+    const [overdueTasks] = await pool.query(
+      `SELECT t.id, t.task_name, t.due_date, CONCAT(e.first_name, ' ', e.last_name) AS owner_name
+       FROM tasks t LEFT JOIN employees e ON e.id = t.owner_id
+       WHERE t.project_id = ? AND t.due_date < ? AND t.status NOT IN ('completed', 'closed')
+       ORDER BY t.due_date ASC`,
+      [projectId, today]
+    );
 
-    const chartData = {
-      completed: 0,
-      pending: 0,
-      open: 0,
-      in_progress: 0
-    };
-
-    chartRows.forEach(row => {
-      if (row.status === 'completed') chartData.completed = row.count;
-      else if (row.status === 'pending') chartData.pending = row.count;
-      else if (row.status === 'open') chartData.open = row.count;
-      else if (row.status === 'in_progress') chartData.in_progress = row.count;
-
-    });
-
-    const [teamRows] = await pool.query(`
-        SELECT e.first_name, e.last_name, 
-               SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) AS completed,
-               SUM(CASE WHEN t.status != 'completed' THEN 1 ELSE 0 END) AS remaining
-        FROM employees e
-        LEFT JOIN project_users pu ON e.id = pu.employee_id
-        LEFT JOIN tasks t ON pu.project_id = t.project_id
-        WHERE t.project_id = ?
-        GROUP BY e.id
-    `, [projectCode]);
-
-    const teamData = teamRows.map(row => ({
-      name: `${row.first_name} ${row.last_name}`,
-      completed: row.completed,
-      remaining: row.remaining
-    }));
-
-    const [overdueRows] = await pool.query(`
-        SELECT t.id, t.name, t.due_date, p.name AS project_name
-        FROM tasks t
-        JOIN projects p ON t.project_id = p.id
-        WHERE t.project_id = ? AND t.status != 'completed' AND t.due_date < NOW()
-    `, [projectCode]);
-
-    const overdueData = overdueRows.map(row => ({
-      id: row.id,
-      name: row.name,
-      due_date: row.due_date,
-      project_name: row.project_name
-    }));
-
-    const [activeRows] = await pool.query(`
-        SELECT t.id, t.name, t.status, p.name AS project_name
-        FROM tasks t
-        JOIN projects p ON t.project_id = p.id
-        WHERE t.project_id = ? AND t.status != 'completed'
-    `, [projectCode]);
-
-    const activeData = activeRows.map(row => ({
-      id: row.id,
-      name: row.name,
-      status: row.status,
-      project_name: row.project_name
-    }));
+    // 3) Team Status — per user: overdue / today's / all-open tasks
+    const [teamStatus] = await pool.query(
+      `SELECT
+         e.id AS employee_id,
+         CONCAT(e.first_name, ' ', e.last_name) AS user_name,
+         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.due_date < ? AND t.status NOT IN ('completed','closed')) AS tasks_overdue,
+         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.due_date = ?) AS tasks_today,
+         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.status NOT IN ('completed','closed')) AS tasks_all_open
+       FROM project_users pu
+       JOIN employees e ON e.id = pu.employee_id
+       WHERE pu.project_id = ?
+       ORDER BY user_name ASC`,
+      [projectId, today, projectId, today, projectId, projectId]
+    );
 
     res.json({
-      chart: chartData,
-      team: teamData,
-      overdue: overdueData,
-      active: activeData
+      task_status: taskStatusRows,
+      overdue_work_items: {
+        tasks: overdueTasks,
+        total: overdueTasks.length,
+      },
+      team_status: teamStatus,
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Failed to fetch dashboard data' });
+    res.status(500).json({ error: 'Failed to load project dashboard' });
   }
 });
 
