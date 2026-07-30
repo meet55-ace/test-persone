@@ -5,7 +5,7 @@ import { findEmployeeId, makeUniqueCode, projectStatuses } from './projectHelper
 
 const router = Router();
 
-router.get('/:projectCode', verifyToken, requireRole('admin'), async (req, res) => {
+router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
     try {
         const { projectCode } = req.params;
 
