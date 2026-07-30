@@ -1,0 +1,709 @@
+.project-view-page {
+    padding-bottom: 50px;
+}
+
+/* ==========================
+   Project Header
+========================== */
+
+.project-header-card {
+    margin-top: -24px;
+    border-radius: 14px;
+}
+
+.project-header-card h2 {
+    margin-bottom: 8px;
+
+    font-size: 26px;
+    font-weight: 700;
+
+    color: var(--foreground);
+}
+
+.project-header-card p {
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.project-meta {
+    margin-top: 20px;
+}
+
+.project-meta span {
+    display: block;
+
+    margin-bottom: 4px;
+
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.project-meta strong {
+    display: inline-flex;
+
+    padding: 6px 12px;
+
+    border-radius: 999px;
+
+    background: rgba(21, 180, 239, .1);
+    color: var(--blue);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    text-transform: capitalize;
+}
+
+/* ==========================
+   Tabs
+========================== */
+
+.project-view-tabs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin: 24px 0;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.project-view-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 14px 4px;
+
+    border: none;
+    border-bottom: 2px solid transparent;
+
+    background: transparent;
+
+    color: var(--muted);
+
+    font-size: 15px;
+    font-weight: 600;
+
+    transition: .25s ease;
+}
+
+.project-view-tab:hover {
+    color: var(--blue);
+}
+
+.project-view-tab.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+}
+
+.tab-count {
+    min-width: 22px;
+    height: 22px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding-inline: 6px;
+
+    border-radius: 999px;
+
+    background: #eef7fd;
+    color: var(--blue);
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ==========================
+   Dashboard Layout
+========================== */
+
+.project-dashboard {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+
+    margin-top: 24px;
+}
+
+.dashboard-card {
+    min-height: 360px;
+
+    padding: 24px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.dashboard-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 20px;
+}
+
+.dashboard-card-header h3 {
+    font-size: 18px;
+    font-weight: 700;
+
+    color: var(--foreground);
+}
+
+.task-total {
+    padding: 6px 12px;
+
+    border-radius: 999px;
+
+    background: rgba(21,180,239,.1);
+    color: var(--blue);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ==========================
+   Chart
+========================== */
+
+.task-chart {
+    width: 100%;
+    height: 280px;
+}
+
+.task-status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    margin-top: 12px;
+}
+
+.task-status-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.task-status-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    font-size: 14px;
+}
+
+.status-dot {
+    width: 12px;
+    height: 12px;
+
+    border-radius: 50%;
+}
+
+.task-status-item strong {
+    font-size: 15px;
+    color: var(--foreground);
+}
+
+/* ==========================
+   Tooltip
+========================== */
+
+.chart-tooltip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 10px 14px;
+
+    background: #fff;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    box-shadow: 0 10px 24px rgba(0,0,0,.08);
+
+    pointer-events: none;
+    transition: none;
+}
+
+.chart-tooltip-dot {
+    width: 12px;
+    height: 12px;
+
+    border-radius: 50%;
+
+    flex-shrink: 0;
+}
+
+.chart-tooltip strong {
+    display: block;
+
+    font-size: 14px;
+
+    color: var(--foreground);
+}
+
+.chart-tooltip p {
+    margin-top: 2px;
+
+    font-size: 13px;
+
+    color: var(--muted);
+}
+/* ==========================
+   Overdue Tasks
+========================== */
+
+.overdue-task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    max-height: 380px;
+    overflow-y: auto;
+
+    padding-right: 6px;
+}
+
+.overdue-task-list::-webkit-scrollbar,
+.team-stats-list::-webkit-scrollbar,
+.active-task-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.overdue-task-list::-webkit-scrollbar-thumb,
+.team-stats-list::-webkit-scrollbar-thumb,
+.active-task-list::-webkit-scrollbar-thumb {
+    background: #d7dee7;
+    border-radius: 999px;
+}
+
+.overdue-task-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 16px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    transition: .25s ease;
+}
+
+.overdue-task-item:hover {
+    border-color: var(--blue);
+    box-shadow: 0 8px 20px rgba(21,180,239,.08);
+}
+
+.overdue-icon {
+    width: 42px;
+    height: 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    border-radius: 12px;
+
+    background: rgba(236,13,145,.08);
+    color: var(--pink);
+}
+
+.overdue-content {
+    flex: 1;
+}
+
+.overdue-content h4 {
+    margin-bottom: 4px;
+
+    font-size: 15px;
+    font-weight: 600;
+
+    color: var(--foreground);
+}
+
+.overdue-content p {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.priority {
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.priority.high {
+    background: rgba(236,13,145,.12);
+    color: var(--pink);
+}
+
+.priority.medium {
+    background: rgba(246,149,35,.15);
+    color: var(--orange);
+}
+
+.priority.low {
+    background: rgba(140,198,65,.15);
+    color: var(--green);
+}
+
+.dashboard-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    margin-top: 18px;
+
+    color: var(--blue);
+
+    font-size: 14px;
+    font-weight: 600;
+
+    transition: .2s ease;
+}
+
+.dashboard-link:hover {
+    gap: 10px;
+}
+
+/* ==========================
+   Team Stats
+========================== */
+
+.team-stats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    max-height: 520px;
+    overflow-y: auto;
+
+    padding-right: 4px;
+}
+
+.team-member {
+    padding: 18px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    transition: .25s ease;
+}
+
+.team-member:hover {
+    border-color: var(--blue);
+    box-shadow: 0 8px 20px rgba(21,180,239,.08);
+}
+
+.team-member h4 {
+    margin-bottom: 16px;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    color: var(--foreground);
+}
+
+.team-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.team-stats div {
+    padding: 12px;
+
+    text-align: center;
+
+    background: #f7f9fc;
+
+    border-radius: 10px;
+}
+
+.team-stats small {
+    display: block;
+
+    margin-bottom: 6px;
+
+    font-size: 12px;
+
+    color: var(--muted);
+}
+
+.team-stats strong {
+    font-size: 18px;
+    font-weight: 700;
+
+    color: var(--foreground);
+}
+
+/* ==========================
+   Active Tasks
+========================== */
+
+.active-task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    max-height: 520px;
+    overflow-y: auto;
+
+    padding-right: 4px;
+}
+
+.active-task-item {
+    padding: 18px;
+
+    background: var(--card);
+
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    transition: .25s ease;
+}
+
+.active-task-item:hover {
+    border-color: var(--blue);
+    box-shadow: 0 8px 20px rgba(21,180,239,.08);
+}
+
+.active-task-item h4 {
+    margin-bottom: 6px;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    color: var(--foreground);
+}
+
+.active-task-item p {
+    margin-bottom: 14px;
+
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.active-task-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    flex-wrap: wrap;
+}
+
+.status {
+    padding: 5px 12px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    text-transform: capitalize;
+}
+
+.status.open {
+    background: rgba(21,180,239,.12);
+    color: var(--blue);
+}
+
+.status.in-progress {
+    background: rgba(236,13,145,.12);
+    color: var(--pink);
+}
+
+.status.completed {
+    background: rgba(140,198,65,.15);
+    color: var(--green);
+}
+
+.status.closed {
+    background: rgba(115,128,146,.15);
+    color: var(--muted);
+}
+
+.due-date {
+    margin-left: auto;
+
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* ==========================
+   Responsive
+========================== */
+
+@media (max-width:992px) {
+
+    .project-dashboard {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .dashboard-card {
+        min-height: auto;
+    }
+
+    .task-chart {
+        height: 240px;
+    }
+}
+
+@media (max-width:768px) {
+
+    .project-view-page {
+        padding-bottom: 40px;
+    }
+
+    .project-header-card h2 {
+        font-size: 22px;
+    }
+
+    .project-header-card p {
+        font-size: 14px;
+    }
+
+    .project-view-tabs {
+        gap: 6px;
+
+        overflow-x: auto;
+        white-space: nowrap;
+
+        scrollbar-width: none;
+    }
+
+    .project-view-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .project-view-tab {
+        flex-shrink: 0;
+
+        padding: 12px 2px;
+
+        font-size: 14px;
+    }
+
+    .dashboard-card {
+        padding: 18px;
+    }
+
+    .dashboard-card-header {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .dashboard-card-header h3 {
+        font-size: 17px;
+    }
+
+    .task-chart {
+        height: 220px;
+    }
+
+    .team-stats {
+        gap: 8px;
+    }
+
+    .team-stats strong {
+        font-size: 16px;
+    }
+
+    .team-member,
+    .overdue-task-item,
+    .active-task-item {
+        padding: 16px;
+    }
+
+    .active-task-meta {
+        gap: 8px;
+    }
+
+    .due-date {
+        width: 100%;
+        margin-left: 0;
+    }
+}
+
+@media (max-width:576px) {
+
+    .project-view-page {
+        padding-bottom: 30px;
+    }
+
+    .project-header-card {
+        margin-top: -12px;
+    }
+
+    .project-header-card h2 {
+        font-size: 20px;
+    }
+
+    .project-view-tabs {
+        margin: 18px 0;
+    }
+
+    .dashboard-card {
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .dashboard-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .task-total {
+        font-size: 12px;
+    }
+
+    .task-chart {
+        height: 200px;
+    }
+
+    .team-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .team-member h4,
+    .overdue-content h4,
+    .active-task-item h4 {
+        font-size: 15px;
+    }
+
+    .overdue-content p,
+    .active-task-item p {
+        font-size: 13px;
+    }
+
+    .active-task-meta {
+        /* flex-direction: column; */
+        align-items: flex-start;
+    }
+
+    .priority,
+    .status {
+        font-size: 11px;
+    }
+
+    .due-date {
+        font-size: 12px;
+    }
+}

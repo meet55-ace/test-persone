@@ -17,6 +17,7 @@ export type Project = {
   project_code: string;
 
   project_name: string;
+  name: string;
 
   description?: string;
 
