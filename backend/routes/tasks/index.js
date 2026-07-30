@@ -18,7 +18,7 @@ router.use('/projects/:projectCode/task-lists', resolveProjectId, taskLists);
 router.use('/projects/:projectCode/tasks', resolveProjectId, tasks);
 router.use('/projects/:projectCode/dashboard', resolveProjectId, dashboard);
 router.use('/projects/:projectCode/documents', resolveProjectId, documents);
-router.use('/projects/:projectCode/project-dashboard', resolveProjectId, ProjectDashboard);
+router.use('/project-dashboard', resolveProjectId, ProjectDashboard);
 router.use('/tasks', allTasks);
 router.use('/tasks', tasks);
 
