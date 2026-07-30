@@ -3,6 +3,7 @@ import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 
+
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
