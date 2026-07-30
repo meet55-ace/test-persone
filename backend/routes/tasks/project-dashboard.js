@@ -5,29 +5,7 @@ import { findEmployeeId, makeUniqueCode, projectStatuses } from './projectHelper
 
 const router = Router();
 
-/*
-{
-  "chart": {
-    "completed": 20,
-    "pending": 4,
-    "open": 5,
-    "in_progress": 8
-  },
-  "team": [
-    {
-      "name": "Meet",
-      "completed": 5,
-      "remaining": 3
-    }
-  ],
-  "overdue": [],
-  "active": []
-}
-  Need this information for the dashboard, so we can show a summary of all projects, their tasks, and team members. The chart data will be used to display a pie chart of task statuses, the team data will show each team member's completed and remaining tasks, and the overdue and active arrays will list any overdue or active tasks across all projects.
-
-*/
-
-router.get('/project/dashboard/:projectCode', verifyToken, requireRole('admin'), async (req, res) => {
+router.get('/:projectCode', verifyToken, requireRole('admin'), async (req, res) => {
     try {
         const { projectCode } = req.params;
 
