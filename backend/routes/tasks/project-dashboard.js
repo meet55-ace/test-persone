@@ -1,22 +1,70 @@
 import { Router } from 'express';
 import pool from '../../db.js';
 import { verifyToken, requireRole } from '../../middleware/auth.js';
-import { findEmployeeId, makeUniqueCode, projectStatuses } from './projectHelpers.js';
 
-const router = Router();
+const router = Router({ mergeParams: true });
 
 router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
     try {
-        const { projectCode } = req.params;
+        // Comes from resolveProjectId middleware
+        const projectId = req.projectId;
 
+        if (!projectId) {
+            return res.status(400).json({
+                error: 'Project ID not resolved'
+            });
+        }
+
+        // Project details
+        const [[project]] = await pool.query(`
+            SELECT
+                p.unique_code,
+                p.name AS project_name,
+                p.description,
+                p.start_date,
+                p.end_date,
+                p.status,
+                e.unique_code AS owner_code,
+                CONCAT(e.first_name, ' ', e.last_name) AS owner_name,
+
+                (
+                    SELECT COUNT(*)
+                    FROM project_users pu
+                    WHERE pu.project_id = p.id
+                ) AS users_count,
+
+                (
+                    SELECT COUNT(*)
+                    FROM tasks t
+                    WHERE t.project_id = p.id
+                ) AS tasks_total,
+
+                (
+                    SELECT COUNT(*)
+                    FROM tasks t
+                    WHERE t.project_id = p.id
+                    AND t.status = 'completed'
+                ) AS tasks_completed
+
+            FROM projects p
+            LEFT JOIN employees e
+                ON e.id = p.owner_id
+            WHERE p.id = ?
+        `, [projectId]);
+
+
+        // Task status chart
         const [chartRows] = await pool.query(`
-        SELECT t.status, COUNT(*) AS count 
-        FROM tasks t
-        WHERE t.project_id = ?
-        GROUP BY t.status
-    `, [projectCode]);
+            SELECT
+                t.status,
+                COUNT(*) AS count
+            FROM tasks t
+            WHERE t.project_id = ?
+            GROUP BY t.status
+        `, [projectId]);
 
-        const chartData = {
+
+        const chart = {
             completed: 0,
             pending: 0,
             open: 0,
@@ -24,68 +72,145 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
         };
 
         chartRows.forEach(row => {
-            if (row.status === 'completed') chartData.completed = row.count;
-            else if (row.status === 'pending') chartData.pending = row.count;
-            else if (row.status === 'open') chartData.open = row.count;
-            else if (row.status === 'in_progress') chartData.in_progress = row.count;
-
+            if (chart[row.status] !== undefined) {
+                chart[row.status] = Number(row.count);
+            }
         });
 
-        const [teamRows] = await pool.query(`
-        SELECT e.first_name, e.last_name, 
-               SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) AS completed,
-               SUM(CASE WHEN t.status != 'completed' THEN 1 ELSE 0 END) AS remaining
-        FROM employees e
-        LEFT JOIN project_users pu ON e.id = pu.employee_id
-        LEFT JOIN tasks t ON pu.project_id = t.project_id
-        WHERE t.project_id = ?
-        GROUP BY e.id
-    `, [projectCode]);
 
-        const teamData = teamRows.map(row => ({
-            name: `${row.first_name} ${row.last_name}`,
-            completed: row.completed,
-            remaining: row.remaining
-        }));
+        // Team progress
+        const [team] = await pool.query(`
+            SELECT
+                e.unique_code,
+                CONCAT(e.first_name,' ',e.last_name) AS employee_name,
 
-        const [overdueRows] = await pool.query(`
-        SELECT t.id, t.name, t.due_date, p.name AS project_name
-        FROM tasks t
-        JOIN projects p ON t.project_id = p.id
-        WHERE t.project_id = ? AND t.status != 'completed' AND t.due_date < NOW()
-    `, [projectCode]);
+                SUM(
+                    CASE
+                        WHEN t.status='completed'
+                        THEN 1
+                        ELSE 0
+                    END
+                ) AS completed,
 
-        const overdueData = overdueRows.map(row => ({
-            id: row.id,
-            name: row.name,
-            due_date: row.due_date,
-            project_name: row.project_name
-        }));
+                SUM(
+                    CASE
+                        WHEN t.status!='completed'
+                        THEN 1
+                        ELSE 0
+                    END
+                ) AS remaining
 
-        const [activeRows] = await pool.query(`
-        SELECT t.id, t.name, t.status, p.name AS project_name
-        FROM tasks t
-        JOIN projects p ON t.project_id = p.id
-        WHERE t.project_id = ? AND t.status != 'completed'
-    `, [projectCode]);
+            FROM project_users pu
 
-        const activeData = activeRows.map(row => ({
-            id: row.id,
-            name: row.name,
-            status: row.status,
-            project_name: row.project_name
-        }));
+            JOIN employees e
+                ON e.id = pu.employee_id
+
+            LEFT JOIN tasks t
+                ON t.owner_id = e.id
+                AND t.project_id = pu.project_id
+
+            WHERE pu.project_id = ?
+
+            GROUP BY e.id
+        `, [projectId]);
+
+
+        // Overdue tasks
+        const [overdue] = await pool.query(`
+            SELECT
+                t.unique_code,
+                t.task_name,
+
+                p.unique_code AS project_unique_code,
+                p.name AS project_name,
+
+                tl.unique_code AS task_list_unique_code,
+                tl.name AS task_list_name,
+
+                t.start_date,
+                t.due_date,
+                t.priority,
+                t.status,
+                t.percent_complete,
+
+                e.unique_code AS owner_unique_code,
+                CONCAT(e.first_name,' ',e.last_name) AS owner_name
+
+            FROM tasks t
+
+            LEFT JOIN projects p
+                ON p.id = t.project_id
+
+            LEFT JOIN task_lists tl
+                ON tl.id = t.task_list_id
+
+            LEFT JOIN employees e
+                ON e.id = t.owner_id
+
+            WHERE t.project_id = ?
+            AND t.status <> 'completed'
+            AND t.due_date < NOW()
+
+            ORDER BY t.due_date ASC
+        `, [projectId]);
+
+
+        // Active tasks
+        const [active] = await pool.query(`
+            SELECT
+                t.unique_code,
+                t.task_name,
+
+                p.unique_code AS project_unique_code,
+                p.name AS project_name,
+
+                tl.unique_code AS task_list_unique_code,
+                tl.name AS task_list_name,
+
+                t.start_date,
+                t.due_date,
+                t.priority,
+                t.status,
+                t.percent_complete,
+
+                e.unique_code AS owner_unique_code,
+                CONCAT(e.first_name,' ',e.last_name) AS owner_name
+
+            FROM tasks t
+
+            LEFT JOIN projects p
+                ON p.id = t.project_id
+
+            LEFT JOIN task_lists tl
+                ON tl.id = t.task_list_id
+
+            LEFT JOIN employees e
+                ON e.id = t.owner_id
+
+            WHERE t.project_id = ?
+            AND t.status <> 'completed'
+
+            ORDER BY t.due_date ASC
+        `, [projectId]);
+
 
         res.json({
-            chart: chartData,
-            team: teamData,
-            overdue: overdueData,
-            active: activeData
+            project,
+            chart,
+            team,
+            overdue,
+            active
         });
+
+
     } catch (err) {
         console.error(err);
-        res.status(500).json({ error: 'Failed to fetch dashboard data' });
+
+        res.status(500).json({
+            error: 'Failed to fetch dashboard data'
+        });
     }
 });
+
 
 export default router;
