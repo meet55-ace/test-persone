@@ -204,6 +204,16 @@
     font-weight: 700;
     text-transform: capitalize;
 }
+.project-status.completed {
+    color: #538b1e;
+    background: #edf8e5;
+}
+
+.project-status.deactivated {
+    color: #c47619;
+    background: #fff2e4;
+}
+   
 
 .project-status.active {
     color: #0f9d58;

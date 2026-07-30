@@ -47,13 +47,13 @@ export default function AddProjectPage() {
     try {
       setLoading(true);
 
-      await addProject({
-        name: formData.name,
-        description: formData.description,
-        owner_id: Number(formData.owner_id),
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-      });
+     await addProject({
+      name: formData.name,
+      description: formData.description,
+      owner_code: formData.owner_id, 
+      start_date: formData.start_date,
+      end_date: formData.end_date,
+    });
 
       toast.success("Project created successfully.");
 

@@ -14,75 +14,98 @@ import type { Project } from "@/types/project";
 
 import "@/styles/projects.css";
 
+type ProjectTab = "active" | "completed" | "all";
+
 export default function ProjectsPage() {
-  const { projects, setProjects, loading } = useProjects();
+  // Active tab
+  const [activeTab, setActiveTab] = useState<ProjectTab>("active");
 
-  const [activeTab, setActiveTab] = useState<"active" | "completed" | "all">(
-    "active",
-  );
+  // Fetch projects based on selected tab
+  const { projects, setProjects, loading } = useProjects(activeTab);
 
+  // Filters
   const [search, setSearch] = useState("");
-
   const [status, setStatus] = useState("");
-
   const [owner, setOwner] = useState("");
-
   const [sort, setSort] = useState("latest");
 
-  const owners = [
-    ...new Set(projects.map((project) => project.owner_name).filter(Boolean)),
+  // Get unique owner names
+  const owners: string[] = [
+    ...new Set(
+      projects
+        .map((project) => project.owner_name)
+        .filter(
+          (ownerName): ownerName is string =>
+            typeof ownerName === "string" &&
+            ownerName.trim() !== "",
+        ),
+    ),
   ].sort();
 
+  // Search, owner, and status filters
   const filteredProjects = [...projects]
     .filter((project) => {
-      const value = search.toLowerCase();
+      const searchValue = search.toLowerCase().trim();
+
+      const projectName = (
+        project.project_name ?? ""
+      ).toLowerCase();
+
+      const projectCode = (
+        project.project_code ?? ""
+      ).toLowerCase();
 
       const matchesSearch =
-        project.project_name.toLowerCase().includes(value) ||
-        project.project_code.toLowerCase().includes(value);
+        projectName.includes(searchValue) ||
+        projectCode.includes(searchValue);
 
-      const matchesOwner = owner === "" || project.owner_name === owner;
+      const matchesOwner =
+        owner === "" ||
+        project.owner_name === owner;
 
-      // Status dropdown filter
-      if (status && project.status !== status) {
-        return false;
-      }
+      const matchesStatus =
+        status === "" ||
+        project.status === status;
 
-      // Tabs filter
-      if (activeTab === "active" && project.status !== "active") {
-        return false;
-      }
-
-      if (activeTab === "completed" && project.tasks.percent_complete !== 100) {
-        return false;
-      }
-
-      return matchesSearch && matchesOwner;
+      return (
+        matchesSearch &&
+        matchesOwner &&
+        matchesStatus
+      );
     })
     .sort((a, b) => {
       switch (sort) {
         case "oldest":
-          return a.id - b.id;
+          return (a.id ?? 0) - (b.id ?? 0);
 
         case "az":
-          return a.project_name.localeCompare(b.project_name);
+          return a.project_name.localeCompare(
+            b.project_name,
+          );
 
         case "za":
-          return b.project_name.localeCompare(a.project_name);
+          return b.project_name.localeCompare(
+            a.project_name,
+          );
 
+        case "latest":
         default:
-          return b.id - a.id;
+          return (b.id ?? 0) - (a.id ?? 0);
       }
     });
 
-  
+  // Update status in frontend state
+  const handleStatusToggle = (
+    project: Project,
+  ) => {
+    const newStatus =
+      project.status === "active"
+        ? "deactivated"
+        : "active";
 
-  const handleStatusToggle = (project: Project) => {
-    const newStatus = project.status === "active" ? "deactivated" : "active";
-
-    setProjects((prev) =>
-      prev.map((item) =>
-        item.project_code === project.project_code
+    setProjects((previousProjects) =>
+      previousProjects.map((item) =>
+        item.unique_code === project.unique_code
           ? {
               ...item,
               status: newStatus,
@@ -107,7 +130,9 @@ export default function ProjectsPage() {
         <ProjectStats
           totalProjects={projects.length}
           openTasks={projects.reduce(
-            (total, project) => total + project.tasks.total,
+            (total, project) =>
+              total +
+              (project.tasks?.total ?? 0),
             0,
           )}
         />
@@ -116,11 +141,16 @@ export default function ProjectsPage() {
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           activeCount={
-            projects.filter((project) => project.status === "active").length
+            projects.filter(
+              (project) =>
+                project.status === "active",
+            ).length
           }
           completedCount={
-            projects.filter((project) => project.tasks.percent_complete === 100)
-              .length
+            projects.filter(
+              (project) =>
+                project.status === "completed",
+            ).length
           }
           totalCount={projects.length}
         />
