@@ -48,7 +48,7 @@ router.get('/', verifyToken, async (req, res) => {
     );
 
     res.json({
-      task_status: taskStatusRows,
+      task_statuss: taskStatusRows,
       overdue_work_items: {
         tasks: overdueTasks,
         total: overdueTasks.length,
