@@ -27,7 +27,7 @@ const router = Router();
 
 */
 
-router.get('/project/dashboard/:projectCode', verifyToken, async (req, res) => {
+router.get('/project/dashboard/:projectCode', verifyToken, requireRole('admin'), async (req, res) => {
     try {
         const { projectCode } = req.params;
 
