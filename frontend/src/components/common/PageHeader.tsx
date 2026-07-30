@@ -30,9 +30,13 @@ export default function PageHeader({
       <div className="page-header-top">
         <div>
           <div className="breadcrumb">
-            Dashboard
+            <Link href="/dashboard">
+              Dashboard
+            </Link>
+
             <span>/</span>
-            {breadcrumb}
+
+            <span>{breadcrumb}</span>
           </div>
 
           <h1>{title}</h1>

@@ -6,52 +6,18 @@ import { getProjects } from "@/lib/project";
 
 import type { Project } from "@/types/project";
 
-type ProjectTab = "active" | "completed" | "all";
-
-type ProjectsResponse = {
-  projects?: Project[];
-  data?: Project[];
-};
-
-export default function useProjects(
-  activeTab: ProjectTab = "all",
-) {
+export default function useProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchProjects() {
       try {
-        setLoading(true);
+        const response = await getProjects();
 
-        const status =
-          activeTab === "all"
-            ? undefined
-            : activeTab;
-
-        const response = (await getProjects(
-          status,
-        )) as Project[] | ProjectsResponse;
-
-        console.log("Selected tab:", activeTab);
-
-        console.log("Projects API:", response);
-
-        if (Array.isArray(response)) {
-          setProjects(response);
-        } else {
-          setProjects(
-            response.projects ??
-              response.data ??
-              [],
-          );
-        }
+        setProjects(response);
       } catch (error) {
-        console.error(
-          "Failed to fetch projects:",
-          error,
-        );
-
+        console.error(error);
         setProjects([]);
       } finally {
         setLoading(false);
@@ -59,11 +25,11 @@ export default function useProjects(
     }
 
     fetchProjects();
-  }, [activeTab]);
+  }, []);
 
   return {
     projects,
-    loading,
     setProjects,
+    loading,
   };
 }
