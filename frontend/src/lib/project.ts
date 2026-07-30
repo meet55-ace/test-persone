@@ -5,8 +5,12 @@ import type {
   ProjectStatus,
 } from "@/types/project";
 
-export async function getProjects() {
-  return api<Project[]>("/projects", {
+export async function getProjects(
+  status?: "active" | "completed" | "deactivated",
+): Promise<Project[]> {
+  const query = status ? `?status=${status}` : "";
+
+  return api<Project[]>(`/projects${query}`, {
     method: "GET",
   });
 }

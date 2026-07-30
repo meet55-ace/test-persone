@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { getAllTasks } from "@/lib/task";
+
+import type { Task, TaskFiltersState, TaskPagination } from "@/types/task";
+
+const defaultFilters: TaskFiltersState = {
+  status: "all",
+  priority: "",
+  project_unique_code: "",
+  search: "",
+  page: 1,
+  limit: 10,
+};
+
+export default function useTasks(
+  initialFilters: Partial<TaskFiltersState> = {},
+) {
+  const [filters, setFilters] = useState<TaskFiltersState>({
+    ...defaultFilters,
+    ...initialFilters,
+  });
+
+  const [tasks, setTasks] = useState<Task[]>([]);
+
+  const [pagination, setPagination] = useState<TaskPagination>({
+    page: 1,
+    limit: defaultFilters.limit,
+    total: 0,
+    total_pages: 0,
+  });
+
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchTasks() {
+      try {
+        setLoading(true);
+
+        const response = await getAllTasks(filters);
+
+        if (cancelled) return;
+
+        setTasks(response.data ?? []);
+        setPagination(
+          response.pagination ?? {
+            page: 1,
+            limit: filters.limit,
+            total: 0,
+            total_pages: 0,
+          },
+        );
+      } catch (error) {
+        console.error("Failed to fetch tasks:", error);
+
+        if (!cancelled) {
+          setTasks([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchTasks();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
+
+  // Any filter change other than page should reset back to page 1
+  const updateFilters = (
+    partial: Partial<Omit<TaskFiltersState, "page">>,
+  ) => {
+    setFilters((prev) => ({ ...prev, ...partial, page: 1 }));
+  };
+
+  const setPage = (page: number) => {
+    setFilters((prev) => ({ ...prev, page }));
+  };
+
+  return {
+    tasks,
+    setTasks,
+    pagination,
+    loading,
+    filters,
+    updateFilters,
+    setPage,
+  };
+}
