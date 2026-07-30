@@ -4,17 +4,61 @@ import { verifyToken, requireRole } from '../../middleware/auth.js';
 import { findEmployeeId, findIdByCode } from './projectHelpers.js';
 const router = Router();
 const statuses = new Set(['open', 'pending', 'in_progress', 'completed', 'closed', 'all']);
+const sortColumns = { due_date: 't.due_date', start_date: 't.start_date', priority: 't.priority', status: 't.status', task_name: 't.task_name', project_name: 'p.name' };
+
+// GET /api/tasks - cross-project task listing (all projects, all tasks) for the global "Tasks" menu.
 router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
-  const { status = 'open', priority, owner_code, project_unique_code } = req.query;
+  const {
+    status = 'all', priority, owner_code, project_unique_code, search,
+    page = 1, limit = 20, sort_by = 'due_date', sort_dir = 'asc',
+  } = req.query;
+
   if (!statuses.has(status)) return res.status(400).json({ error: 'Invalid task status' });
+  if (!sortColumns[sort_by]) return res.status(400).json({ error: 'Invalid sort_by field' });
+  if (!['asc', 'desc'].includes(String(sort_dir).toLowerCase())) return res.status(400).json({ error: 'sort_dir must be asc or desc' });
+
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+  const offset = (pageNum - 1) * limitNum;
+
   try {
-    let sql = `SELECT t.unique_code,t.task_name,p.unique_code AS project_unique_code,p.name AS project_name,tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,t.start_date,t.due_date,t.priority,t.status,t.percent_complete,e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id WHERE 1=1`;
+    const conditions = ['1=1'];
     const params = [];
-    if (status !== 'all') { sql += ' AND t.status=?'; params.push(status); }
-    if (priority) { sql += ' AND t.priority=?'; params.push(priority); }
-    if (owner_code) { const id = await findEmployeeId(owner_code); if (!id) return res.json([]); sql += ' AND t.owner_id=?'; params.push(id); }
-    if (project_unique_code) { const id = await findIdByCode('projects', project_unique_code); if (!id) return res.json([]); sql += ' AND t.project_id=?'; params.push(id); }
-    const [rows] = await pool.query(`${sql} ORDER BY t.due_date ASC`, params); res.json(rows);
+
+    if (status !== 'all') { conditions.push('t.status=?'); params.push(status); }
+    if (priority) { conditions.push('t.priority=?'); params.push(priority); }
+    if (search) { conditions.push('t.task_name LIKE ?'); params.push(`%${search}%`); }
+    if (owner_code) {
+      const id = await findEmployeeId(owner_code);
+      if (!id) return res.json({ data: [], pagination: { page: pageNum, limit: limitNum, total: 0, total_pages: 0 } });
+      conditions.push('t.owner_id=?'); params.push(id);
+    }
+    if (project_unique_code) {
+      const id = await findIdByCode('projects', project_unique_code);
+      if (!id) return res.json({ data: [], pagination: { page: pageNum, limit: limitNum, total: 0, total_pages: 0 } });
+      conditions.push('t.project_id=?'); params.push(id);
+    }
+
+    const whereClause = conditions.join(' AND ');
+    const fromClause = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id WHERE ${whereClause}`;
+
+    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total ${fromClause}`, params);
+
+    const orderCol = sortColumns[sort_by];
+    const orderDir = String(sort_dir).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+    const [rows] = await pool.query(
+      `SELECT t.unique_code,t.task_name,p.unique_code AS project_unique_code,p.name AS project_name,
+        tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
+        t.start_date,t.due_date,t.priority,t.status,t.percent_complete,
+        e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name
+       ${fromClause} ORDER BY ${orderCol} ${orderDir} LIMIT ? OFFSET ?`,
+      [...params, limitNum, offset]
+    );
+
+    res.json({
+      data: rows,
+      pagination: { page: pageNum, limit: limitNum, total, total_pages: Math.ceil(total / limitNum) },
+    });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to fetch tasks' }); }
 });
 export default router;
