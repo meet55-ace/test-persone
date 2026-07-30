@@ -5,10 +5,10 @@ import { api } from "./api";
 
 export async function getProjects(
   status?: "active" | "completed" | "deactivated",
-) {
+): Promise<Project[]> {
   const query = status ? `?status=${status}` : "";
 
-  return api(`/projects${query}`, {
+  return api<Project[]>(`/projects${query}`, {
     method: "GET",
   });
 }

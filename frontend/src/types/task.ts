@@ -1,0 +1,59 @@
+export type TaskStatus =
+  | "open"
+  | "pending"
+  | "in_progress"
+  | "completed"
+  | "closed";
+
+export type TaskPriority = "none" | "low" | "medium" | "high";
+
+export type TaskAssignee = {
+  unique_code: string;
+  name: string;
+};
+
+export type Task = {
+  unique_code: string;
+
+  task_name: string;
+  description?: string;
+
+  project_unique_code: string;
+  project_name: string;
+
+  task_list_unique_code?: string;
+  task_list_name?: string;
+
+  start_date: string;
+  due_date: string;
+
+  priority: TaskPriority;
+  status: TaskStatus;
+  percent_complete: number;
+
+  owner_unique_code?: string;
+  owner_name?: string;
+
+  assignees?: TaskAssignee[];
+};
+
+export type TaskPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  total_pages: number;
+};
+
+export type TaskListResponse = {
+  data: Task[];
+  pagination: TaskPagination;
+};
+
+export type TaskFiltersState = {
+  status: TaskStatus | "all";
+  priority: TaskPriority | "";
+  project_unique_code: string;
+  search: string;
+  page: number;
+  limit: number;
+};
