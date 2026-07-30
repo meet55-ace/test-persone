@@ -9,7 +9,12 @@ import "@/styles/page-header.css";
 type PageHeaderProps = {
   title: string;
   subtitle: string;
+
   breadcrumb: string;
+
+  breadcrumbLink?: string;
+  currentPage?: string;
+
   buttonText?: string;
   buttonLink?: string;
   showButton?: boolean;
@@ -19,6 +24,8 @@ export default function PageHeader({
   title,
   subtitle,
   breadcrumb,
+  breadcrumbLink,
+  currentPage,
   buttonText,
   buttonLink = "#",
   showButton = false,
@@ -30,14 +37,29 @@ export default function PageHeader({
       <div className="page-header-top">
         <div>
           <div className="breadcrumb">
-            <Link href="/dashboard">
-              Dashboard
-            </Link>
+  <Link href="/dashboard">
+    Dashboard
+  </Link>
 
-            <span>/</span>
+  <span>/</span>
 
-            <span>{breadcrumb}</span>
-          </div>
+  {breadcrumbLink ? (
+    <>
+      <Link href={breadcrumbLink}>
+        {breadcrumb}
+      </Link>
+
+      {currentPage && (
+        <>
+          <span>/</span>
+          <span>{currentPage}</span>
+        </>
+      )}
+    </>
+  ) : (
+    <span>{breadcrumb}</span>
+  )}
+</div>
 
           <h1>{title}</h1>
 

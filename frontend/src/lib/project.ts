@@ -5,6 +5,14 @@ import type {
   ProjectStatus,
 } from "@/types/project";
 
+type ProjectPayload = {
+  name: string;
+  description: string;
+  owner_code: string;
+  start_date: string;
+  end_date: string;
+};
+
 export async function getProjects() {
   return api<Project[]>("/projects", {
     method: "GET",
@@ -22,13 +30,9 @@ export async function getProject(
   );
 }
 
-export async function addProject(data: {
-  name: string;
-  description: string;
-  owner_code: string;
-  start_date: string;
-  end_date: string;
-}) {
+export async function addProject(
+  data: ProjectPayload,
+) {
   return api("/projects", {
     method: "POST",
     body: JSON.stringify(data),
@@ -37,7 +41,7 @@ export async function addProject(data: {
 
 export async function updateProject(
   uniqueCode: string,
-  data: Partial<Project>,
+  data: ProjectPayload,
 ) {
   return api(
     `/projects/${uniqueCode}`,
