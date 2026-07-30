@@ -9,7 +9,9 @@ export async function getProjects() {
 }
 
 export async function getProject(uniqueCode: string) {
-  return api<Project>(`/projects/${uniqueCode}`);
+  return api<Project>(`/projects/${uniqueCode}`, {
+    method: "GET",
+  });
 }
 
 export async function addProject(data: {
@@ -37,7 +39,7 @@ export async function updateProject(
 
 export async function updateProjectStatus(
   uniqueCode: string,
-  status: "active" | "inactive",
+  status: "active" | "deactivated",
 ) {
   return api(`/projects/${uniqueCode}/status`, {
     method: "PATCH",
