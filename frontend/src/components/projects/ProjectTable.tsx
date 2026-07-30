@@ -6,18 +6,30 @@ import ProjectStatus from "./ProjectStatus";
 
 import { formatDateDMY } from "@/lib/utils";
 
-import type { Project } from "@/types/project";
+import type {
+  Project,
+  ProjectStatus as Status,
+} from "@/types/project";
 
 type Props = {
   projects: Project[];
   loading?: boolean;
-  onStatusToggle: (project: Project) => void;
+
+  onStatusChange: (
+    project: Project,
+    status: Status,
+  ) => void;
+
+  onDelete: (
+    project: Project,
+  ) => void;
 };
 
 export default function ProjectTable({
   projects,
   loading = false,
-  onStatusToggle,
+  onStatusChange,
+  onDelete,
 }: Props) {
   if (loading) {
     return (
@@ -55,42 +67,29 @@ export default function ProjectTable({
             <tr key={project.unique_code}>
               <td>
                 <div className="project-name">
-                  <h4>
-                    {project.project_name}
-                  </h4>
+                  <h4>{project.project_name}</h4>
 
-                  <span>
-                    {project.project_code}
-                  </span>
+                  <span>{project.project_code}</span>
                 </div>
               </td>
 
-              <td>
-                {project.owner_name ?? "—"}
-              </td>
+              <td>{project.owner_name ?? "—"}</td>
 
               <td>
                 <ProjectProgress
-                  total={
-                    project.tasks?.total ?? 0
-                  }
+                  total={project.tasks?.total ?? 0}
                   percent={
-                    project.tasks
-                      ?.percent_complete ?? 0
+                    project.tasks?.percent_complete ?? 0
                   }
                 />
               </td>
 
               <td>
-                {formatDateDMY(
-                  project.start_date,
-                )}
+                {formatDateDMY(project.start_date)}
               </td>
 
               <td>
-                {formatDateDMY(
-                  project.end_date,
-                )}
+                {formatDateDMY(project.end_date)}
               </td>
 
               <td>
@@ -101,14 +100,12 @@ export default function ProjectTable({
 
               <td>
                 <ProjectActions
-                  uniqueCode={
-                    project.unique_code
-                  }
-                  status={
-                    project.status
-                  }
-                  onStatusToggle={() =>
-                    onStatusToggle(project)
+                  uniqueCode={project.unique_code}
+                  projectName={project.project_name}
+                  status={project.status}
+                  onDelete={() => onDelete(project)}
+                  onStatusChange={(status) =>
+                    onStatusChange(project, status)
                   }
                 />
               </td>

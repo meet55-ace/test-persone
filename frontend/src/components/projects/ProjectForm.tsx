@@ -11,13 +11,19 @@ type Props = {
 
   loading: boolean;
 
+  submitText?: string;
+
+  cancelLink?: string;
+
   handleChange: (
     event: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) => void;
 
-  handleSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+  handleSubmit: (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => void;
 };
 
 export default function ProjectForm({
@@ -25,6 +31,7 @@ export default function ProjectForm({
   loading,
   handleChange,
   handleSubmit,
+  submitText = "Create Project",
 }: Props) {
   const { employees, loading: employeesLoading } = useEmployees();
 
@@ -118,8 +125,14 @@ export default function ProjectForm({
             Cancel
           </button>
 
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Creating..." : "Create Project"}
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={loading}
+          >
+            {loading
+              ? "Saving..."
+              : submitText}
           </button>
         </div>
       </div>

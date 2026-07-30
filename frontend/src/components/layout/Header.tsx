@@ -41,6 +41,7 @@ export default function Header() {
               width={180}
               height={65}
               priority
+               className="header-logo-image"
             />
           </Link>
 

@@ -6,190 +6,166 @@ import PageHeader from "@/components/common/PageHeader";
 import ProjectFilters from "@/components/projects/ProjectFilters";
 import ProjectStats from "@/components/projects/ProjectStats";
 import ProjectTable from "@/components/projects/ProjectTable";
-import ProjectTabs from "@/components/projects/ProjectTabs";
+import { deleteProject } from "@/lib/project";
 
 import useProjects from "@/hooks/useProjects";
 
-import type { Project } from "@/types/project";
+import { updateProjectStatus } from "@/lib/project";
+import ProjectDeleteModal from "@/components/projects/ProjectDeleteModal";
+
+import type {
+  Project,
+  ProjectStatus,
+} from "@/types/project";
 
 import "@/styles/projects.css";
-
-type ProjectTab = "active" | "completed" | "all";
+import toast from "react-hot-toast";
 
 export default function ProjectsPage() {
-  // Show all projects by default
-  const [activeTab, setActiveTab] =
-    useState<ProjectTab>("all");
+  const { projects, setProjects, loading } =
+    useProjects();
 
-  // Fetch all projects only once
-  const {
-    projects,
-    setProjects,
-    loading,
-  } = useProjects();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [owner, setOwner] = useState("");
+  const [sort, setSort] = useState("latest");
+  const [deleteProjectData, setDeleteProjectData] =
+    useState<Project | null>(null);
+  const [deleteLoading, setDeleteLoading] =
+    useState(false);
+  const handleDelete = (
+    project: Project,
+  ) => {
+    setDeleteProjectData(project);
+  };
+  const confirmDelete = async () => {
+    if (!deleteProjectData) return;
 
-  // Filters
-  const [search, setSearch] =
-    useState("");
+    try {
+      setDeleteLoading(true);
 
-  const [status, setStatus] =
-    useState("");
+      await deleteProject(deleteProjectData.unique_code);
 
-  const [owner, setOwner] =
-    useState("");
+      setProjects((prev) =>
+        prev.filter(
+          (project) =>
+            project.unique_code !==
+            deleteProjectData.unique_code,
+        ),
+      );
 
-  const [sort, setSort] =
-    useState("latest");
+      toast.success(
+        "Project deleted successfully.",
+      );
 
-  // Get unique owner names
+      setDeleteProjectData(null);
+    } catch (error) {
+      console.error(error);
+
+      toast.error(
+        "Failed to delete project.",
+      );
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   const owners: string[] = [
     ...new Set(
       projects
-        .map(
-          (project) =>
-            project.owner_name,
-        )
+        .map((project) => project.owner_name)
         .filter(
-          (
-            ownerName,
-          ): ownerName is string =>
-            typeof ownerName ===
-              "string" &&
+          (ownerName): ownerName is string =>
+            typeof ownerName === "string" &&
             ownerName.trim() !== "",
         ),
     ),
   ].sort();
 
-  // Counts from all projects
-  const activeCount =
-    projects.filter(
-      (project) =>
-        project.status ===
-        "active",
-    ).length;
+  const activeCount = projects.filter(
+    (project) => project.status === "active",
+  ).length;
 
-  const completedCount =
-    projects.filter(
-      (project) =>
-        project.status ===
-        "completed",
-    ).length;
+  const deactivatedCount = projects.filter(
+    (project) => project.status === "deactivated",
+  ).length;
 
-  const totalCount =
-    projects.length;
+  const completedCount = projects.filter(
+    (project) => project.status === "completed",
+  ).length;
 
-  // Filter project table
-  const filteredProjects = [
-    ...projects,
-  ]
+  const filteredProjects = [...projects]
     .filter((project) => {
-      const searchValue =
-        search
-          .toLowerCase()
-          .trim();
+      const searchValue = search
+        .toLowerCase()
+        .trim();
 
-      const projectName =
-        (
-          project.project_name ??
-          ""
-        ).toLowerCase();
-
-      const projectCode =
-        (
-          project.project_code ??
-          ""
-        ).toLowerCase();
-
-      // Search filter
       const matchesSearch =
-        projectName.includes(
-          searchValue,
-        ) ||
-        projectCode.includes(
-          searchValue,
-        );
+        project.project_name
+          .toLowerCase()
+          .includes(searchValue) ||
+        project.project_code
+          .toLowerCase()
+          .includes(searchValue);
 
-      // Owner filter
       const matchesOwner =
         owner === "" ||
-        project.owner_name ===
-          owner;
+        project.owner_name === owner;
 
-      // Status dropdown filter
       const matchesStatus =
         status === "" ||
-        project.status ===
-          status;
-
-      // Tab filter
-      const matchesTab =
-        activeTab === "all" ||
-        project.status ===
-          activeTab;
+        project.status === status;
 
       return (
         matchesSearch &&
         matchesOwner &&
-        matchesStatus &&
-        matchesTab
+        matchesStatus
       );
     })
     .sort((a, b) => {
       switch (sort) {
         case "oldest":
-          return (
-            (a.id ?? 0) -
-            (b.id ?? 0)
-          );
+          return (a.id ?? 0) - (b.id ?? 0);
 
         case "az":
-          return (
-            a.project_name
-              .localeCompare(
-                b.project_name,
-              )
+          return a.project_name.localeCompare(
+            b.project_name,
           );
 
         case "za":
-          return (
-            b.project_name
-              .localeCompare(
-                a.project_name,
-              )
+          return b.project_name.localeCompare(
+            a.project_name,
           );
 
         case "latest":
         default:
-          return (
-            (b.id ?? 0) -
-            (a.id ?? 0)
-          );
+          return (b.id ?? 0) - (a.id ?? 0);
       }
     });
 
-  // Update status in frontend state
-  const handleStatusToggle = (
+  const handleStatusChange = async (
     project: Project,
+    status: ProjectStatus,
   ) => {
-    const newStatus =
-      project.status === "active"
-        ? "deactivated"
-        : "active";
+    try {
+      await updateProjectStatus(
+        project.unique_code,
+        status,
+      );
 
-    setProjects(
-      (previousProjects) =>
-        previousProjects.map(
-          (item) =>
-            item.unique_code ===
-            project.unique_code
-              ? {
-                  ...item,
-                  status:
-                    newStatus,
-                }
-              : item,
+      setProjects((previousProjects) =>
+        previousProjects.map((item) =>
+          item.unique_code === project.unique_code
+            ? {
+              ...item,
+              status,
+            }
+            : item,
         ),
-    );
+      );
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   return (
@@ -205,75 +181,42 @@ export default function ProjectsPage() {
         />
 
         <ProjectStats
-          totalProjects={
-            totalCount
-          }
-          openTasks={
-            projects.reduce(
-              (
-                total,
-                project,
-              ) =>
-                total +
-                (
-                  project.tasks
-                    ?.total ?? 0
-                ),
-              0,
-            )
-          }
-        />
-
-        <ProjectTabs
-          activeTab={
-            activeTab
-          }
-          setActiveTab={
-            setActiveTab
-          }
-          activeCount={
-            activeCount
-          }
-          completedCount={
-            completedCount
-          }
-          totalCount={
-            totalCount
-          }
+          totalProjects={projects.length}
+          openTasks={projects.reduce(
+            (total, project) =>
+              total + (project.tasks?.total ?? 0),
+            0,
+          )}
         />
 
         <ProjectFilters
           search={search}
-          setSearch={
-            setSearch
-          }
+          setSearch={setSearch}
           status={status}
-          setStatus={
-            setStatus
-          }
+          setStatus={setStatus}
           owner={owner}
-          setOwner={
-            setOwner
-          }
+          setOwner={setOwner}
           sort={sort}
-          setSort={
-            setSort
-          }
+          setSort={setSort}
           owners={owners}
+          activeCount={activeCount}
+          deactivatedCount={deactivatedCount}
+          completedCount={completedCount}
         />
 
         <ProjectTable
-          projects={
-            filteredProjects
-          }
-          loading={
-            loading
-          }
-          onStatusToggle={
-            handleStatusToggle
-          }
+          projects={filteredProjects}
+          loading={loading}
+          onStatusChange={handleStatusChange}
+          onDelete={handleDelete}
         />
       </div>
+      <ProjectDeleteModal
+        project={deleteProjectData}
+        loading={deleteLoading}
+        onClose={() => setDeleteProjectData(null)}
+        onConfirm={confirmDelete}
+      />
     </main>
   );
 }
