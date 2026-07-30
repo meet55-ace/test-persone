@@ -5,6 +5,7 @@ export type ProjectStatus =
 
 export type ProjectTasks = {
   total: number;
+  completed: number;
   percent_complete: number;
 };
 
@@ -20,16 +21,17 @@ export type Project = {
   description?: string;
 
   owner_id?: string;
-
   owner_code?: string;
 
   owner_name?: string;
 
-  start_date: string;
+  users?: number;
+  users_count?: number;
 
+  start_date: string;
   end_date: string;
 
   status: ProjectStatus;
 
-  tasks?: ProjectTasks;
+  tasks: ProjectTasks;
 };

@@ -1,22 +1,25 @@
-import { Project } from "@/types/project";
 import { api } from "./api";
 
-// import type { Project } from "@/types/project";
+import type {
+  Project,
+  ProjectStatus,
+} from "@/types/project";
 
-export async function getProjects(
-  status?: "active" | "completed" | "deactivated",
-) {
-  const query = status ? `?status=${status}` : "";
-
-  return api(`/projects${query}`, {
+export async function getProjects() {
+  return api<Project[]>("/projects", {
     method: "GET",
   });
 }
 
-export async function getProject(uniqueCode: string) {
-  return api<Project>(`/projects/${uniqueCode}`, {
-    method: "GET",
-  });
+export async function getProject(
+  uniqueCode: string,
+) {
+  return api<Project>(
+    `/projects/${uniqueCode}`,
+    {
+      method: "GET",
+    },
+  );
 }
 
 export async function addProject(data: {
@@ -26,34 +29,47 @@ export async function addProject(data: {
   start_date: string;
   end_date: string;
 }) {
-  return api("/projects", { method: "POST", body: JSON.stringify(data) });
+  return api("/projects", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 }
 
 export async function updateProject(
   uniqueCode: string,
   data: Partial<Project>,
 ) {
-  return api(`/projects/${uniqueCode}`, {
-    method: "PUT",
-    body: JSON.stringify(data),
-  });
+  return api(
+    `/projects/${uniqueCode}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(data),
+    },
+  );
 }
 
 export async function updateProjectStatus(
   uniqueCode: string,
-  status: "active" | "deactivated",
+  status: ProjectStatus,
 ) {
-  return api(`/projects/${uniqueCode}/status`, {
-    method: "PATCH",
-    body: JSON.stringify({
-      status,
-    }),
-  });
+  return api(
+    `/projects/${uniqueCode}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        status,
+      }),
+    },
+  );
 }
 
-
-export async function deleteProject(uniqueCode: string) {
-  return api(`/projects/${uniqueCode}`, {
-    method: "DELETE",
-  });
+export async function deleteProject(
+  uniqueCode: string,
+) {
+  return api(
+    `/projects/${uniqueCode}`,
+    {
+      method: "DELETE",
+    },
+  );
 }
