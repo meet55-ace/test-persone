@@ -104,37 +104,40 @@ function AllTasksView() {
     }
   }, []);
 
-  const fetchTaskLists = useCallback(async () => {
-    if (!projects.length) {
-      setTaskLists([]);
-      return;
-    }
+const fetchTaskLists = useCallback(async () => {
+  if (!projects.length) {
+    setTaskLists([]);
+    return;
+  }
 
-    try {
-      const activeProjects = filters.project_unique_code
-        ? projects.filter(
-            (project) => project.unique_code === filters.project_unique_code,
-          )
-        : projects;
+  try {
+    const activeProjects = filters.project_unique_code
+      ? projects.filter(
+          (project) => project.unique_code === filters.project_unique_code,
+        )
+      : projects;
 
-      const listsByProject = await Promise.all(
-        activeProjects.map(async (project) => {
-          const lists = await getTaskLists(project.unique_code);
+    const listsByProject = await Promise.all(
+      activeProjects.map(async (project) => {
+        const lists = await getTaskLists(project.unique_code);
 
-          return lists.map((list) => ({
-            ...list,
-            project_unique_code: project.unique_code,
-            project_name: project.project_name || project.name,
-          }));
-        }),
-      );
+        const projectName =
+          project.project_name ?? project.name ?? "Unnamed Project";
 
-      setTaskLists(listsByProject.flat());
-    } catch (error) {
-      console.error("Failed to fetch task lists:", error);
-      setTaskLists([]);
-    }
-  }, [filters.project_unique_code, projects]);
+        return lists.map((list) => ({
+          ...list,
+          project_unique_code: project.unique_code,
+          project_name: projectName,
+        }));
+      }),
+    );
+
+    setTaskLists(listsByProject.flat());
+  } catch (error) {
+    console.error("Failed to fetch task lists:", error);
+    setTaskLists([]);
+  }
+}, [filters.project_unique_code, projects]);
 
   useEffect(() => {
     fetchTaskLists();

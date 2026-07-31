@@ -1,9 +1,8 @@
 import { api } from "./api";
 
-import type {
-  Project,
-  ProjectStatus,
-} from "@/types/project";
+import type { ActiveTask, ProjectDashboard } from "@/types/project-dashboard";
+
+import type { Project, ProjectStatus } from "@/types/project";
 
 type ProjectPayload = {
   name: string;
@@ -19,62 +18,57 @@ export async function getProjects() {
   });
 }
 
-export async function getProject(
-  uniqueCode: string,
-) {
-  return api<Project>(
-    `/projects/${uniqueCode}`,
-    {
-      method: "GET",
-    },
-  );
+export async function getProject(uniqueCode: string) {
+  return api<Project>(`/projects/${uniqueCode}`, {
+    method: "GET",
+  });
 }
 
-export async function addProject(
-  data: ProjectPayload,
-) {
+export async function addProject(data: ProjectPayload) {
   return api("/projects", {
     method: "POST",
     body: JSON.stringify(data),
   });
 }
 
-export async function updateProject(
-  uniqueCode: string,
-  data: ProjectPayload,
-) {
-  return api(
-    `/projects/${uniqueCode}`,
-    {
-      method: "PUT",
-      body: JSON.stringify(data),
-    },
-  );
+export async function updateProject(uniqueCode: string, data: ProjectPayload) {
+  return api(`/projects/${uniqueCode}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
 }
 
 export async function updateProjectStatus(
   uniqueCode: string,
   status: ProjectStatus,
 ) {
-  return api(
-    `/projects/${uniqueCode}/status`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({
-        status,
-      }),
-    },
-  );
+  return api(`/projects/${uniqueCode}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      status,
+    }),
+  });
 }
-// conflict
-// meet
-export async function deleteProject(
+
+export async function deleteProject(uniqueCode: string) {
+  return api(`/projects/${uniqueCode}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getProjectDashboard(
   uniqueCode: string,
-) {
-  return api(
-    `/projects/${uniqueCode}`,
-    {
-      method: "DELETE",
-    },
-  );
+): Promise<ProjectDashboard> {
+  return api<ProjectDashboard>(`/projects/${uniqueCode}/dashboard`, {
+    method: "GET",
+  });
+}
+
+export async function getProjectTasks(
+  uniqueCode: string,
+  status: "open" | "pending" | "in_progress" | "completed" | "closed",
+): Promise<ActiveTask[]> {
+  return api<ActiveTask[]>(`/projects/${uniqueCode}/tasks?status=${status}`, {
+    method: "GET",
+  });
 }

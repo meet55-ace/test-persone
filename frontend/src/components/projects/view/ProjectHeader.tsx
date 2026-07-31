@@ -1,27 +1,27 @@
 "use client";
 
 type Props = {
-  projectName?: string;
-  description?: string;
-  status?: string;
+  projectName: string;
+  description: string;
+  status: string;
 };
 
 export default function ProjectHeader({
-  projectName = "Project Name",
-  description = "Project description will appear here.",
-  status = "Active",
+  projectName,
+  description,
+  status,
 }: Props) {
   return (
     <section className="project-header-card">
       <div className="project-meta">
-        <div className="status-block">
-          <strong>{status}</strong>
-        </div>
+        <span className={`project-status ${status}`}>
+          {status}
+        </span>
       </div>
+
       <h2>{projectName}</h2>
 
       <p>{description}</p>
-
     </section>
   );
 }

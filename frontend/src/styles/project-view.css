@@ -26,27 +26,16 @@
 }
 
 .project-meta {
-    margin-top: 20px;
+    margin-bottom: 6px;
 }
 
-.project-meta span {
-    display: block;
-
-    margin-bottom: 4px;
-
-    font-size: 13px;
-    color: var(--muted);
-}
-
-.project-meta strong {
+.project-status {
     display: inline-flex;
+    align-items: center;
 
-    padding: 6px 12px;
+    padding: 6px 14px;
 
     border-radius: 999px;
-
-    background: rgba(21, 180, 239, .1);
-    color: var(--blue);
 
     font-size: 13px;
     font-weight: 600;
@@ -54,6 +43,37 @@
     text-transform: capitalize;
 }
 
+.project-status.active {
+    background: rgba(140, 198, 65, 0.15);
+    color: var(--green);
+}
+
+.project-status.completed {
+    background: rgba(21, 180, 239, 0.15);
+    color: var(--blue);
+}
+
+.project-status.deactivated {
+    background: rgba(236, 13, 145, 0.15);
+    color: var(--pink);
+}
+
+.project-header-card h2 {
+    margin-bottom: 8px;
+
+    font-size: 28px;
+    font-weight: 700;
+
+    color: var(--foreground);
+}
+
+.project-header-card p {
+    max-width: 700px;
+
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.6;
+}
 /* ==========================
    Tabs
 ========================== */
@@ -544,6 +564,17 @@
 
     font-size: 13px;
     color: var(--muted);
+}
+
+.empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 180px;
+
+    color: var(--muted);
+    font-size: 14px;
 }
 
 /* ==========================

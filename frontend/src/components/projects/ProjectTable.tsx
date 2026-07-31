@@ -78,35 +78,25 @@ export default function ProjectTable({
               <td>
                 <ProjectProgress
                   total={project.tasks?.total ?? 0}
-                  percent={
-                    project.tasks?.percent_complete ?? 0
-                  }
+                  percent={project.tasks?.percent_complete ?? 0}
                 />
               </td>
 
-              <td>
-                {formatDateDMY(project.start_date)}
-              </td>
+              <td>{formatDateDMY(project.start_date)}</td>
+
+              <td>{formatDateDMY(project.end_date)}</td>
 
               <td>
-                {formatDateDMY(project.end_date)}
-              </td>
-
-              <td>
-                <ProjectStatus
-                  status={project.status}
-                />
+                <ProjectStatus status={project.status} />
               </td>
 
               <td>
                 <ProjectActions
                   uniqueCode={project.unique_code}
-                  projectName={project.project_name}
+                  projectName={project.project_name ?? project.name ?? ""}
                   status={project.status}
                   onDelete={() => onDelete(project)}
-                  onStatusChange={(status) =>
-                    onStatusChange(project, status)
-                  }
+                  onStatusChange={(status) => onStatusChange(project, status)}
                 />
               </td>
             </tr>

@@ -1,39 +1,35 @@
 "use client";
 
-import {
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
-const data = [
-  {
-    name: "Open",
-    value: 8,
-    fill: "#15b4ef",
-  },
-  {
-    name: "In Progress",
-    value: 5,
-    fill: "#f69523",
-  },
-  {
-    name: "Completed",
-    value: 14,
-    fill: "#8cc641",
-  },
-  {
-    name: "Closed",
-    value: 3,
-    fill: "#ec0d91",
-  },
-];
+import type { TaskStatus } from "@/types/project-dashboard";
 
-const totalTasks = data.reduce(
-  (sum, item) => sum + item.value,
-  0,
-);
+type Props = {
+  taskStatus: TaskStatus[];
+};
+
+const STATUS_CONFIG = {
+  open: {
+    label: "Open",
+    color: "#15b4ef",
+  },
+  pending: {
+    label: "Pending",
+    color: "#f69523",
+  },
+  in_progress: {
+    label: "In Progress",
+    color: "#ec0d91",
+  },
+  completed: {
+    label: "Completed",
+    color: "#8cc641",
+  },
+  closed: {
+    label: "Closed",
+    color: "#738092",
+  },
+};
 
 function CustomTooltip({
   active,
@@ -72,27 +68,30 @@ function CustomTooltip({
   );
 }
 
-export default function ProjectTaskChart() {
+export default function ProjectTaskChart({ taskStatus }: Props) {
+  const data = taskStatus.map((item) => ({
+    name: STATUS_CONFIG[item.status].label,
+    value: item.count,
+    fill: STATUS_CONFIG[item.status].color,
+  }));
+
+  const totalTasks = data.reduce((sum, item) => sum + item.value, 0);
+
   return (
     <div className="dashboard-card">
       <div className="dashboard-card-header">
         <h3>Task Status</h3>
 
-        <span className="task-total">
-          {totalTasks} Tasks
-        </span>
+        <span className="task-total">{totalTasks} Tasks</span>
       </div>
 
       <div className="task-chart">
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-        >
+        <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Tooltip
               content={<CustomTooltip />}
-              isAnimationActive={false}
               cursor={false}
+              isAnimationActive={false}
             />
 
             <Pie
@@ -109,28 +108,13 @@ export default function ProjectTaskChart() {
                 outerRadius = 0,
                 percent = 0,
               }) => {
-                const RADIAN =
-                  Math.PI / 180;
+                const RADIAN = Math.PI / 180;
 
-                const radius =
-                  innerRadius +
-                  (outerRadius -
-                    innerRadius) *
-                  0.55;
+                const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
 
-                const x =
-                  cx +
-                  radius *
-                  Math.cos(
-                    -midAngle * RADIAN,
-                  );
+                const x = cx + radius * Math.cos(-midAngle * RADIAN);
 
-                const y =
-                  cy +
-                  radius *
-                  Math.sin(
-                    -midAngle * RADIAN,
-                  );
+                const y = cy + radius * Math.sin(-midAngle * RADIAN);
 
                 return (
                   <text
@@ -153,10 +137,7 @@ export default function ProjectTaskChart() {
 
       <div className="task-status-list">
         {data.map((item) => (
-          <div
-            key={item.name}
-            className="task-status-item"
-          >
+          <div key={item.name} className="task-status-item">
             <div className="task-status-left">
               <span
                 className="status-dot"

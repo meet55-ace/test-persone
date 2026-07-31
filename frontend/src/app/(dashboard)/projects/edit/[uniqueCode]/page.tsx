@@ -45,15 +45,11 @@ export default function EditProjectPage() {
                     await getProject(uniqueCode);
 
                 setFormData({
-                    name: project.name,
-                    description:
-                        project.description ?? "",
-                    owner_id:
-                        project.owner_code ?? "",
-                    start_date:
-                        project.start_date,
-                    end_date:
-                        project.end_date,
+                  name: project.name ?? project.project_name ?? "",
+                  description: project.description ?? "",
+                  owner_id: project.owner_code ?? "",
+                  start_date: project.start_date,
+                  end_date: project.end_date,
                 });
             } catch (error) {
                 console.error(error);
