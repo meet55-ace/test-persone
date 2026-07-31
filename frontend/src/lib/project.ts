@@ -1,4 +1,5 @@
 import { api } from "./api";
+
 import type { ActiveTask, ProjectDashboard } from "@/types/project-dashboard";
 
 import type { Project, ProjectStatus } from "@/types/project";
@@ -54,15 +55,19 @@ export async function deleteProject(uniqueCode: string) {
     method: "DELETE",
   });
 }
-export async function getProjectDashboard(uniqueCode: string) {
+
+export async function getProjectDashboard(
+  uniqueCode: string,
+): Promise<ProjectDashboard> {
   return api<ProjectDashboard>(`/projects/${uniqueCode}/dashboard`, {
     method: "GET",
   });
 }
+
 export async function getProjectTasks(
   uniqueCode: string,
   status: "open" | "pending" | "in_progress" | "completed" | "closed",
-) {
+): Promise<ActiveTask[]> {
   return api<ActiveTask[]>(`/projects/${uniqueCode}/tasks?status=${status}`, {
     method: "GET",
   });
