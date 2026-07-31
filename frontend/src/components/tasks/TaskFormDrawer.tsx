@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
-import { X, Plus, Paperclip } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { X, Paperclip } from "lucide-react";
 import toast from "react-hot-toast";
 
 import useEmployees from "@/hooks/useEmployees";
 import useProjects from "@/hooks/useProjects";
 import { getTask, createTask, updateTask, uploadTaskFile } from "@/lib/task";
 import { createTaskList, getTaskLists, type TaskListItem } from "@/lib/taskList";
-import { toInputDate, taskToFormData } from "@/lib/taskFormUtils";
+import { taskToFormData } from "@/lib/taskFormUtils";
 import { api } from "@/lib/api";
 
 import WYSIWYGEditor from "@/components/common/WYSIWYGEditor";

@@ -33,7 +33,10 @@ export default function DeleteTaskListModal({
 
           <div>
             <h2>Delete Task List</h2>
-            <p>Delete task list "{name}"? Existing tasks in this list may be affected. This action cannot be undone.</p>
+            <p>
+            Delete task list <strong>&quot;{name}&quot;</strong>? Existing tasks in this
+            list may be affected. This action cannot be undone.
+          </p>
           </div>
         </div>
 

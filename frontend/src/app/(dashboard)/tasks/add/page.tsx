@@ -18,6 +18,7 @@ export default function AddTaskPage() {
       <div className="container-custom">
         <div className="task-empty">Redirecting to tasks dashboard...</div>
       </div>
+      {/* conflict */}
     </main>
   );
 }

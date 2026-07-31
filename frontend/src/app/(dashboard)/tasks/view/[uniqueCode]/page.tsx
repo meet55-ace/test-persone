@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import { SquarePen, Trash2, Users, Paperclip } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -40,19 +39,20 @@ export default function ViewTaskPage() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [comments, setComments] = useState<{
-    unique_code: string;
-    comment_text: string;
-    created_at: string;
-    employee_code: string;
-    employee_name: string;
-  }[]>([]);
+  type TaskComment = {
+  unique_code: string;
+  comment_text: string;
+  created_at: string;
+  employee_code: string;
+  employee_name: string;
+};
+  const [comments, setComments] = useState<TaskComment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [addingComment, setAddingComment] = useState(false);
 
   const fetchComments = useCallback(async () => {
     try {
-      const res = await api<any[]>(`/tasks/${uniqueCode}/comments`);
+      const res = await api<TaskComment[]>(`/tasks/${uniqueCode}/comments`);
       setComments(res);
     } catch (err) {
       console.error("Failed to fetch comments:", err);
@@ -294,7 +294,7 @@ export default function ViewTaskPage() {
           <div className="task-view-tabs-container" style={{ marginTop: '24px', background: '#fff', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
             <div className="task-view-tabs-header" style={{ display: 'flex', gap: '24px', padding: '0 24px', borderBottom: '1px solid var(--border)', background: '#fafbfc' }}>
               {(['Comments', 'Documents'] as const).map((tabName) => {
-                const tabKey = tabName.toLowerCase() as any;
+               const tabKey = tabName.toLowerCase() as "comments" | "documents";
                 const isActive = activeTab === tabKey;
                 const count = tabKey === 'documents' ? (task.files?.length ?? 0) : (tabKey === 'comments' ? comments.length : null);
 
