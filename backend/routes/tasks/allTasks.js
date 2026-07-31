@@ -4,13 +4,13 @@ import { verifyToken, requireRole } from '../../middleware/auth.js';
 import { findEmployeeId, findIdByCode } from './projectHelpers.js';
 const router = Router();
 const statuses = new Set(['open', 'pending', 'in_progress', 'completed', 'closed', 'all']);
-const sortColumns = { due_date: 't.due_date', start_date: 't.start_date', priority: 't.priority', status: 't.status', task_name: 't.task_name', project_name: 'p.name' };
+const sortColumns = { id: 't.id', due_date: 't.due_date', start_date: 't.start_date', priority: 't.priority', status: 't.status', task_name: 't.task_name', project_name: 'p.name' };
 
 // GET /api/tasks - cross-project task listing (all projects, all tasks) for the global "Tasks" menu.
 router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
   const {
     status = 'all', priority, owner_code, project_unique_code, search,
-    page = 1, limit = 20, sort_by = 'due_date', sort_dir = 'asc',
+    page = 1, limit = 20, sort_by = 'id', sort_dir = 'desc',
   } = req.query;
 
   if (!statuses.has(status)) return res.status(400).json({ error: 'Invalid task status' });
@@ -47,9 +47,9 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
     const orderCol = sortColumns[sort_by];
     const orderDir = String(sort_dir).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
     const [rows] = await pool.query(
-      `SELECT t.unique_code,t.task_name,p.unique_code AS project_unique_code,p.name AS project_name,
+      `SELECT t.unique_code,t.task_name,p.unique_code AS project_unique_code,p.name AS project_name,p.project_code,
         tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
-        t.start_date,t.due_date,t.priority,t.status,t.percent_complete,
+        t.start_date,t.due_date,t.priority,t.status,t.percent_complete,t.id AS task_id,
         e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
         (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
          FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json

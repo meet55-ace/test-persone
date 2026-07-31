@@ -57,10 +57,13 @@ export async function createTask(
     status?: string;
   },
 ) {
-  return api(`/projects/${projectCode}/tasks`, {
+  return api<{ message: string; task: Pick<Task, "unique_code"> }>(
+    `/projects/${projectCode}/tasks`,
+    {
     method: "POST",
     body: JSON.stringify(data),
-  });
+    },
+  );
 }
 
 export type TaskUpdatePayload = {
@@ -97,6 +100,22 @@ export async function updateTaskStatus(
 
 export async function deleteTask(uniqueCode: string) {
   return api(`/tasks/${uniqueCode}`, {
+    method: "DELETE",
+  });
+}
+
+export async function uploadTaskFile(uniqueCode: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return api(`/tasks/${uniqueCode}/files`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function deleteTaskFile(taskCode: string, fileCode: string) {
+  return api(`/tasks/${taskCode}/files/${fileCode}`, {
     method: "DELETE",
   });
 }

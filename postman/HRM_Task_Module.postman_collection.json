@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "HRM API - Project & Task Module",
-    "description": "Projects, Users, Task Lists, Tasks, Tags, Dashboard, Documents. All public CRUD uses unique_code; numeric database IDs are never sent in URLs or bodies.",
+    "description": "Projects, Users, Task Lists, Tasks, Dashboard, Documents. All public CRUD uses unique_code; numeric database IDs are never sent in URLs or bodies.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,11 +15,11 @@
     },
     {
       "key": "project_code",
-      "value": "P9cLm2Qx7Vn4AbCd"
+      "value": "dummy-proj-code"
     },
     {
       "key": "task_code",
-      "value": "Xr3Pa8Lm5Vq2JdNw"
+      "value": "vS7ZhGRL8hLDrh90"
     },
     {
       "key": "employee_code",
@@ -27,7 +27,7 @@
     },
     {
       "key": "task_list_code",
-      "value": "Hs8Qm1Vr6Kp3ZtDx"
+      "value": "list-dev-code"
     },
     {
       "key": "document_code",
@@ -65,7 +65,7 @@
             "url": "{{base_url}}/projects",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Website Redesign\",\n  \"description\": \"Q1 website revamp project\",\n  \"owner_id\": {{employee_id}},\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-12-31\"\n}"
+              "raw": "{\n  \"name\": \"Website Redesign\",\n  \"description\": \"Q1 website revamp project\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-12-31\"\n}"
             }
           }
         },
@@ -73,21 +73,7 @@
           "name": "List All Projects",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{admin_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/projects",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "projects"
-              ]
-            }
+            "url": "{{base_url}}/projects"
           }
         },
         {
@@ -131,7 +117,7 @@
             "url": "{{base_url}}/projects/{{project_code}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Website Redesign v2\",\n  \"description\": \"Updated description\",\n  \"owner_id\": {{employee_id}},\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-12-31\"\n}"
+              "raw": "{\n  \"name\": \"Website Redesign v2\",\n  \"description\": \"Updated description\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-12-31\"\n}"
             }
           }
         },
@@ -184,7 +170,7 @@
             "url": "{{base_url}}/projects/{{project_code}}/users",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"employee_ids\": [{{employee_id}}],\n  \"project_role\": \"Employee\",\n  \"portal_role\": \"Employee\"\n}"
+              "raw": "{\n  \"employee_codes\": [\"{{employee_code}}\"],\n  \"project_role\": \"Employee\",\n  \"portal_role\": \"Employee\"\n}"
             }
           }
         },
@@ -283,7 +269,7 @@
             "url": "{{base_url}}/projects/{{project_code}}/tasks",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Include hero banner and services section\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-05\",\n  \"priority\": \"high\",\n  \"status\": \"pending\",\n  \"reminder\": \"1_day_before\"\n}"
+              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Include hero banner and services section\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"assignee_codes\": [\"{{employee_code}}\"],\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-05\",\n  \"priority\": \"high\",\n  \"status\": \"pending\"\n}"
             }
           }
         },
@@ -300,8 +286,22 @@
             "url": "{{base_url}}/projects/{{project_code}}/tasks",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"task_name\": \"Daily standup notes\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-01\",\n  \"priority\": \"low\",\n  \"status\": \"open\"\n}"
+              "raw": "{\n  \"task_name\": \"Daily standup notes\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"assignee_codes\": [\"{{employee_code}}\"],\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-01\",\n  \"priority\": \"low\",\n  \"status\": \"open\"\n}"
             }
+          }
+        },
+        {
+          "name": "List All Tasks (Across All Projects)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/tasks?status=all&page=1&limit=20&sort_by=due_date&sort_dir=asc"
+          }
+        },
+        {
+          "name": "List All Tasks (For Project)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/projects/{{project_code}}/tasks"
           }
         },
         {
@@ -359,7 +359,7 @@
             "url": "{{base_url}}/tasks/{{task_code}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Updated description\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"owner_code\": \"{{employee_code}}\",\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-08\",\n  \"priority\": \"medium\",\n  \"status\": \"in_progress\",\n  \"percent_complete\": 50,\n  \"reminder\": \"on_due_date\"\n}"
+              "raw": "{\n  \"task_name\": \"Design homepage mockup\",\n  \"description\": \"Updated description\",\n  \"task_list_code\": \"{{task_list_code}}\",\n  \"assignee_codes\": [\"{{employee_code}}\"],\n  \"start_date\": \"2026-08-01\",\n  \"due_date\": \"2026-08-08\",\n  \"priority\": \"medium\",\n  \"status\": \"in_progress\",\n  \"percent_complete\": 50\n}"
             }
           }
         },
@@ -416,18 +416,6 @@
           "request": {
             "method": "DELETE",
             "url": "{{base_url}}/tasks/{{task_code}}"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Get Project Dashboard",
-      "item": [
-        {
-          "name": "Get Project Dashboard",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/project/dashboard/{{project_code}}"
           }
         }
       ]

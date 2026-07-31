@@ -1,25 +1,25 @@
 .task-filters {
     display: flex;
-    align-items: center;
-    gap: 16px;
-    margin: 24px 0;
-    padding: 24px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
 }
 
 .task-search {
-    flex: 1 1 320px;
-    min-width: 320px;
+    flex: none;
+    min-width: 0;
     display: flex;
     align-items: center;
-    gap: 12px;
-    height: 48px;
-    padding: 0 16px;
+    gap: 10px;
+    height: 38px;
+    padding: 0 12px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 6px;
     background: var(--card);
     transition: .25s ease;
 }
@@ -39,7 +39,7 @@
     outline: none;
     background: transparent;
     color: var(--foreground);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
 }
 
@@ -48,15 +48,16 @@
 }
 
 .task-filters select {
-    flex: 0 0 180px;
-    min-width: 180px;
-    height: 48px;
-    padding: 0 14px;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 6px;
     background: var(--card);
     color: var(--foreground);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     outline: none;
     cursor: pointer;
@@ -73,12 +74,12 @@
 
 @media (max-width: 1200px) {
     .task-search {
-        flex: 1 1 100%;
-        min-width: 100%;
+        flex: none;
+        min-width: 0;
     }
 
     .task-filters select {
-        flex: 1;
+        flex: none;
     }
 }
 
@@ -88,17 +89,17 @@
 
 @media (max-width: 992px) {
     .task-filters {
-        gap: 14px;
-        padding: 20px;
+        gap: 12px;
+        padding: 0;
     }
 
     .task-search {
-        flex: 1 1 100%;
-        min-width: 100%;
+        flex: none;
+        min-width: 0;
     }
 
     .task-filters select {
-        flex: 1 1 calc(50% - 7px);
+        flex: none;
         min-width: 0;
     }
 }
@@ -109,7 +110,7 @@
 
 @media (max-width: 768px) {
     .task-filters {
-        padding: 18px;
+        padding: 0;
         flex-direction: column;
         align-items: stretch;
     }
@@ -124,13 +125,13 @@
 
 @media (max-width: 480px) {
     .task-filters {
-        padding: 16px;
+        padding: 0;
         gap: 12px;
     }
 
     .task-search,
     .task-filters select {
-        height: 46px;
+        height: 38px;
         font-size: 13px;
     }
 }
