@@ -7,7 +7,7 @@ import { getAllTasks } from "@/lib/task";
 import type { Task, TaskFiltersState, TaskPagination } from "@/types/task";
 
 const defaultFilters: TaskFiltersState = {
-  status: "all",
+  status: "open",
   priority: "",
   project_unique_code: "",
   search: "",

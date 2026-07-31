@@ -2,10 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 import useEmployees from "@/hooks/useEmployees";
 import useProjects from "@/hooks/useProjects";
-import { getTaskLists, type TaskListItem } from "@/lib/taskList";
+import {
+  createTaskList,
+  getTaskLists,
+  type TaskListItem,
+} from "@/lib/taskList";
 
 import EmployeeMultiSelect from "@/components/tasks/EmployeeMultiSelect";
 
@@ -51,6 +56,9 @@ export default function TaskForm({
 
   const [taskLists, setTaskLists] = useState<TaskListItem[]>([]);
   const [taskListsLoading, setTaskListsLoading] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickAddName, setQuickAddName] = useState("");
+  const [quickAddSaving, setQuickAddSaving] = useState(false);
 
   useEffect(() => {
     async function fetchTaskLists() {
@@ -76,6 +84,45 @@ export default function TaskForm({
 
     fetchTaskLists();
   }, [formData.project_code]);
+
+  const handleProjectChange = (projectCode: string) => {
+    handleFieldChange("project_code", projectCode);
+    handleFieldChange("task_list_code", "");
+    setQuickAddOpen(false);
+    setQuickAddName("");
+  };
+
+  const handleQuickAddTaskList = async () => {
+    if (!formData.project_code) {
+      toast.error("Please select project first.");
+      return;
+    }
+
+    const name = quickAddName.trim();
+
+    if (!name) {
+      toast.error("Please enter task list name.");
+      return;
+    }
+
+    try {
+      setQuickAddSaving(true);
+
+      const taskList = await createTaskList(formData.project_code, name);
+      setTaskLists((prev) => [...prev, taskList]);
+      handleFieldChange("task_list_code", taskList.unique_code);
+      setQuickAddName("");
+      setQuickAddOpen(false);
+      toast.success("Task list created successfully.");
+    } catch (error) {
+      console.error("Failed to create task list:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create task list.",
+      );
+    } finally {
+      setQuickAddSaving(false);
+    }
+  };
 
   const formTitle =
     title ?? (mode === "edit" ? "Edit Task" : "Add Task");
@@ -106,7 +153,7 @@ export default function TaskForm({
               <select
                 value={formData.project_code}
                 onChange={(event) =>
-                  handleFieldChange("project_code", event.target.value)
+                  handleProjectChange(event.target.value)
                 }
                 required
               >
@@ -125,7 +172,20 @@ export default function TaskForm({
           </div>
 
           <div className="form-group">
-            <label>Task List</label>
+            <div className="task-form-label-row">
+              <label>Task List</label>
+
+              {mode === "create" && (
+                <button
+                  type="button"
+                  className="task-form-link-button"
+                  onClick={() => setQuickAddOpen((prev) => !prev)}
+                  disabled={!formData.project_code}
+                >
+                  Add Task List
+                </button>
+              )}
+            </div>
 
             <select
               value={formData.task_list_code}
@@ -144,6 +204,25 @@ export default function TaskForm({
                 </option>
               ))}
             </select>
+
+            {quickAddOpen && (
+              <div className="task-list-quick-add">
+                <input
+                  type="text"
+                  value={quickAddName}
+                  onChange={(event) => setQuickAddName(event.target.value)}
+                  placeholder="New task list name"
+                />
+
+                <button
+                  type="button"
+                  onClick={handleQuickAddTaskList}
+                  disabled={quickAddSaving}
+                >
+                  {quickAddSaving ? "Saving..." : "Add"}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="form-group full-width">

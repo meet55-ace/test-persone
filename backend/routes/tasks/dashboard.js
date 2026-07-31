@@ -13,7 +13,7 @@ const router = Router({ mergeParams: true });
 // overdue_work_items (tasks only), team_status (table)
 // --------------------------------------------------------------
 router.get('/', verifyToken, async (req, res) => {
-  const { projectId } = req.params;
+  const projectId = req.projectId;
   const today = new Date().toISOString().slice(0, 10);
 
   try {
