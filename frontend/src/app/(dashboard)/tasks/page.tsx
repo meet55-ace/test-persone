@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Funnel, Plus, X } from "lucide-react";
 import toast from "react-hot-toast";
 
-import PageHeader from "@/components/common/PageHeader";
 import TaskFilters from "@/components/tasks/TaskFilters";
 import TaskTable from "@/components/tasks/TaskTable";
 import TaskPagination from "@/components/tasks/TaskPagination";
 import AssignEmployeeModal from "@/components/tasks/AssignEmployeeModal";
 import DeleteTaskModal from "@/components/tasks/DeleteTaskModal";
+import TaskListDrawer from "@/components/tasks/TaskListDrawer";
+import TaskFormDrawer from "@/components/tasks/TaskFormDrawer";
+import DeleteTaskListModal from "@/components/tasks/DeleteTaskListModal";
 
 import useAuth from "@/hooks/useAuth";
 import useTasks from "@/hooks/useTasks";
@@ -17,6 +20,13 @@ import useProjects from "@/hooks/useProjects";
 import useMyTasks from "@/hooks/useMyTasks";
 
 import { deleteTask } from "@/lib/task";
+import {
+  createTaskList,
+  deleteTaskList,
+  getTaskLists,
+  updateTaskList,
+  type TaskListItem,
+} from "@/lib/taskList";
 import { formatDateDMY } from "@/lib/utils";
 
 import type { Task, TaskAssignee } from "@/types/task";
@@ -47,6 +57,88 @@ function AllTasksView() {
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  const [deleteTaskListModalOpen, setDeleteTaskListModalOpen] = useState(false);
+  const [taskListToDelete, setTaskListToDelete] = useState<TaskListItem | null>(null);
+  const [taskListToDeleteProjectCode, setTaskListToDeleteProjectCode] = useState("");
+  const [taskListDeleting, setTaskListDeleting] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [taskLists, setTaskLists] = useState<
+    (TaskListItem & {
+      project_unique_code: string;
+      project_name: string;
+    })[]
+  >([]);
+  const [taskListDrawerOpen, setTaskListDrawerOpen] = useState(false);
+  const [taskListProjectCode, setTaskListProjectCode] = useState("");
+  const [taskListToEdit, setTaskListToEdit] = useState<TaskListItem | null>(
+    null,
+  );
+  const [taskListSaving, setTaskListSaving] = useState(false);
+
+  const [taskFormDrawerOpen, setTaskFormDrawerOpen] = useState(false);
+  const [taskFormDrawerMode, setTaskFormDrawerMode] = useState<"create" | "edit">("create");
+  const [taskFormDrawerTaskCode, setTaskFormDrawerTaskCode] = useState("");
+  const [taskFormDrawerProjectCode, setTaskFormDrawerProjectCode] = useState("");
+  const [taskFormDrawerTaskListCode, setTaskFormDrawerTaskListCode] = useState("");
+
+  // Parse URL query redirects on mount
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.get("add") === "true") {
+      const proj = searchParams.get("project") ?? "";
+      const list = searchParams.get("taskList") ?? "";
+      setTaskFormDrawerMode("create");
+      setTaskFormDrawerProjectCode(proj);
+      setTaskFormDrawerTaskListCode(list);
+      setTaskFormDrawerTaskCode("");
+      setTaskFormDrawerOpen(true);
+      window.history.replaceState({}, "", "/tasks");
+    } else {
+      const editCode = searchParams.get("edit");
+      if (editCode) {
+        setTaskFormDrawerMode("edit");
+        setTaskFormDrawerTaskCode(editCode);
+        setTaskFormDrawerOpen(true);
+        window.history.replaceState({}, "", "/tasks");
+      }
+    }
+  }, []);
+
+  const fetchTaskLists = useCallback(async () => {
+    if (!projects.length) {
+      setTaskLists([]);
+      return;
+    }
+
+    try {
+      const activeProjects = filters.project_unique_code
+        ? projects.filter(
+            (project) => project.unique_code === filters.project_unique_code,
+          )
+        : projects;
+
+      const listsByProject = await Promise.all(
+        activeProjects.map(async (project) => {
+          const lists = await getTaskLists(project.unique_code);
+
+          return lists.map((list) => ({
+            ...list,
+            project_unique_code: project.unique_code,
+            project_name: project.project_name || project.name,
+          }));
+        }),
+      );
+
+      setTaskLists(listsByProject.flat());
+    } catch (error) {
+      console.error("Failed to fetch task lists:", error);
+      setTaskLists([]);
+    }
+  }, [filters.project_unique_code, projects]);
+
+  useEffect(() => {
+    fetchTaskLists();
+  }, [fetchTaskLists]);
 
   const handleAssignClick = (task: Task) => {
     setActiveTask(task);
@@ -100,32 +192,200 @@ function AllTasksView() {
     }
   };
 
-  const rowOffset = (pagination.page - 1) * pagination.limit;
+  const openNewTaskListDrawer = (projectCode = filters.project_unique_code) => {
+    setTaskListProjectCode(projectCode);
+    setTaskListToEdit(null);
+    setTaskListDrawerOpen(true);
+  };
+
+  const handleEditTaskList = (
+    projectCode: string,
+    taskList: TaskListItem,
+  ) => {
+    setTaskListProjectCode(projectCode);
+    setTaskListToEdit(taskList);
+    setTaskListDrawerOpen(true);
+  };
+
+  const handleTaskListSubmit = async ({
+    projectCode,
+    name,
+  }: {
+    projectCode: string;
+    name: string;
+  }) => {
+    if (!projectCode) {
+      toast.error("Please select a project.");
+      return;
+    }
+
+    if (!name) {
+      toast.error("Please enter task list name.");
+      return;
+    }
+
+    try {
+      setTaskListSaving(true);
+
+      if (taskListToEdit) {
+        await updateTaskList(projectCode, taskListToEdit.unique_code, {
+          name,
+        });
+        toast.success("Task list updated successfully.");
+      } else {
+        await createTaskList(projectCode, name);
+        toast.success("Task list created successfully.");
+      }
+
+      setTaskListDrawerOpen(false);
+      setTaskListToEdit(null);
+      await fetchTaskLists();
+    } catch (error) {
+      console.error("Failed to save task list:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to save task list.",
+      );
+    } finally {
+      setTaskListSaving(false);
+    }
+  };
+
+  const handleDeleteTaskList = (
+    projectCode: string,
+    taskList: TaskListItem,
+  ) => {
+    setTaskListToDeleteProjectCode(projectCode);
+    setTaskListToDelete(taskList);
+    setDeleteTaskListModalOpen(true);
+  };
+
+  const handleDeleteTaskListConfirm = async () => {
+    if (!taskListToDelete || !taskListToDeleteProjectCode) return;
+
+    try {
+      setTaskListDeleting(true);
+      await deleteTaskList(taskListToDeleteProjectCode, taskListToDelete.unique_code);
+      toast.success("Task list deleted successfully.");
+      setDeleteTaskListModalOpen(false);
+      setTaskListToDelete(null);
+      setTaskListToDeleteProjectCode("");
+      await fetchTaskLists();
+    } catch (error) {
+      console.error("Failed to delete task list:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete task list.",
+      );
+    } finally {
+      setTaskListDeleting(false);
+    }
+  };
 
   return (
     <main className="task-page">
       <div className="container-custom">
-        <PageHeader
-          breadcrumb="Task Management"
-          title="Tasks"
-          subtitle="All tasks across every project, in one place."
-          buttonText="New Task"
-          buttonLink="/tasks/add"
-          showButton
-        />
+        <div className="task-compact-header">
+          <div>
+            <h1>Tasks</h1>
+            <button type="button" className="task-view-mode">
+              All Open
+            </button>
+          </div>
 
-        <TaskFilters
-          filters={filters}
-          onChange={updateFilters}
-          projects={projects}
-        />
+          <div className="task-toolbar">
+            <button
+              type="button"
+              className="task-add-button"
+              onClick={() => {
+                setTaskFormDrawerMode("create");
+                setTaskFormDrawerProjectCode("");
+                setTaskFormDrawerTaskListCode("");
+                setTaskFormDrawerTaskCode("");
+                setTaskFormDrawerOpen(true);
+              }}
+            >
+              <Plus size={16} />
+              <span>Add Task</span>
+            </button>
+
+            <button
+              type="button"
+              className="task-secondary-icon-button"
+              onClick={() => openNewTaskListDrawer()}
+            >
+              <Plus size={15} />
+              <span>Task List</span>
+            </button>
+
+            <button
+              type="button"
+              className="task-icon-button"
+              title="Filters"
+              aria-label="Open task filters"
+              onClick={() => setFiltersOpen(true)}
+            >
+              <Funnel size={17} />
+            </button>
+          </div>
+        </div>
+
+        {filtersOpen && (
+          <button
+            type="button"
+            className="task-filter-backdrop"
+            aria-label="Close task filters"
+            onClick={() => setFiltersOpen(false)}
+          />
+        )}
+
+        <aside
+          className={`task-filter-drawer${filtersOpen ? " open" : ""}`}
+          aria-hidden={!filtersOpen}
+        >
+          <div className="task-filter-drawer-header">
+            <div>
+              <h2>Filters</h2>
+              <span>Refine task list</span>
+            </div>
+
+            <button
+              type="button"
+              className="task-icon-button"
+              title="Close filters"
+              aria-label="Close task filters"
+              onClick={() => setFiltersOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <TaskFilters
+            filters={filters}
+            onChange={updateFilters}
+            projects={projects}
+          />
+        </aside>
 
         <TaskTable
           tasks={tasks}
+          taskLists={taskLists}
           loading={loading}
-          rowOffset={rowOffset}
           onAssignClick={handleAssignClick}
           onDeleteClick={handleDeleteClick}
+          onAddTaskList={openNewTaskListDrawer}
+          onEditTaskList={handleEditTaskList}
+          onDeleteTaskList={handleDeleteTaskList}
+          onAddTaskClick={(projectCode, taskListCode) => {
+            setTaskFormDrawerMode("create");
+            setTaskFormDrawerProjectCode(projectCode);
+            setTaskFormDrawerTaskListCode(taskListCode);
+            setTaskFormDrawerTaskCode("");
+            setTaskFormDrawerOpen(true);
+          }}
+          onEditTaskClick={(taskCode) => {
+            setTaskFormDrawerMode("edit");
+            setTaskFormDrawerTaskCode(taskCode);
+            setTaskFormDrawerOpen(true);
+          }}
         />
 
         <TaskPagination
@@ -153,6 +413,44 @@ function AllTasksView() {
           }}
           onConfirm={handleDeleteConfirm}
         />
+
+        <TaskListDrawer
+          open={taskListDrawerOpen}
+          projects={projects}
+          initialProjectCode={taskListProjectCode}
+          taskList={taskListToEdit}
+          saving={taskListSaving}
+          onClose={() => {
+            setTaskListDrawerOpen(false);
+            setTaskListToEdit(null);
+          }}
+          onSubmit={handleTaskListSubmit}
+        />
+
+        <TaskFormDrawer
+          open={taskFormDrawerOpen}
+          mode={taskFormDrawerMode}
+          taskCode={taskFormDrawerTaskCode}
+          initialProjectCode={taskFormDrawerProjectCode}
+          initialTaskListCode={taskFormDrawerTaskListCode}
+          onClose={() => setTaskFormDrawerOpen(false)}
+          onSaved={() => {
+            updateFilters({});
+            fetchTaskLists();
+          }}
+        />
+
+        <DeleteTaskListModal
+          open={deleteTaskListModalOpen}
+          name={taskListToDelete?.name ?? ""}
+          loading={taskListDeleting}
+          onClose={() => {
+            setDeleteTaskListModalOpen(false);
+            setTaskListToDelete(null);
+            setTaskListToDeleteProjectCode("");
+          }}
+          onConfirm={handleDeleteTaskListConfirm}
+        />
       </div>
     </main>
   );
@@ -165,11 +463,14 @@ function MyTasksView() {
   return (
     <main className="task-page">
       <div className="container-custom">
-        <PageHeader
-          breadcrumb="Task Management"
-          title="My Tasks"
-          subtitle="Tasks assigned to you across all your projects."
-        />
+        <div className="task-compact-header">
+          <div>
+            <h1>My Tasks</h1>
+            <button type="button" className="task-view-mode">
+              Assigned To Me
+            </button>
+          </div>
+        </div>
 
         {loading && <div className="task-empty">Loading...</div>}
 

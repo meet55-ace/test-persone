@@ -5,10 +5,11 @@ import { Eye, Pencil, Trash2 } from "lucide-react";
 
 type Props = {
   uniqueCode: string;
+  onEdit: () => void;
   onDelete: () => void;
 };
 
-export default function TaskActions({ uniqueCode, onDelete }: Props) {
+export default function TaskActions({ uniqueCode, onEdit, onDelete }: Props) {
   return (
     <div className="table-actions">
       <Link
@@ -19,13 +20,15 @@ export default function TaskActions({ uniqueCode, onDelete }: Props) {
         <Eye size={18} />
       </Link>
 
-      <Link
-        href={`/tasks/edit/${uniqueCode}`}
+      <button
+        type="button"
         className="edit-btn"
         title="Edit Task"
+        onClick={onEdit}
+        aria-label="Edit Task"
       >
         <Pencil size={18} />
-      </Link>
+      </button>
 
       <button
         type="button"
