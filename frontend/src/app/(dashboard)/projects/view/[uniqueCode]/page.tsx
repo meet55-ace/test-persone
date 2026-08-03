@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
 import { useParams } from "next/navigation";
-
 import toast from "react-hot-toast";
 
 import PageHeader from "@/components/common/PageHeader";
 import ProjectHeader from "@/components/projects/view/ProjectHeader";
 import ProjectTabs from "@/components/projects/view/ProjectTabs";
 import ProjectDashboard from "@/components/projects/view/ProjectDashboard";
+import TaskManager from "@/components/tasks/TaskManager";
 
 import { getProject } from "@/lib/project";
 
@@ -17,14 +16,18 @@ import type { Project } from "@/types/project";
 
 import "@/styles/project-view.css";
 
+type Tab = "dashboard" | "tasks" | "users" | "documents";
+
 export default function ViewProjectPage() {
   const { uniqueCode } = useParams<{
     uniqueCode: string;
   }>();
 
   const [project, setProject] = useState<Project | null>(null);
-
   const [loading, setLoading] = useState(true);
+
+  const [activeTab, setActiveTab] =
+    useState<Tab>("dashboard");
 
   useEffect(() => {
     async function fetchProject() {
@@ -34,7 +37,6 @@ export default function ViewProjectPage() {
         setProject(response);
       } catch (error) {
         console.error(error);
-
         toast.error("Failed to load project.");
       } finally {
         setLoading(false);
@@ -49,7 +51,11 @@ export default function ViewProjectPage() {
   }
 
   if (!project) {
-    return <div className="container-custom">Project not found.</div>;
+    return (
+      <div className="container-custom">
+        Project not found.
+      </div>
+    );
   }
 
   return (
@@ -62,14 +68,49 @@ export default function ViewProjectPage() {
         />
 
         <ProjectHeader
-          projectName={project.name ?? project.project_name ?? ""}
-          description={project.description ?? ""}
+          projectName={
+            project.name ??
+            project.project_name ??
+            ""
+          }
+          description={project.description}
           status={project.status}
         />
 
-        <ProjectTabs />
+        <ProjectTabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          taskCount={project.tasks?.total ?? 0}
+          userCount={
+            project.users_count ??
+            project.users ??
+            0
+          }
+          documentCount={0}
+        />
 
-        <ProjectDashboard uniqueCode={uniqueCode} />
+        {activeTab === "dashboard" && (
+          <ProjectDashboard uniqueCode={uniqueCode} />
+        )}
+
+        {activeTab === "tasks" && (
+          <TaskManager
+            projectCode={uniqueCode}
+            lockProject
+          />
+        )}
+
+        {activeTab === "users" && (
+          <div>
+            Users Tab
+          </div>
+        )}
+
+        {activeTab === "documents" && (
+          <div>
+            Documents Tab
+          </div>
+        )}
       </div>
     </main>
   );

@@ -1,39 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { Funnel, Plus, X } from "lucide-react";
-import toast from "react-hot-toast";
-
-import TaskFilters from "@/components/tasks/TaskFilters";
-import TaskTable from "@/components/tasks/TaskTable";
-import TaskPagination from "@/components/tasks/TaskPagination";
-import AssignEmployeeModal from "@/components/tasks/AssignEmployeeModal";
-import DeleteTaskModal from "@/components/tasks/DeleteTaskModal";
-import TaskListDrawer from "@/components/tasks/TaskListDrawer";
-import TaskFormDrawer from "@/components/tasks/TaskFormDrawer";
-import DeleteTaskListModal from "@/components/tasks/DeleteTaskListModal";
-
-import useAuth from "@/hooks/useAuth";
-import useTasks from "@/hooks/useTasks";
-import useProjects from "@/hooks/useProjects";
-import useMyTasks from "@/hooks/useMyTasks";
-
-import { deleteTask } from "@/lib/task";
-import {
-  createTaskList,
-  deleteTaskList,
-  getTaskLists,
-  updateTaskList,
-  type TaskListItem,
-} from "@/lib/taskList";
-import { formatDateDMY } from "@/lib/utils";
-
-import type { Task, TaskAssignee } from "@/types/task";
-
+import TaskManager from "@/components/tasks/TaskManager";
 import "@/styles/tasks.css";
 
 export default function TasksPage() {
+<<<<<<< HEAD
   const { user } = useAuth();
   const isClient = user?.role === "client";
   const isAdmin = user?.user_type === "admin";
@@ -548,3 +519,7 @@ function MyTasksView() {
     </main>
   );
 }
+=======
+  return <TaskManager />;
+}
+>>>>>>> 475e157b7ff28e5a94f2b9dcd83bb8b78cd4d261

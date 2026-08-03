@@ -12,6 +12,7 @@ type Props = {
   initialProjectCode?: string;
   taskList?: TaskListItem | null;
   saving?: boolean;
+  lockProject?: boolean;
   onClose: () => void;
   onSubmit: (data: { projectCode: string; name: string }) => void;
 };
@@ -22,6 +23,7 @@ export default function TaskListDrawer({
   initialProjectCode = "",
   taskList,
   saving = false,
+  lockProject = false,
   onClose,
   onSubmit,
 }: Props) {
@@ -84,7 +86,7 @@ export default function TaskListDrawer({
             <select
               value={projectCode}
               onChange={(event) => setProjectCode(event.target.value)}
-              disabled={isEdit}
+              disabled={isEdit || lockProject}
               required
             >
               <option value="">Select Project</option>
