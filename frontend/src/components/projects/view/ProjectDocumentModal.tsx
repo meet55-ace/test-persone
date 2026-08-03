@@ -50,27 +50,9 @@ export default function ProjectDocumentModal({
     }
 
     const handleFiles = (fileList: FileList | null) => {
-        if (!fileList) return;
+    if (!fileList || fileList.length === 0) return;
 
-        setFiles((prev) => {
-            const newFiles = Array.from(fileList);
-
-            const merged = [...prev];
-
-            newFiles.forEach((file) => {
-                const exists = merged.some(
-                    (f) =>
-                        f.name === file.name &&
-                        f.size === file.size,
-                );
-
-                if (!exists) {
-                    merged.push(file);
-                }
-            });
-
-            return merged;
-        });
+       setFiles([fileList[0]]);
     };
 
     const removeFile = (index: number) => {
@@ -143,7 +125,7 @@ export default function ProjectDocumentModal({
                     <label className="project-upload-box">
                         <Upload size={44} />
 
-                        <h4>Select Files</h4>
+                        <h4>Select File</h4>
 
                         <p>
                             Click anywhere here to choose one or more files.
@@ -151,7 +133,6 @@ export default function ProjectDocumentModal({
 
                         <input
                             type="file"
-                            multiple
                             accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.gif,.webp,.zip,.rar"
                             onChange={(e) => handleFiles(e.target.files)}
                         />
@@ -160,7 +141,7 @@ export default function ProjectDocumentModal({
                     {files.length > 0 && (
                         <div className="project-selected-files">
                             <h4>
-                                Selected Files ({files.length})
+                                Selected File ({files.length})
                             </h4>
 
                             <div className="project-files-list">

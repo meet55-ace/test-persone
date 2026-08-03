@@ -98,9 +98,7 @@ export async function uploadProjectDocuments(
 ) {
   const formData = new FormData();
 
-  files.forEach((file) => {
-    formData.append("documents", file);
-  });
+  formData.append("file", files[0]);
 
   return api(
     `/projects/${projectCode}/documents`,
