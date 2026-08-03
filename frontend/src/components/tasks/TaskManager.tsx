@@ -42,12 +42,24 @@ export default function TaskManager({
     projectCode,
     lockProject = false,
 }: Props) {
-    const { isAdmin } = useAuth();
+    const { user, isAdmin } = useAuth();
+    const isClient = user?.role === "client";
+
+    if (isClient) {
+        return (
+            <AllTasksView
+                projectCode={projectCode}
+                lockProject={lockProject}
+                isClient={true}
+            />
+        );
+    }
 
     return isAdmin ? (
         <AllTasksView
             projectCode={projectCode}
             lockProject={lockProject}
+            isClient={false}
         />
     ) : (
         <MyTasksView />
@@ -56,11 +68,13 @@ export default function TaskManager({
 type AllTasksProps = {
     projectCode?: string;
     lockProject?: boolean;
+    isClient?: boolean;
 };
 
 function AllTasksView({
     projectCode,
     lockProject = false,
+    isClient = false,
 }: AllTasksProps) {
     const {
         tasks,
@@ -70,7 +84,7 @@ function AllTasksView({
         filters,
         updateFilters,
         setPage,
-    } = useTasks(projectCode);
+    } = useTasks(projectCode, isClient ? "all" : undefined);
 
     const { projects } = useProjects();
 
@@ -473,45 +487,57 @@ function AllTasksView({
                         <button
                             type="button"
                             className="task-view-mode"
+                            style={{ textTransform: "capitalize" }}
                         >
                             {projectCode
                                 ? "Current Project"
-                                : "All Open"}
+                                : (filters.status === "all" ? "All Tasks" : `${filters.status.replace("_", " ")} Tasks`)}
                         </button>
                     </div>
 
                     <div className="task-toolbar">
-                        <button
-                            type="button"
-                            className="task-add-button"
-                            onClick={() => {
-                                setTaskFormDrawerMode("create");
+                        {isClient ? (
+                            <button
+                                type="button"
+                                className="task-add-button"
+                                onClick={() => {
+                                    setTaskFormDrawerMode("create");
+                                    setTaskFormDrawerProjectCode(projectCode ?? "");
+                                    setTaskFormDrawerTaskListCode("");
+                                    setTaskFormDrawerTaskCode("");
+                                    setTaskFormDrawerOpen(true);
+                                }}
+                            >
+                                <Plus size={16} />
+                                <span>Add Task Request</span>
+                            </button>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    className="task-add-button"
+                                    onClick={() => {
+                                        setTaskFormDrawerMode("create");
+                                        setTaskFormDrawerProjectCode(projectCode ?? "");
+                                        setTaskFormDrawerTaskListCode("");
+                                        setTaskFormDrawerTaskCode("");
+                                        setTaskFormDrawerOpen(true);
+                                    }}
+                                >
+                                    <Plus size={16} />
+                                    <span>Add Task</span>
+                                </button>
 
-                                setTaskFormDrawerProjectCode(
-                                    projectCode ?? "",
-                                );
-
-                                setTaskFormDrawerTaskListCode("");
-
-                                setTaskFormDrawerTaskCode("");
-
-                                setTaskFormDrawerOpen(true);
-                            }}
-                        >
-                            <Plus size={16} />
-                            <span>Add Task</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            className="task-secondary-icon-button"
-                            onClick={() =>
-                                openNewTaskListDrawer()
-                            }
-                        >
-                            <Plus size={15} />
-                            <span>Task List</span>
-                        </button>
+                                <button
+                                    type="button"
+                                    className="task-secondary-icon-button"
+                                    onClick={() => openNewTaskListDrawer()}
+                                >
+                                    <Plus size={15} />
+                                    <span>Task List</span>
+                                </button>
+                            </>
+                        )}
 
                         <button
                             type="button"
@@ -572,6 +598,7 @@ function AllTasksView({
                     tasks={tasks}
                     taskLists={taskLists}
                     loading={loading}
+                    isClient={isClient}
                     onAssignClick={handleAssignClick}
                     onDeleteClick={handleDeleteClick}
                     onAddTaskList={

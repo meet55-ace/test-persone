@@ -11,12 +11,7 @@ import {
   Search,
   Building2,
   Phone,
-  MapPin,
-  Mail,
-  User,
-  ShieldCheck,
-  ToggleLeft,
-  ToggleRight
+  Mail
 } from "lucide-react";
 
 import PageHeader from "@/components/common/PageHeader";

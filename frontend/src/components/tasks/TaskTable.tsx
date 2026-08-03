@@ -209,7 +209,7 @@ export default function TaskTable({
                     >
                       {task.task_name}
                     </Link>
-                    {task.client_company_name && (
+                    {(task.client_company_name || task.client_name) && (
                       <span className="task-client-badge" style={{ 
                         display: "inline-block",
                         fontSize: "10.5px", 
@@ -221,7 +221,7 @@ export default function TaskTable({
                         marginTop: "4px", 
                         fontWeight: 600 
                       }}>
-                        Client: {task.client_company_name}
+                        Client: {task.client_name || "Unknown Client"}{task.client_company_name ? ` (${task.client_company_name})` : ""}
                       </span>
                     )}
                   </td>

@@ -23,6 +23,14 @@ import { api } from "@/lib/api";
 
 import "@/styles/header.css";
 
+type NotificationItem = {
+    unique_code: string;
+    title: string;
+    message: string;
+    is_read: number;
+    created_at: string;
+};
+
 export default function Header() {
     const { user, loading } = useAuth();
 
@@ -30,7 +38,7 @@ export default function Header() {
     const [profileDropdown, setProfileDropdown] = useState(false);
     const [mobileEmployeeOpen, setMobileEmployeeOpen] = useState(false);
 
-    const [notifications, setNotifications] = useState<any[]>([]);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [showNotifications, setShowNotifications] = useState(false);
 
@@ -39,7 +47,7 @@ export default function Header() {
         
         const fetchNotifications = async () => {
             try {
-                const res = await api<any[]>("/notifications");
+                const res = await api<NotificationItem[]>("/notifications");
                 setNotifications(res);
                 setUnreadCount(res.filter(n => !n.is_read).length);
             } catch (err) {
@@ -169,7 +177,7 @@ export default function Header() {
                       {notifications.length === 0 ? (
                         <div className="notification-empty">No notifications</div>
                       ) : (
-                        notifications.map((notif: any) => (
+                        notifications.map((notif: NotificationItem) => (
                           <div
                             key={notif.unique_code}
                             className={`notification-item ${!notif.is_read ? 'unread' : ''}`}

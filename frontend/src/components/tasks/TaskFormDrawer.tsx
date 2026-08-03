@@ -116,7 +116,7 @@ export default function TaskFormDrawer({
           setLoading(false);
         });
     }
-  }, [open, mode, taskCode, initialProjectCode, initialTaskListCode, onClose]);
+  }, [open, mode, taskCode, initialProjectCode, initialTaskListCode, onClose, isClient]);
 
   // Fetch task lists dynamically based on selected project
   useEffect(() => {

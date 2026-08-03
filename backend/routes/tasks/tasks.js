@@ -133,7 +133,7 @@ router.get('/', verifyToken, async (req, res) => {
                       t.start_date,t.due_date,t.priority,t.status,t.percent_complete,
                       e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
                       t.id AS task_id, p.project_code,
-                      cl.unique_code AS client_unique_code, cl.company_name AS client_company_name,
+                      cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
                       (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
                        FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json
                FROM tasks t 
@@ -190,7 +190,7 @@ router.get('/:taskCode', verifyToken, checkTaskAccess, async (req,res) => {
               p.project_code,p.unique_code AS project_unique_code,p.name AS project_name,
               tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
               e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
-              cl.unique_code AS client_unique_code, cl.company_name AS client_company_name
+              cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name
        FROM tasks t 
        JOIN projects p ON p.id=t.project_id 
        LEFT JOIN task_lists tl ON tl.id=t.task_list_id 

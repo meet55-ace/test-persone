@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import { api } from "@/lib/api";
+import type { Task } from "@/types/task";
 import Link from "next/link";
 import { Calendar } from "lucide-react";
 
@@ -16,7 +17,7 @@ import "@/styles/dashboard.css";
 export default function DashboardPage() {
     const { user, loading } = useAuth();
     const router = useRouter();
-    const [tasks, setTasks] = useState<any[]>([]);
+    const [tasks, setTasks] = useState<Task[]>([]);
     const [tasksLoading, setTasksLoading] = useState(false);
 
     useEffect(() => {
@@ -28,7 +29,7 @@ export default function DashboardPage() {
     useEffect(() => {
         if (user?.role === "employee") {
             setTasksLoading(true);
-            api<any[]>("/tasks/me")
+            api<Task[]>("/tasks/me")
                 .then((res) => setTasks(res))
                 .catch((err) => console.error("Error fetching employee tasks:", err))
                 .finally(() => setTasksLoading(false));
@@ -81,7 +82,7 @@ export default function DashboardPage() {
 
     const completedTasks = tasks.filter(t => t.status === "completed" || t.status === "closed");
 
-    const renderTaskCard = (t: any) => {
+    const renderTaskCard = (t: Task) => {
         const progress = t.percent_complete ?? 0;
         const formattedDate = t.due_date ? new Date(t.due_date).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "No date";
         return (

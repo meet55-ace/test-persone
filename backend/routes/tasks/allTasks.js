@@ -56,7 +56,7 @@ router.get('/', verifyToken, requireRole('admin', 'employee', 'client'), async (
         tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
         t.start_date,t.due_date,t.priority,t.status,t.percent_complete,t.id AS task_id,
         e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
-        cl.unique_code AS client_unique_code, cl.company_name AS client_company_name,
+        cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
         (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
          FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json
        ${fromClause} ORDER BY ${orderCol} ${orderDir} LIMIT ? OFFSET ?`,
