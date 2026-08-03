@@ -1,0 +1,277 @@
+.project-document-modal{
+    position:fixed;
+    inset:0;
+    z-index:10000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.project-document-overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(15,23,42,.45);
+    backdrop-filter:blur(3px);
+}
+
+.project-document-content{
+    position:relative;
+    width:min(680px,calc(100vw - 32px));
+    max-height:90vh;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+
+    box-shadow:
+        0 20px 50px rgba(0,0,0,.18),
+        0 6px 20px rgba(0,0,0,.08);
+
+    animation:projectDocumentModal .25s ease;
+    z-index:2;
+}
+
+@keyframes projectDocumentModal{
+    from{
+        opacity:0;
+        transform:translateY(15px) scale(.97);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0) scale(1);
+    }
+}
+
+/* HEADER */
+
+.project-document-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:20px;
+
+    padding:22px 24px;
+
+    border-bottom:1px solid var(--border);
+}
+
+.project-document-header h2{
+    margin:0;
+    font-size:24px;
+    font-weight:700;
+    color:var(--foreground);
+}
+
+.project-document-header span{
+    display:block;
+    margin-top:6px;
+    font-size:14px;
+    color:var(--muted);
+}
+
+.project-document-close{
+    width:42px;
+    height:42px;
+
+    border:none;
+    border-radius:10px;
+
+    background:#f5f7fa;
+    color:var(--foreground);
+
+    cursor:pointer;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    transition:.25s;
+}
+
+.project-document-close:hover{
+    background:#eceff3;
+}
+
+/* BODY */
+
+.project-document-body{
+    padding:24px;
+    overflow:auto;
+}
+
+/* Upload Box */
+
+.project-upload-box{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+
+    gap:14px;
+
+    padding:42px 22px;
+
+    border:2px dashed #d5dce5;
+    border-radius:14px;
+
+    background:#fafbfd;
+
+    cursor:pointer;
+
+    transition:.25s;
+}
+
+.project-upload-box:hover{
+    border-color:var(--blue);
+    background:#f3fbff;
+}
+
+.project-upload-box svg{
+    color:var(--blue);
+}
+
+.project-upload-box h4{
+    margin:0;
+    font-size:20px;
+    font-weight:700;
+    color:var(--foreground);
+}
+
+.project-upload-box p{
+    margin:0;
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.6;
+}
+
+.project-upload-box input{
+    display:none;
+}
+
+/* Selected Files */
+
+.project-selected-files{
+    margin-top:28px;
+}
+
+.project-selected-files h4{
+    margin:0 0 16px;
+    font-size:17px;
+    font-weight:700;
+}
+
+.project-files-list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.project-file-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    padding:14px 16px;
+
+    border:1px solid var(--border);
+    border-radius:12px;
+
+    background:#fff;
+}
+
+.project-file-info{
+    display:flex;
+    align-items:center;
+    gap:14px;
+}
+
+.project-file-info svg{
+    color:var(--blue);
+    flex-shrink:0;
+}
+
+.project-file-info strong{
+    display:block;
+    font-size:14px;
+    font-weight:600;
+}
+
+.project-file-info span{
+    display:block;
+    margin-top:4px;
+    color:var(--muted);
+    font-size:12px;
+}
+
+.project-remove-file{
+    width:34px;
+    height:34px;
+
+    border:none;
+    border-radius:8px;
+
+    background:rgba(236,13,145,.12);
+    color:var(--pink);
+
+    cursor:pointer;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    transition:.25s;
+}
+
+.project-remove-file:hover{
+    background:rgba(236,13,145,.2);
+}
+
+/* Footer */
+
+.project-document-footer{
+    display:flex;
+    justify-content:flex-end;
+    gap:12px;
+
+    padding:20px 24px;
+
+    border-top:1px solid var(--border);
+
+    background:var(--card);
+}
+
+/* Responsive */
+
+@media(max-width:768px){
+
+    .project-document-content{
+        width:calc(100vw - 20px);
+        max-height:94vh;
+    }
+
+    .project-document-header{
+        padding:18px;
+    }
+
+    .project-document-body{
+        padding:18px;
+    }
+
+    .project-document-footer{
+        flex-direction:column-reverse;
+        padding:18px;
+    }
+
+    .project-document-footer button{
+        width:100%;
+    }
+
+    .project-upload-box{
+        padding:32px 18px;
+    }
+
+}

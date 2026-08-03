@@ -37,3 +37,11 @@ export type Project = {
 
   tasks?: ProjectTasks;
 };
+export type ProjectUser = {
+  employee_code: string;
+  user_name: string;
+  email_id: string;
+  role: string;
+  project_role: string;
+  portal_role: string;
+};
