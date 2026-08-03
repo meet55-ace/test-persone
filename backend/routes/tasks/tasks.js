@@ -132,7 +132,7 @@ router.get('/', verifyToken, async (req, res) => {
     let sql = `SELECT t.unique_code,t.task_name,tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
                       t.start_date,t.due_date,t.priority,t.status,t.percent_complete,
                       e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
-                      t.id AS task_id, p.project_code,
+                      t.id AS task_id, p.project_code, p.unique_code AS project_unique_code, p.name AS project_name,
                       cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
                       (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
                        FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json
@@ -146,6 +146,9 @@ router.get('/', verifyToken, async (req, res) => {
     if (req.user.role === 'client') {
       sql += ' AND t.client_id = ?';
       params.push(req.user.client_id);
+    } else if (req.user.user_type === 'user') {
+      sql += ' AND t.id IN (SELECT ta.task_id FROM task_assignees ta WHERE ta.employee_id = (SELECT id FROM employees WHERE unique_code = ?))';
+      params.push(req.user.user_code);
     }
     if (req.query.status) {
       if (!validStatuses.has(req.query.status)) return res.status(400).json({ error: 'Invalid task status' });
@@ -207,7 +210,7 @@ router.get('/:taskCode', verifyToken, checkTaskAccess, async (req,res) => {
     res.status(500).json({ error: 'Failed to fetch task details' });
   }
 });
-router.put('/:taskCode', verifyToken, requireRole('admin', 'client'), checkTaskAccess, async (req,res) => {
+router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'employee', 'emp'), checkTaskAccess, async (req,res) => {
   const { task_name,description,task_list_code,owner_code,assignee_codes,start_date,due_date,priority,status,percent_complete }=req.body;
   
   if (status && !validStatuses.has(status)) return res.status(400).json({ error: 'Invalid task status' });
@@ -244,6 +247,34 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client'), checkTaskA
       await notifyAdmins(
         'Client Task Request Updated',
         `Client "${req.user.user_name}" has updated task request "${task_name}".`,
+        conn
+      );
+      
+      await conn.commit();
+      return res.json({ message: 'Task updated successfully' });
+    }
+
+    const isEmployee = req.user.user_type === 'user';
+    if (isEmployee) {
+      // Check if employee is assigned to this task
+      const [[isAssigned]] = await conn.query(
+        'SELECT 1 FROM task_assignees WHERE task_id = ? AND employee_id = (SELECT id FROM employees WHERE unique_code = ?)',
+        [id, req.user.user_code]
+      );
+      if (!isAssigned) {
+        return res.status(403).json({ error: 'Forbidden: You are not assigned to this task' });
+      }
+
+      await conn.beginTransaction();
+      await conn.query(
+        'UPDATE tasks SET status = ?, percent_complete = ? WHERE id = ?',
+        [status || task.status, percent_complete ?? (['completed', 'closed'].includes(status) ? 100 : task.percent_complete), id]
+      );
+      
+      // Notify Admin
+      await notifyAdmins(
+        'Task Status Updated by Employee',
+        `Employee "${req.user.user_name}" has updated task "${task.task_name}" status to "${status}".`,
         conn
       );
       

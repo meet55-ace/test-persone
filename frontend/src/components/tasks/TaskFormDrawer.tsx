@@ -46,6 +46,7 @@ export default function TaskFormDrawer({
   const { user } = useAuth();
   const isClient = user?.role === "client";
   const isAdmin = user?.user_type === "admin";
+  const isEmployee = user?.user_type === "user";
 
   const [formData, setFormData] = useState<TaskFormData>({
     project_code: "",
@@ -358,7 +359,7 @@ export default function TaskFormDrawer({
               ) : (
                 <select
                   value={formData.project_code}
-                  disabled={lockProject}
+                  disabled={lockProject || isEmployee}
                   onChange={(e) => {
                     handleFieldChange("project_code", e.target.value);
                     handleFieldChange("task_list_code", "");
@@ -378,7 +379,7 @@ export default function TaskFormDrawer({
             <div className="form-group">
               <div className="task-form-label-row">
                 <label>Task List</label>
-                {mode === "create" && (
+                {mode === "create" && !isEmployee && (
                   <button
                     type="button"
                     className="task-form-link-button"
@@ -393,7 +394,7 @@ export default function TaskFormDrawer({
               <select
                 value={formData.task_list_code}
                 onChange={(e) => handleFieldChange("task_list_code", e.target.value)}
-                disabled={!formData.project_code || taskListsLoading}
+                disabled={!formData.project_code || taskListsLoading || isEmployee}
               >
                 <option value="">
                   {taskListsLoading ? "Loading..." : "Select Task List"}
@@ -433,6 +434,7 @@ export default function TaskFormDrawer({
                 value={formData.task_name}
                 onChange={(e) => handleFieldChange("task_name", e.target.value)}
                 placeholder="Enter task name"
+                disabled={isEmployee}
                 required
               />
             </div>
@@ -443,6 +445,7 @@ export default function TaskFormDrawer({
                 value={formData.description || ""}
                 onChange={(val) => handleFieldChange("description", val)}
                 placeholder="Enter task description"
+                disabled={isEmployee}
               />
             </div>
 
@@ -485,6 +488,7 @@ export default function TaskFormDrawer({
                         onChange={handleAssigneesChange}
                         loading={employeesLoading}
                         placeholder="Select employees to assign..."
+                        disabled={isEmployee}
                       />
                     </div>
 
@@ -495,6 +499,7 @@ export default function TaskFormDrawer({
                           type="date"
                           value={formData.start_date}
                           onChange={(e) => handleFieldChange("start_date", e.target.value)}
+                          disabled={isEmployee}
                         />
                       </div>
 
@@ -504,6 +509,7 @@ export default function TaskFormDrawer({
                           type="date"
                           value={formData.due_date}
                           onChange={(e) => handleFieldChange("due_date", e.target.value)}
+                          disabled={isEmployee}
                         />
                       </div>
                     </div>
@@ -514,6 +520,7 @@ export default function TaskFormDrawer({
                         <select
                           value={formData.priority}
                           onChange={(e) => handleFieldChange("priority", e.target.value)}
+                          disabled={isEmployee}
                         >
                           <option value="none">None</option>
                           <option value="low">Low</option>
@@ -620,14 +627,16 @@ export default function TaskFormDrawer({
                         >
                           {file.file_name}
                         </a>
-                        <button
-                          type="button"
-                          className="file-remove-btn"
-                          onClick={() => deleteExistingFile(file.unique_code)}
-                          aria-label="Delete attachment"
-                        >
-                          <X size={14} />
-                        </button>
+                        {!isEmployee && (
+                          <button
+                            type="button"
+                            className="file-remove-btn"
+                            onClick={() => deleteExistingFile(file.unique_code)}
+                            aria-label="Delete attachment"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>

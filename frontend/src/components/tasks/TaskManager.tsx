@@ -16,7 +16,6 @@ import DeleteTaskListModal from "./DeleteTaskListModal";
 import useAuth from "@/hooks/useAuth";
 import useTasks from "@/hooks/useTasks";
 import useProjects from "@/hooks/useProjects";
-import useMyTasks from "@/hooks/useMyTasks";
 
 import { deleteTask } from "@/lib/task";
 
@@ -28,7 +27,6 @@ import {
     type TaskListItem,
 } from "@/lib/taskList";
 
-import { formatDateDMY } from "@/lib/utils";
 
 import type { Task, TaskAssignee } from "@/types/task";
 import "@/styles/tasks.css";
@@ -42,39 +40,133 @@ export default function TaskManager({
     projectCode,
     lockProject = false,
 }: Props) {
-    const { user, isAdmin } = useAuth();
+    const { user } = useAuth();
     const isClient = user?.role === "client";
+    const isEmployee = user?.user_type === "user";
 
-    if (isClient) {
+    if (!projectCode) {
         return (
-            <AllTasksView
-                projectCode={projectCode}
-                lockProject={lockProject}
-                isClient={true}
+            <SplitTaskManager
+                isClient={isClient}
+                isEmployee={isEmployee}
             />
         );
     }
 
-    return isAdmin ? (
+    return (
         <AllTasksView
             projectCode={projectCode}
             lockProject={lockProject}
-            isClient={false}
+            isClient={isClient}
+            isEmployee={isEmployee}
         />
-    ) : (
-        <MyTasksView />
     );
 }
+
+function SplitTaskManager({ isClient, isEmployee }: { isClient: boolean; isEmployee: boolean }) {
+    const { projects, loading: projectsLoading } = useProjects();
+    const [selectedProjectCode, setSelectedProjectCode] = useState<string>("");
+
+    // Set first project as default when loaded
+    useEffect(() => {
+        if (projects && projects.length > 0 && !selectedProjectCode) {
+            setSelectedProjectCode(projects[0].unique_code);
+        }
+    }, [projects, selectedProjectCode]);
+
+    if (projectsLoading) {
+        return <div style={{ padding: "30px", textAlign: "center", color: "#666" }}>Loading projects...</div>;
+    }
+
+    if (!projects || projects.length === 0) {
+        return (
+            <div style={{ padding: "40px", textAlign: "center", color: "#666" }}>
+                No projects assigned or active.
+            </div>
+        );
+    }
+
+    return (
+        <div className="employee-split-container" style={{ display: "flex", gap: "24px", minHeight: "calc(100vh - 120px)", padding: "20px 0" }}>
+            {/* Left sidebar: Projects List */}
+            <aside className="employee-project-sidebar" style={{ 
+                width: "280px", 
+                flexShrink: 0, 
+                background: "#fff", 
+                borderRadius: "8px", 
+                border: "1px solid #e2e8f0",
+                padding: "16px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "12px",
+                maxHeight: "80vh",
+                overflowY: "auto"
+            }}>
+                <h3 style={{ margin: "0 0 8px 0", fontSize: "15px", fontWeight: 700, color: "#1e293b" }}>My Projects</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {projects.map((proj) => {
+                        const isSelected = proj.unique_code === selectedProjectCode;
+                        return (
+                            <button
+                                key={proj.unique_code}
+                                type="button"
+                                onClick={() => setSelectedProjectCode(proj.unique_code)}
+                                style={{
+                                    textAlign: "left",
+                                    padding: "12px 14px",
+                                    borderRadius: "6px",
+                                    border: isSelected ? "1px solid var(--blue)" : "1px solid #e2e8f0",
+                                    background: isSelected ? "rgba(21, 180, 239, 0.06)" : "#fff",
+                                    color: isSelected ? "var(--blue)" : "#475569",
+                                    fontWeight: isSelected ? 600 : 500,
+                                    cursor: "pointer",
+                                    transition: "all 0.2s ease"
+                                }}
+                            >
+                                <div style={{ fontSize: "13px", textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
+                                    {proj.project_name || proj.name}
+                                </div>
+                                <div style={{ fontSize: "11px", color: isSelected ? "rgba(21, 180, 239, 0.8)" : "#94a3b8", marginTop: "4px" }}>
+                                    Code: {proj.project_code || "N/A"}
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+            </aside>
+
+            {/* Right main pane: Tasks list of selected project */}
+            <main className="employee-tasks-pane" style={{ flexGrow: 1, minWidth: 0 }}>
+                {selectedProjectCode ? (
+                    <AllTasksView
+                        key={selectedProjectCode}
+                        projectCode={selectedProjectCode}
+                        lockProject={true}
+                        isClient={isClient}
+                        isEmployee={isEmployee}
+                    />
+                ) : (
+                    <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "40px", textAlign: "center", color: "#666" }}>
+                        Select a project from the left to view tasks.
+                    </div>
+                )}
+            </main>
+        </div>
+    );
+}
+
 type AllTasksProps = {
     projectCode?: string;
     lockProject?: boolean;
     isClient?: boolean;
+    isEmployee?: boolean;
 };
 
 function AllTasksView({
     projectCode,
     lockProject = false,
     isClient = false,
+    isEmployee = false,
 }: AllTasksProps) {
     const {
         tasks,
@@ -84,7 +176,7 @@ function AllTasksView({
         filters,
         updateFilters,
         setPage,
-    } = useTasks(projectCode, isClient ? "all" : undefined);
+    } = useTasks(projectCode, (isClient || isEmployee) ? "all" : undefined);
 
     const { projects } = useProjects();
 
@@ -496,23 +588,8 @@ function AllTasksView({
                     </div>
 
                     <div className="task-toolbar">
-                        {isClient ? (
-                            <button
-                                type="button"
-                                className="task-add-button"
-                                onClick={() => {
-                                    setTaskFormDrawerMode("create");
-                                    setTaskFormDrawerProjectCode(projectCode ?? "");
-                                    setTaskFormDrawerTaskListCode("");
-                                    setTaskFormDrawerTaskCode("");
-                                    setTaskFormDrawerOpen(true);
-                                }}
-                            >
-                                <Plus size={16} />
-                                <span>Add Task Request</span>
-                            </button>
-                        ) : (
-                            <>
+                        {!isEmployee && (
+                            isClient ? (
                                 <button
                                     type="button"
                                     className="task-add-button"
@@ -525,18 +602,35 @@ function AllTasksView({
                                     }}
                                 >
                                     <Plus size={16} />
-                                    <span>Add Task</span>
+                                    <span>Add Task Request</span>
                                 </button>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="task-add-button"
+                                        onClick={() => {
+                                            setTaskFormDrawerMode("create");
+                                            setTaskFormDrawerProjectCode(projectCode ?? "");
+                                            setTaskFormDrawerTaskListCode("");
+                                            setTaskFormDrawerTaskCode("");
+                                            setTaskFormDrawerOpen(true);
+                                        }}
+                                    >
+                                        <Plus size={16} />
+                                        <span>Add Task</span>
+                                    </button>
 
-                                <button
-                                    type="button"
-                                    className="task-secondary-icon-button"
-                                    onClick={() => openNewTaskListDrawer()}
-                                >
-                                    <Plus size={15} />
-                                    <span>Task List</span>
-                                </button>
-                            </>
+                                    <button
+                                        type="button"
+                                        className="task-secondary-icon-button"
+                                        onClick={() => openNewTaskListDrawer()}
+                                    >
+                                        <Plus size={15} />
+                                        <span>Task List</span>
+                                    </button>
+                                </>
+                            )
                         )}
 
                         <button
@@ -599,6 +693,7 @@ function AllTasksView({
                     taskLists={taskLists}
                     loading={loading}
                     isClient={isClient}
+                    isEmployee={isEmployee}
                     onAssignClick={handleAssignClick}
                     onDeleteClick={handleDeleteClick}
                     onAddTaskList={
@@ -732,74 +827,4 @@ function AllTasksView({
             </div>
         </main>
     );
-}
-function MyTasksView() {
-    const { tasks, loading } = useMyTasks();
-
-    return (
-        <main className="task-page">
-            <div className="container-custom">
-                <div className="task-compact-header">
-                    <div>
-                        <h1>My Tasks</h1>
-
-                        <button
-                            type="button"
-                            className="task-view-mode"
-                        >
-                            Assigned To Me
-                        </button>
-                    </div>
-                </div>
-
-                {loading && (
-                    <div className="task-empty">
-                        Loading...
-                    </div>
-                )}
-
-                {!loading && !tasks.length && (
-                    <div className="task-empty">
-                        You dont have any tasks assigned yet.
-                    </div>
-                )}
-
-                {!loading && tasks.length > 0 && (
-                    <div className="task-table-wrapper">
-                        <table className="task-table">
-                            <thead>
-                                <tr>
-                                    <th>Task Name</th>
-                                    <th>Project</th>
-                                    <th>Status</th>
-                                    <th>Start Date</th>
-                                    <th>Due Date</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {tasks.map((task) => (
-                                    <tr key={task.unique_code}>
-                                        <td>{task.task_name}</td>
-
-                                        <td>{task.project_name}</td>
-
-                                        <td>{task.status}</td>
-
-                                        <td>
-                                            {formatDateDMY(task.start_date)}
-                                        </td>
-
-                                        <td>
-                                            {formatDateDMY(task.due_date)}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-        </main>
-    );
-}
+}

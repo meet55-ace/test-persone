@@ -179,10 +179,13 @@ Matches your screenshot columns exactly: **User Name, Email ID, Role, Project Ro
 `GET /api/tasks/145`
 
 ### Update Task
-`PUT /api/tasks/145` — admin only — same body shape as Create, plus `status`, `percent_complete`.
+`PUT /api/tasks/145` — admin, client, or employee
+* **Admin**: Can update all fields (task name, list, description, priority, dates, assignees, etc.).
+* **Client**: Can only update task name and description, and only if the task is still in `pending` status with no assignees.
+* **Employee**: Can only update the `status` and `percent_complete` fields, and only if they are assigned to the task.
 
 ### Quick Status Change (checkbox / drag-drop)
-`PATCH /api/tasks/145/status` — any logged-in user
+`PATCH /api/tasks/145/status` — any logged-in user with task access
 ```json
 { "status": "completed" }
 ```

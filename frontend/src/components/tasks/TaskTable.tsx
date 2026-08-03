@@ -21,6 +21,7 @@ type Props = {
   })[];
   loading?: boolean;
   isClient?: boolean;
+  isEmployee?: boolean;
   onAssignClick: (task: Task) => void;
   onDeleteClick: (task: Task) => void;
   onAddTaskList: (projectCode?: string) => void;
@@ -41,6 +42,7 @@ export default function TaskTable({
   taskLists = [],
   loading = false,
   isClient = false,
+  isEmployee = false,
   onAssignClick,
   onDeleteClick,
   onAddTaskList,
@@ -139,7 +141,7 @@ export default function TaskTable({
                       {group.name} ({group.items.length})
                     </span>
 
-                    {list && !isClient && (
+                    {list && !isClient && !isEmployee && (
                       <div className="task-list-actions">
                         <button
                           type="button"
@@ -170,7 +172,7 @@ export default function TaskTable({
                 <td />
               </tr>
 
-              {!isClient && (
+              {!isClient && !isEmployee && (
                 <tr className="task-list-quick-row">
                   <td />
                   <td colSpan={7}>
@@ -257,6 +259,7 @@ export default function TaskTable({
                         uniqueCode={task.unique_code}
                         onEdit={() => onEditTaskClick(task.unique_code)}
                         onDelete={() => onDeleteClick(task)}
+                        showDelete={!isEmployee}
                       />
                     ) : (
                       <span className="task-locked-label" style={{ fontSize: "11.5px", color: "#9aa" }}>
