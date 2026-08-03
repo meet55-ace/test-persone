@@ -66,6 +66,7 @@
     font-size: 13px;
     line-height: 1.6;
 }
+
 /* ==========================
    Tabs
 ========================== */
@@ -170,7 +171,7 @@
 
     border-radius: 999px;
 
-    background: rgba(21,180,239,.1);
+    background: rgba(21, 180, 239, .1);
     color: var(--blue);
 
     font-size: 13px;
@@ -236,7 +237,7 @@
     border: 1px solid var(--border);
     border-radius: 12px;
 
-    box-shadow: 0 10px 24px rgba(0,0,0,.08);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .08);
 
     pointer-events: none;
     transition: none;
@@ -266,6 +267,7 @@
 
     color: var(--muted);
 }
+
 /* ==========================
    Overdue Tasks
 ========================== */
@@ -309,7 +311,7 @@
 
 .overdue-task-item:hover {
     border-color: var(--blue);
-    box-shadow: 0 8px 20px rgba(21,180,239,.08);
+    box-shadow: 0 8px 20px rgba(21, 180, 239, .08);
 }
 
 .overdue-icon {
@@ -324,7 +326,7 @@
 
     border-radius: 12px;
 
-    background: rgba(236,13,145,.08);
+    background: rgba(236, 13, 145, .08);
     color: var(--pink);
 }
 
@@ -356,17 +358,17 @@
 }
 
 .priority.high {
-    background: rgba(236,13,145,.12);
+    background: rgba(236, 13, 145, .12);
     color: var(--pink);
 }
 
 .priority.medium {
-    background: rgba(246,149,35,.15);
+    background: rgba(246, 149, 35, .15);
     color: var(--orange);
 }
 
 .priority.low {
-    background: rgba(140,198,65,.15);
+    background: rgba(140, 198, 65, .15);
     color: var(--green);
 }
 
@@ -413,7 +415,7 @@
 
 .team-member:hover {
     border-color: var(--blue);
-    box-shadow: 0 8px 20px rgba(21,180,239,.08);
+    box-shadow: 0 8px 20px rgba(21, 180, 239, .08);
 }
 
 .team-member h4 {
@@ -486,7 +488,7 @@
 
 .active-task-item:hover {
     border-color: var(--blue);
-    box-shadow: 0 8px 20px rgba(21,180,239,.08);
+    box-shadow: 0 8px 20px rgba(21, 180, 239, .08);
 }
 
 .active-task-item h4 {
@@ -525,22 +527,22 @@
 }
 
 .status.open {
-    background: rgba(21,180,239,.12);
+    background: rgba(21, 180, 239, .12);
     color: var(--blue);
 }
 
 .status.in-progress {
-    background: rgba(236,13,145,.12);
+    background: rgba(236, 13, 145, .12);
     color: var(--pink);
 }
 
 .status.completed {
-    background: rgba(140,198,65,.15);
+    background: rgba(140, 198, 65, .15);
     color: var(--green);
 }
 
 .status.closed {
-    background: rgba(115,128,146,.15);
+    background: rgba(115, 128, 146, .15);
     color: var(--muted);
 }
 
@@ -562,6 +564,153 @@
     font-size: 14px;
 }
 
+/* ==========================================
+   PROJECT USERS
+========================================== */
+
+.project-users {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Search */
+
+.project-users-toolbar {
+    display: flex;
+    justify-content: start;
+}
+
+.project-users-search {
+    position: relative;
+    width: 320px;
+}
+
+.project-users-search svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    width: 18px;
+    height: 18px;
+}
+
+.project-users-search input {
+    width: 100%;
+    height: 46px;
+    padding: 0 16px 0 44px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    background: var(--card);
+    color: var(--foreground);
+    transition: .25s;
+}
+
+.project-users-search input:focus {
+    border-color: var(--blue);
+}
+
+/* Table */
+
+.project-users-table-wrapper {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    overflow-x: auto;
+}
+
+.project-users-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+}
+
+.project-users-table thead {
+    background: #f8fafc;
+}
+
+.project-users-table th {
+    padding: 16px 20px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.project-users-table th:last-child {
+    border-right: none;
+}
+
+.project-users-table td {
+    padding: 18px 20px;
+    font-size: 14px;
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.project-users-table td:last-child {
+    border-right: none;
+}
+
+.project-users-table tbody tr {
+    transition: .25s;
+}
+
+.project-users-table tbody tr:nth-child(even) {
+    background: #fcfcfd;
+}
+
+.project-users-table tbody tr:hover {
+    background: #f4f8ff;
+}
+
+.project-users-table td.name {
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+/* Badges */
+
+.role-badge,
+.portal-role-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.role-badge {
+    color: var(--blue);
+    background: rgba(21, 180, 239, .12);
+}
+
+.portal-role-badge {
+    color: var(--orange);
+    background: rgba(246, 149, 35, .12);
+}
+
+/* Empty */
+
+.project-users-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+
 /* ==========================
    Responsive
 ========================== */
@@ -580,6 +729,24 @@
     .task-chart {
         height: 240px;
     }
+
+    .project-users-header {
+        padding: 18px;
+    }
+
+    .project-users-table th,
+    .project-users-table td {
+        padding: 15px 16px;
+    }
+
+    .project-users-toolbar {
+        justify-content: stretch;
+    }
+
+    .project-users-search {
+        width: 100%;
+    }
+
 }
 
 @media (max-width:768px) {
@@ -656,6 +823,38 @@
         width: 100%;
         margin-left: 0;
     }
+
+    .project-users {
+        border-radius: 10px;
+    }
+
+    .project-users-header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 18px;
+    }
+
+    .project-users-search {
+        width: 100%;
+    }
+
+    .project-users-header h3 {
+        font-size: 18px;
+    }
+
+    .project-users-table {
+        min-width: 700px;
+    }
+
+    .project-users-table th,
+    .project-users-table td {
+        padding: 14px;
+        font-size: 13px;
+    }
+
+    .project-users-search input {
+        height: 42px;
+    }
 }
 
 @media (max-width:576px) {
@@ -721,5 +920,43 @@
 
     .due-date {
         font-size: 12px;
+    }
+
+    .project-users {
+        margin-top: 18px;
+    }
+
+    .project-users-header {
+        padding: 16px;
+    }
+
+    .project-users-header h3 {
+        font-size: 17px;
+    }
+
+    .project-users-search input {
+        height: 40px;
+        font-size: 13px;
+    }
+
+    .project-users-table th {
+        font-size: 12px;
+        padding: 14px;
+    }
+
+    .project-users-table td {
+        font-size: 13px;
+        padding: 14px;
+    }
+
+    .project-role-badge,
+    .portal-role-badge {
+        font-size: 11px;
+        padding: 4px 10px;
+    }
+
+    .project-users-empty {
+        padding: 40px 15px;
+        font-size: 14px;
     }
 }

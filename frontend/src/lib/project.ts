@@ -2,7 +2,12 @@ import { api } from "./api";
 
 import type { ActiveTask, ProjectDashboard } from "@/types/project-dashboard";
 
-import type { Project, ProjectStatus } from "@/types/project";
+import type {
+  Project,
+  ProjectStatus,
+  ProjectUser,
+} from "@/types/project";
+import { ProjectDocument } from "@/types/project-document";
 
 type ProjectPayload = {
   name: string;
@@ -71,4 +76,49 @@ export async function getProjectTasks(
   return api<ActiveTask[]>(`/projects/${uniqueCode}/tasks?status=${status}`, {
     method: "GET",
   });
+}
+export async function getProjectUsers(projectCode: string) {
+  return api<ProjectUser[]>(`/projects/${projectCode}/users`, {
+    method: "GET",
+  });
+}
+export async function getProjectDocuments(
+  projectCode: string,
+): Promise<ProjectDocument[]> {
+  return api<ProjectDocument[]>(
+    `/projects/${projectCode}/documents`,
+    {
+      method: "GET",
+    },
+  );
+}
+export async function uploadProjectDocuments(
+  projectCode: string,
+  files: File[],
+) {
+  const formData = new FormData();
+
+  files.forEach((file) => {
+    formData.append("documents", file);
+  });
+
+  return api(
+    `/projects/${projectCode}/documents`,
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
+}
+
+export async function deleteProjectDocument(
+  projectCode: string,
+  documentCode: string,
+) {
+  return api(
+    `/projects/${projectCode}/documents/${documentCode}`,
+    {
+      method: "DELETE",
+    },
+  );
 }

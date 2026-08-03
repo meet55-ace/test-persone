@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import ProjectActions from "./ProjectActions";
 import ProjectProgress from "./ProjectProgress";
 import ProjectStatus from "./ProjectStatus";
@@ -67,9 +68,12 @@ export default function ProjectTable({
             <tr key={project.unique_code}>
               <td>
                 <div className="project-name">
+                  <Link
+                    href={`/projects/view/${project.unique_code}`}
+                  >
                   <h4>{project.project_name}</h4>
-
                   <span>{project.project_code}</span>
+                  </Link>
                 </div>
               </td>
 
