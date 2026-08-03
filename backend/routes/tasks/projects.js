@@ -37,8 +37,22 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
 
 router.get('/', verifyToken, async (req, res) => {
   try {
-    const params = []; let where = '';
-    if (req.query.status) { where = 'WHERE p.status = ?'; params.push(req.query.status); }
+    const params = [];
+    let where = '';
+    if (req.user.role === 'client') {
+      where = 'WHERE p.client_id = ?';
+      params.push(req.user.client_id);
+      if (req.query.status) {
+        where += ' AND p.status = ?';
+        params.push(req.query.status);
+      }
+    } else {
+      if (req.query.status) {
+        where = 'WHERE p.status = ?';
+        params.push(req.query.status);
+      }
+    }
+
     const [rows] = await pool.query(`SELECT p.unique_code, p.name AS project_name, p.description, p.start_date, p.end_date, p.status,
       e.unique_code AS owner_code, CONCAT(e.first_name, ' ', e.last_name) AS owner_name,
       (SELECT COUNT(*) FROM project_users pu WHERE pu.project_id = p.id) AS users_count,
@@ -51,10 +65,45 @@ router.get('/', verifyToken, async (req, res) => {
 
 router.get('/:projectCode', verifyToken, async (req, res) => {
   try {
-    const [rows] = await pool.query(`SELECT p.unique_code, p.name, p.description, p.start_date, p.end_date, p.status,
+    const [rows] = await pool.query(`SELECT p.id, p.unique_code, p.name, p.description, p.start_date, p.end_date, p.status, p.client_id,
       e.unique_code AS owner_code, CONCAT(e.first_name, ' ', e.last_name) AS owner_name FROM projects p LEFT JOIN employees e ON e.id = p.owner_id WHERE p.unique_code = ?`, [req.params.projectCode]);
     if (!rows.length) return res.status(404).json({ error: 'Project not found' });
-    res.json(rows[0]);
+    
+    // Auth check for client: prevent cross-client access
+    if (req.user.role === 'client' && rows[0].client_id !== req.user.client_id) {
+      return res.status(403).json({ error: 'Forbidden: You do not have access to this project' });
+    }
+    
+    const project = rows[0];
+    
+    // 1. Fetch project-level documents
+    const [projectDocs] = await pool.query(
+      `SELECT d.unique_code, d.file_name, d.file_path, d.uploaded_at,
+              e.unique_code AS uploaded_by_code, CONCAT(e.first_name, ' ', e.last_name) AS uploaded_by_name
+       FROM project_documents d
+       LEFT JOIN employees e ON e.id = d.uploaded_by
+       WHERE d.project_id = ?
+       ORDER BY d.uploaded_at DESC`,
+      [project.id]
+    );
+
+    // 2. Fetch all task-level documents/files in this project
+    const [taskFiles] = await pool.query(
+      `SELECT tf.unique_code, tf.file_name, tf.file_path, tf.uploaded_at,
+              t.unique_code AS task_unique_code, t.task_name
+       FROM task_files tf
+       JOIN tasks t ON t.id = tf.task_id
+       WHERE t.project_id = ?
+       ORDER BY tf.uploaded_at DESC`,
+      [project.id]
+    );
+
+    delete project.id;
+    res.json({ 
+      ...project, 
+      documents: projectDocs,
+      task_documents: taskFiles
+    });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to fetch project' }); }
 });
 

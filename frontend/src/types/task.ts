@@ -39,6 +39,9 @@ export type Task = {
 
   assignees?: TaskAssignee[];
   files?: TaskFile[];
+  client_unique_code?: string;
+  client_company_name?: string;
+  client_name?: string;
 };
 
 export type TaskFile = {

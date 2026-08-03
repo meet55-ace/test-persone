@@ -51,7 +51,16 @@ router.post('/login', async (req, res) => {
     }
 
     let employee_id = null;
-    if (user.user_code) {
+    let client_id = null;
+    if (user.role === 'client' && user.user_code) {
+      const [clientRows] = await pool.query(
+        'SELECT id FROM clients WHERE unique_code = ? LIMIT 1',
+        [user.user_code]
+      );
+      if (clientRows.length > 0) {
+        client_id = clientRows[0].id;
+      }
+    } else if (user.user_code) {
       const [empRows] = await pool.query(
         'SELECT id FROM employees WHERE unique_code = ? LIMIT 1',
         [user.user_code]
@@ -70,6 +79,7 @@ router.post('/login', async (req, res) => {
         role: user.role,
         user_type: user.user_type,
         employee_id,
+        client_id,
       },
       JWT_SECRET,
       { expiresIn: '8h' }
@@ -87,6 +97,7 @@ router.post('/login', async (req, res) => {
         role: user.role,
         user_type: user.user_type,
         employee_id,
+        client_id,
         photo: user.photo,
       },
     });

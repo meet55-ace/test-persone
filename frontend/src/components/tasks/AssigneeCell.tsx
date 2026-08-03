@@ -5,7 +5,7 @@ import type { TaskAssignee } from "@/types/task";
 type Props = {
   assignees?: TaskAssignee[];
   ownerName?: string;
-  onClick: () => void;
+  onClick?: () => void;
 };
 
 export default function AssigneeCell({
@@ -57,13 +57,15 @@ export default function AssigneeCell({
           {list.length > 1 ? ` +${list.length - 1}` : ""}
         </strong>
 
-        <button
-          type="button"
-          className="assignee-change-btn"
-          onClick={onClick}
-        >
-          Change assignee
-        </button>
+        {onClick && (
+          <button
+            type="button"
+            className="assignee-change-btn"
+            onClick={onClick}
+          >
+            Change assignee
+          </button>
+        )}
       </div>
     </div>
   );
