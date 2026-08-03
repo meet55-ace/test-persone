@@ -25,6 +25,7 @@ type Props = {
   taskCode?: string; // required in edit mode
   initialProjectCode?: string;
   initialTaskListCode?: string;
+  lockProject?: boolean;
   onClose: () => void;
   onSaved: () => void;
 };
@@ -37,6 +38,7 @@ export default function TaskFormDrawer({
   initialTaskListCode = "",
   onClose,
   onSaved,
+  lockProject = false,
 }: Props) {
   const { projects } = useProjects();
   const { employees, loading: employeesLoading } = useEmployees();
@@ -343,10 +345,16 @@ export default function TaskFormDrawer({
                 Project <span>*</span>
               </label>
               {mode === "edit" ? (
-                <input type="text" value={projectName} disabled className="task-input-disabled" />
+                <input
+                  type="text"
+                  value={projectName}
+                  disabled
+                  className="task-input-disabled"
+                />
               ) : (
                 <select
                   value={formData.project_code}
+                  disabled={lockProject}
                   onChange={(e) => {
                     handleFieldChange("project_code", e.target.value);
                     handleFieldChange("task_list_code", "");
@@ -514,7 +522,7 @@ export default function TaskFormDrawer({
             {/* File Upload Section */}
             <div className="task-upload-section">
               <label>Attachments</label>
-              
+
               <div
                 className={`task-dropzone ${dragActive ? "active" : ""}`}
                 onDragEnter={handleDrag}
