@@ -5,6 +5,8 @@ import cors from 'cors';
 import pool from './db.js';
 import authRouter from './routes/auth.js';
 import employeesRouter from './routes/employees.js';
+import clientsRouter from './routes/clients.js';
+import notificationsRouter from './routes/notifications.js';
 import projectRoutes from './routes/tasks/index.js';
 import departmentsRouter from './routes/departments.js';
 import designationsRouter from './routes/designations.js';
@@ -30,6 +32,8 @@ app.use('/api/auth', authRouter); // so POST /login becomes POST /api/auth/login
 app.use('/api/employees', employeesRouter);
 app.use('/api/departments', departmentsRouter);
 app.use('/api/designations', designationsRouter);
+app.use('/api/clients', clientsRouter);
+app.use('/api/notifications', notificationsRouter);
 
 // projectRoutes (routes/tasks/index.js) already mounts everything internally:
 // /api/projects, /api/projects/:projectId/users, /api/projects/:projectId/tasks,

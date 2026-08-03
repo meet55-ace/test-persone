@@ -34,12 +34,18 @@ import type { Task, TaskAssignee } from "@/types/task";
 import "@/styles/tasks.css";
 
 export default function TasksPage() {
-  const { isAdmin } = useAuth();
+  const { user } = useAuth();
+  const isClient = user?.role === "client";
+  const isAdmin = user?.user_type === "admin";
 
-  return isAdmin ? <AllTasksView /> : <MyTasksView />;
+  if (isClient) {
+    return <AllTasksView isClient={true} />;
+  }
+
+  return isAdmin ? <AllTasksView isClient={false} /> : <MyTasksView />;
 }
 
-function AllTasksView() {
+function AllTasksView({ isClient = false }: { isClient?: boolean }) {
   const {
     tasks,
     setTasks,
@@ -48,7 +54,7 @@ function AllTasksView() {
     filters,
     updateFilters,
     setPage,
-  } = useTasks();
+  } = useTasks(isClient ? { status: "all" } : {});
 
   const { projects } = useProjects();
 
@@ -289,35 +295,54 @@ const fetchTaskLists = useCallback(async () => {
         <div className="task-compact-header">
           <div>
             <h1>Tasks</h1>
-            <button type="button" className="task-view-mode">
-              All Open
+            <button type="button" className="task-view-mode" style={{ textTransform: "capitalize" }}>
+              {filters.status === "all" ? "All Tasks" : `${filters.status.replace("_", " ")} Tasks`}
             </button>
           </div>
 
           <div className="task-toolbar">
-            <button
-              type="button"
-              className="task-add-button"
-              onClick={() => {
-                setTaskFormDrawerMode("create");
-                setTaskFormDrawerProjectCode("");
-                setTaskFormDrawerTaskListCode("");
-                setTaskFormDrawerTaskCode("");
-                setTaskFormDrawerOpen(true);
-              }}
-            >
-              <Plus size={16} />
-              <span>Add Task</span>
-            </button>
+            {isClient ? (
+              <button
+                type="button"
+                className="task-add-button"
+                onClick={() => {
+                  setTaskFormDrawerMode("create");
+                  setTaskFormDrawerProjectCode("");
+                  setTaskFormDrawerTaskListCode("");
+                  setTaskFormDrawerTaskCode("");
+                  setTaskFormDrawerOpen(true);
+                }}
+              >
+                <Plus size={16} />
+                <span>Add Task Request</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="task-add-button"
+                  onClick={() => {
+                    setTaskFormDrawerMode("create");
+                    setTaskFormDrawerProjectCode("");
+                    setTaskFormDrawerTaskListCode("");
+                    setTaskFormDrawerTaskCode("");
+                    setTaskFormDrawerOpen(true);
+                  }}
+                >
+                  <Plus size={16} />
+                  <span>Add Task</span>
+                </button>
 
-            <button
-              type="button"
-              className="task-secondary-icon-button"
-              onClick={() => openNewTaskListDrawer()}
-            >
-              <Plus size={15} />
-              <span>Task List</span>
-            </button>
+                <button
+                  type="button"
+                  className="task-secondary-icon-button"
+                  onClick={() => openNewTaskListDrawer()}
+                >
+                  <Plus size={15} />
+                  <span>Task List</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -372,6 +397,7 @@ const fetchTaskLists = useCallback(async () => {
           tasks={tasks}
           taskLists={taskLists}
           loading={loading}
+          isClient={isClient}
           onAssignClick={handleAssignClick}
           onDeleteClick={handleDeleteClick}
           onAddTaskList={openNewTaskListDrawer}

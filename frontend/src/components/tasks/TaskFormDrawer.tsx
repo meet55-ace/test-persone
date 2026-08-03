@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 
 import useEmployees from "@/hooks/useEmployees";
 import useProjects from "@/hooks/useProjects";
+import useAuth from "@/hooks/useAuth";
 import { getTask, createTask, updateTask, uploadTaskFile } from "@/lib/task";
 import { createTaskList, getTaskLists, type TaskListItem } from "@/lib/taskList";
 import { taskToFormData } from "@/lib/taskFormUtils";
@@ -40,6 +41,9 @@ export default function TaskFormDrawer({
 }: Props) {
   const { projects } = useProjects();
   const { employees, loading: employeesLoading } = useEmployees();
+  const { user } = useAuth();
+  const isClient = user?.role === "client";
+  const isAdmin = user?.user_type === "admin";
 
   const [formData, setFormData] = useState<TaskFormData>({
     project_code: "",
@@ -89,7 +93,7 @@ export default function TaskFormDrawer({
         start_date: "",
         due_date: "",
         priority: "none",
-        status: "open",
+        status: isClient ? "pending" : "open",
         percent_complete: 0,
       });
     } else if (mode === "edit" && taskCode) {
@@ -434,82 +438,114 @@ export default function TaskFormDrawer({
               />
             </div>
 
-            <div className="task-info-section">
-              <h3 className="section-title">Task Information</h3>
+            {!isClient && (
+              <div className="task-info-section">
+                <h3 className="section-title">Task Information</h3>
 
-              <div className="form-group">
-                <label>Assign Employees</label>
-                <EmployeeMultiSelect
-                  employees={employees}
-                  selectedCodes={formData.assignee_codes}
-                  onChange={handleAssigneesChange}
-                  loading={employeesLoading}
-                  placeholder="Select employees to assign..."
-                />
+                {/* If the task is pending review and the user is Admin, show a special review panel */}
+                {mode === "edit" && formData.status === "pending" && formData.assignee_codes.length === 0 && isAdmin ? (
+                  <div style={{ padding: "16px", background: "rgba(21, 180, 239, 0.08)", border: "1px solid rgba(21, 180, 239, 0.2)", borderRadius: "8px", marginBottom: "16px" }}>
+                    <p style={{ margin: "0 0 12px 0", fontSize: "13.5px", fontWeight: 600, color: "var(--blue)" }}>
+                      This is a Client Task Request pending Admin review.
+                    </p>
+                    <div className="form-group" style={{ marginBottom: "12px" }}>
+                      <label style={{ fontSize: "12px", fontWeight: 700 }}>Review Action</label>
+                      <select
+                        value={formData.status}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          handleFieldChange("status", val);
+                          // Default to open if approved, or closed if rejected
+                        }}
+                      >
+                        <option value="pending">Keep Pending Admin Review</option>
+                        <option value="open">Approve & Assign Employees</option>
+                        <option value="closed">Reject Task Request</option>
+                      </select>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Show assignment inputs only if not rejected */}
+                {formData.status !== "closed" && (
+                  <>
+                    <div className="form-group">
+                      <label>Assign Employees</label>
+                      <EmployeeMultiSelect
+                        employees={employees}
+                        selectedCodes={formData.assignee_codes}
+                        onChange={handleAssigneesChange}
+                        loading={employeesLoading}
+                        placeholder="Select employees to assign..."
+                      />
+                    </div>
+
+                    <div className="form-grid-2">
+                      <div className="form-group">
+                        <label>Start Date</label>
+                        <input
+                          type="date"
+                          value={formData.start_date}
+                          onChange={(e) => handleFieldChange("start_date", e.target.value)}
+                        />
+                      </div>
+
+                      <div className="form-group">
+                        <label>Due Date</label>
+                        <input
+                          type="date"
+                          value={formData.due_date}
+                          onChange={(e) => handleFieldChange("due_date", e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="form-grid-2">
+                      <div className="form-group">
+                        <label>Priority</label>
+                        <select
+                          value={formData.priority}
+                          onChange={(e) => handleFieldChange("priority", e.target.value)}
+                        >
+                          <option value="none">None</option>
+                          <option value="low">Low</option>
+                          <option value="medium">Medium</option>
+                          <option value="high">High</option>
+                        </select>
+                      </div>
+
+                      <div className="form-group">
+                        <label>Status</label>
+                        <select
+                          value={formData.status}
+                          disabled={mode === "edit" && formData.status === "pending" && formData.assignee_codes.length === 0 && isAdmin}
+                          onChange={(e) => handleFieldChange("status", e.target.value)}
+                        >
+                          <option value="open">Open (Assigned)</option>
+                          <option value="pending">Pending (On Hold / In Review)</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="completed">Completed</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {mode === "edit" && formData.status !== "closed" && (
+                  <div className="form-group">
+                    <label>Progress (%)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={formData.percent_complete}
+                      onChange={(e) => handleFieldChange("percent_complete", Number(e.target.value))}
+                    />
+                  </div>
+                )}
               </div>
-
-              <div className="form-grid-2">
-                <div className="form-group">
-                  <label>Start Date</label>
-                  <input
-                    type="date"
-                    value={formData.start_date}
-                    onChange={(e) => handleFieldChange("start_date", e.target.value)}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Due Date</label>
-                  <input
-                    type="date"
-                    value={formData.due_date}
-                    onChange={(e) => handleFieldChange("due_date", e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="form-grid-2">
-                <div className="form-group">
-                  <label>Priority</label>
-                  <select
-                    value={formData.priority}
-                    onChange={(e) => handleFieldChange("priority", e.target.value)}
-                  >
-                    <option value="none">None</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label>Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => handleFieldChange("status", e.target.value)}
-                  >
-                    <option value="open">Open</option>
-                    <option value="pending">Pending</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="completed">Completed</option>
-                    <option value="closed">Closed</option>
-                  </select>
-                </div>
-              </div>
-
-              {mode === "edit" && (
-                <div className="form-group">
-                  <label>Progress (%)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={formData.percent_complete}
-                    onChange={(e) => handleFieldChange("percent_complete", Number(e.target.value))}
-                  />
-                </div>
-              )}
-            </div>
+            )}
 
             {/* File Upload Section */}
             <div className="task-upload-section">

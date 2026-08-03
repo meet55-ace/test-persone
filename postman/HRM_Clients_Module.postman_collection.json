@@ -1,0 +1,482 @@
+{
+  "info": {
+    "name": "HRM Client Access Module",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "hrm-clients-collection-0002"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "client_token",
+      "value": ""
+    },
+    {
+      "key": "client_id",
+      "value": ""
+    },
+    {
+      "key": "client_username",
+      "value": "acme.client"
+    },
+    {
+      "key": "client_password",
+      "value": "client123"
+    },
+    {
+      "key": "project_unique_code",
+      "value": ""
+    },
+    {
+      "key": "task_unique_code",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Log in as the Admin. Save the returned token in the `admin_token` collection variable."
+          }
+        },
+        {
+          "name": "Login (Client)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{client_username}}\",\n  \"password\": \"{{client_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Log in as the newly created client. Save the returned token in the `client_token` collection variable."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin - Client Management",
+      "item": [
+        {
+          "name": "Create Client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Acme\",\n  \"last_name\": \"Client\",\n  \"company_name\": \"Acme Corp\",\n  \"email\": \"client@acme.com\",\n  \"phone\": \"1234567890\",\n  \"address\": \"123 Industrial Rd, Acme City\",\n  \"username\": \"{{client_username}}\",\n  \"password\": \"{{client_password}}\",\n  \"status\": \"active\",\n  \"assigned_projects\": []\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clients",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clients"
+              ]
+            },
+            "description": "Admin only. Creates the clients record and linked user credentials. Assigns projects via unique codes if specified. Save the returned client `id` in the `client_id` variable."
+          }
+        },
+        {
+          "name": "Get All Clients",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clients",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clients"
+              ]
+            },
+            "description": "Admin only. Fetches all clients and their assigned projects."
+          }
+        },
+        {
+          "name": "Get Client Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clients/{{client_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clients",
+                "{{client_id}}"
+              ]
+            },
+            "description": "Admin only. Fetches detailed profile of a single client by ID."
+          }
+        },
+        {
+          "name": "Update Client Details & Assign Projects",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Acme Updated\",\n  \"last_name\": \"Client\",\n  \"company_name\": \"Acme Industries\",\n  \"email\": \"client@acme.com\",\n  \"phone\": \"0987654321\",\n  \"address\": \"456 Commerce St, Acme City\",\n  \"username\": \"{{client_username}}\",\n  \"status\": \"active\",\n  \"assigned_projects\": [\"{{project_unique_code}}\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clients/{{client_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clients",
+                "{{client_id}}"
+              ]
+            },
+            "description": "Admin only. Updates client profile and assigns specified projects. First set `project_unique_code` from an existing project."
+          }
+        },
+        {
+          "name": "Reset Client Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"newclient123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/clients/{{client_id}}/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clients",
+                "{{client_id}}",
+                "reset-password"
+              ]
+            },
+            "description": "Admin only. Overwrites the password for the client's login record. Client cannot change password themselves."
+          }
+        },
+        {
+          "name": "Delete Client",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clients/{{client_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clients",
+                "{{client_id}}"
+              ]
+            },
+            "description": "Admin only. Cleans up client details, deletes the user login row, and sets any associated projects `client_id` to NULL."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Client Portal APIs",
+      "item": [
+        {
+          "name": "Get My Profile (Client)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/clients/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "clients",
+                "me"
+              ]
+            },
+            "description": "Client only. Client retrieves their own logged in profile details."
+          }
+        },
+        {
+          "name": "Get Client Assigned Projects",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/projects",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "description": "Client fetches projects. Backend must filter and ONLY return projects assigned to this client."
+          }
+        },
+        {
+          "name": "Get Assigned Project Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/projects/{{project_unique_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{project_unique_code}}"
+              ]
+            },
+            "description": "Client fetches project by code. Must return 200 success if assigned to them, and 403 Forbidden if not assigned."
+          }
+        },
+        {
+          "name": "Get Tasks for Project",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/projects/{{project_unique_code}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{project_unique_code}}",
+                "tasks"
+              ]
+            },
+            "description": "Client lists tasks under project. Must succeed if they own the project, and return 403 otherwise."
+          }
+        },
+        {
+          "name": "Get Global Tasks List (Client Scoped)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tasks"
+              ]
+            },
+            "description": "Client fetches global tasks view. Backend filters and only returns tasks belonging to their assigned projects."
+          }
+        },
+        {
+          "name": "Get Single Task Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tasks/{{task_unique_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tasks",
+                "{{task_unique_code}}"
+              ]
+            },
+            "description": "Client views single task. Must return 403 Forbidden if the task belongs to a project not assigned to this client."
+          }
+        },
+        {
+          "name": "Add Task Comment (Client)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment_text\": \"This task is approved. Proceed with deployment.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/tasks/{{task_unique_code}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tasks",
+                "{{task_unique_code}}",
+                "comments"
+              ]
+            },
+            "description": "Client comments on a task. Author in database will be linked via `client_id` (employee_id is NULL)."
+          }
+        },
+        {
+          "name": "Get Task Comments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{client_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/tasks/{{task_unique_code}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "tasks",
+                "{{task_unique_code}}",
+                "comments"
+              ]
+            },
+            "description": "Client views comments. Will show commenter names retrieved from either employees or clients."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -20,6 +20,7 @@ type Props = {
     project_name: string;
   })[];
   loading?: boolean;
+  isClient?: boolean;
   onAssignClick: (task: Task) => void;
   onDeleteClick: (task: Task) => void;
   onAddTaskList: (projectCode?: string) => void;
@@ -39,6 +40,7 @@ export default function TaskTable({
   tasks,
   taskLists = [],
   loading = false,
+  isClient = false,
   onAssignClick,
   onDeleteClick,
   onAddTaskList,
@@ -137,7 +139,7 @@ export default function TaskTable({
                       {group.name} ({group.items.length})
                     </span>
 
-                    {list && (
+                    {list && !isClient && (
                       <div className="task-list-actions">
                         <button
                           type="button"
@@ -168,25 +170,27 @@ export default function TaskTable({
                 <td />
               </tr>
 
-              <tr className="task-list-quick-row">
-                <td />
-                <td colSpan={7}>
-                  <button
-                    type="button"
-                    onClick={() => onAddTaskClick(projectCode, taskListCode)}
-                  >
-                    <Plus size={13} />
-                    Add Task
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onAddTaskList(projectCode)}
-                  >
-                    <Plus size={13} />
-                    Add Task List
-                  </button>
-                </td>
-              </tr>
+              {!isClient && (
+                <tr className="task-list-quick-row">
+                  <td />
+                  <td colSpan={7}>
+                    <button
+                      type="button"
+                      onClick={() => onAddTaskClick(projectCode, taskListCode)}
+                    >
+                      <Plus size={13} />
+                      Add Task
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAddTaskList(projectCode)}
+                    >
+                      <Plus size={13} />
+                      Add Task List
+                    </button>
+                  </td>
+                </tr>
+              )}
 
               {group.items.map((task) => (
                 <tr key={task.unique_code} className="task-item-row">
@@ -205,6 +209,21 @@ export default function TaskTable({
                     >
                       {task.task_name}
                     </Link>
+                    {task.client_company_name && (
+                      <span className="task-client-badge" style={{ 
+                        display: "inline-block",
+                        fontSize: "10.5px", 
+                        color: "#15b4ef", 
+                        backgroundColor: "rgba(21, 180, 239, 0.1)", 
+                        border: "1px solid rgba(21, 180, 239, 0.2)",
+                        borderRadius: "4px",
+                        padding: "2px 6px",
+                        marginTop: "4px", 
+                        fontWeight: 600 
+                      }}>
+                        Client: {task.client_company_name}
+                      </span>
+                    )}
                   </td>
 
                   <td>
@@ -220,7 +239,7 @@ export default function TaskTable({
                     <AssigneeCell
                       assignees={task.assignees}
                       ownerName={task.owner_name}
-                      onClick={() => onAssignClick(task)}
+                      onClick={isClient ? undefined : () => onAssignClick(task)}
                     />
                   </td>
 
@@ -233,11 +252,17 @@ export default function TaskTable({
                   <td>{formatDateDMY(task.due_date)}</td>
 
                   <td>
-                    <TaskActions
-                      uniqueCode={task.unique_code}
-                      onEdit={() => onEditTaskClick(task.unique_code)}
-                      onDelete={() => onDeleteClick(task)}
-                    />
+                    {(!isClient || task.status === "pending") ? (
+                      <TaskActions
+                        uniqueCode={task.unique_code}
+                        onEdit={() => onEditTaskClick(task.unique_code)}
+                        onDelete={() => onDeleteClick(task)}
+                      />
+                    ) : (
+                      <span className="task-locked-label" style={{ fontSize: "11.5px", color: "#9aa" }}>
+                        Locked
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}
