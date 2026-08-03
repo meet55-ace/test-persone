@@ -7,7 +7,7 @@ const statuses = new Set(['open', 'pending', 'in_progress', 'completed', 'closed
 const sortColumns = { id: 't.id', due_date: 't.due_date', start_date: 't.start_date', priority: 't.priority', status: 't.status', task_name: 't.task_name', project_name: 'p.name' };
 
 // GET /api/tasks - cross-project task listing (all projects, all tasks) for the global "Tasks" menu.
-router.get('/', verifyToken, requireRole('admin', 'employee', 'client'), async (req, res) => {
+router.get('/', verifyToken, requireRole('admin', 'employee', 'client', 'user', 'emp'), async (req, res) => {
   const {
     status = 'all', priority, owner_code, project_unique_code, search,
     page = 1, limit = 20, sort_by = 'id', sort_dir = 'desc',
@@ -28,6 +28,9 @@ router.get('/', verifyToken, requireRole('admin', 'employee', 'client'), async (
     if (req.user.role === 'client') {
       conditions.push('p.client_id = ? AND t.client_id = ?');
       params.push(req.user.client_id, req.user.client_id);
+    } else if (req.user.user_type === 'user') {
+      conditions.push('t.id IN (SELECT ta.task_id FROM task_assignees ta WHERE ta.employee_id = (SELECT id FROM employees WHERE unique_code = ?))');
+      params.push(req.user.user_code);
     }
 
     if (status !== 'all') { conditions.push('t.status=?'); params.push(status); }

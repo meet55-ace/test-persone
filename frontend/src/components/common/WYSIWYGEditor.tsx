@@ -19,9 +19,10 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  disabled?: boolean;
 };
 
-export default function WYSIWYGEditor({ value, onChange, placeholder }: Props) {
+export default function WYSIWYGEditor({ value, onChange, placeholder, disabled = false }: Props) {
   const editorRef = useRef<HTMLDivElement>(null);
 
   // Sync value to editor innerHTML (only if it differs to prevent cursor jumping)
@@ -54,118 +55,121 @@ export default function WYSIWYGEditor({ value, onChange, placeholder }: Props) {
   };
 
   return (
-    <div className="wysiwyg-container">
-      <div className="wysiwyg-toolbar">
-        <button
-          type="button"
-          onClick={() => executeCommand("bold")}
-          title="Bold"
-          aria-label="Format Bold"
-        >
-          <Bold size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => executeCommand("italic")}
-          title="Italic"
-          aria-label="Format Italic"
-        >
-          <Italic size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => executeCommand("underline")}
-          title="Underline"
-          aria-label="Format Underline"
-        >
-          <Underline size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => executeCommand("strikeThrough")}
-          title="Strikethrough"
-          aria-label="Format Strikethrough"
-        >
-          <Strikethrough size={15} />
-        </button>
+    <div className="wysiwyg-container" style={{ pointerEvents: disabled ? "none" : "auto" }}>
+      {!disabled && (
+        <div className="wysiwyg-toolbar">
+          <button
+            type="button"
+            onClick={() => executeCommand("bold")}
+            title="Bold"
+            aria-label="Format Bold"
+          >
+            <Bold size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("italic")}
+            title="Italic"
+            aria-label="Format Italic"
+          >
+            <Italic size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("underline")}
+            title="Underline"
+            aria-label="Format Underline"
+          >
+            <Underline size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("strikeThrough")}
+            title="Strikethrough"
+            aria-label="Format Strikethrough"
+          >
+            <Strikethrough size={15} />
+          </button>
 
-        <span className="wysiwyg-divider" />
+          <span className="wysiwyg-divider" />
 
-        <button
-          type="button"
-          onClick={() => executeCommand("justifyLeft")}
-          title="Align Left"
-          aria-label="Align Left"
-        >
-          <AlignLeft size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => executeCommand("justifyCenter")}
-          title="Align Center"
-          aria-label="Align Center"
-        >
-          <AlignCenter size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => executeCommand("justifyRight")}
-          title="Align Right"
-          aria-label="Align Right"
-        >
-          <AlignRight size={15} />
-        </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("justifyLeft")}
+            title="Align Left"
+            aria-label="Align Left"
+          >
+            <AlignLeft size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("justifyCenter")}
+            title="Align Center"
+            aria-label="Align Center"
+          >
+            <AlignCenter size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("justifyRight")}
+            title="Align Right"
+            aria-label="Align Right"
+          >
+            <AlignRight size={15} />
+          </button>
 
-        <span className="wysiwyg-divider" />
+          <span className="wysiwyg-divider" />
 
-        <button
-          type="button"
-          onClick={() => executeCommand("insertUnorderedList")}
-          title="Bulleted List"
-          aria-label="Insert Bulleted List"
-        >
-          <List size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => executeCommand("insertOrderedList")}
-          title="Numbered List"
-          aria-label="Insert Numbered List"
-        >
-          <ListOrdered size={15} />
-        </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("insertUnorderedList")}
+            title="Bulleted List"
+            aria-label="Insert Bulleted List"
+          >
+            <List size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("insertOrderedList")}
+            title="Numbered List"
+            aria-label="Insert Numbered List"
+          >
+            <ListOrdered size={15} />
+          </button>
 
-        <span className="wysiwyg-divider" />
+          <span className="wysiwyg-divider" />
 
-        <button
-          type="button"
-          onClick={addLink}
-          title="Insert Link"
-          aria-label="Insert Link"
-        >
-          <LinkIcon size={15} />
-        </button>
-        <button
-          type="button"
-          onClick={() => executeCommand("removeFormat")}
-          title="Clear Formatting"
-          aria-label="Clear Formatting"
-        >
-          <Trash2 size={15} />
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={addLink}
+            title="Insert Link"
+            aria-label="Insert Link"
+          >
+            <LinkIcon size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => executeCommand("removeFormat")}
+            title="Clear Formatting"
+            aria-label="Clear Formatting"
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
+      )}
 
       <div
         ref={editorRef}
         className="wysiwyg-editor"
-        contentEditable
+        contentEditable={!disabled}
         onInput={handleInput}
         data-placeholder={placeholder}
         style={{
           minHeight: "150px",
           outline: "none",
           padding: "12px",
-          background: "#fff",
+          background: disabled ? "#f8f9fa" : "#fff",
+          color: disabled ? "#555" : "inherit",
         }}
       />
     </div>

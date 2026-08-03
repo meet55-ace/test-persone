@@ -46,6 +46,13 @@ router.get('/', verifyToken, async (req, res) => {
         where += ' AND p.status = ?';
         params.push(req.query.status);
       }
+    } else if (req.user.user_type === 'user') {
+      where = 'WHERE p.id IN (SELECT pu.project_id FROM project_users pu WHERE pu.employee_id = (SELECT id FROM employees WHERE unique_code = ?))';
+      params.push(req.user.user_code);
+      if (req.query.status) {
+        where += ' AND p.status = ?';
+        params.push(req.query.status);
+      }
     } else {
       if (req.query.status) {
         where = 'WHERE p.status = ?';
@@ -53,11 +60,20 @@ router.get('/', verifyToken, async (req, res) => {
       }
     }
 
-    const [rows] = await pool.query(`SELECT p.unique_code, p.name AS project_name, p.description, p.start_date, p.end_date, p.status,
+    const isClient = req.user.role === 'client';
+    const tasksTotalQuery = isClient 
+      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = p.client_id)` 
+      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id)`;
+      
+    const tasksCompletedQuery = isClient 
+      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = p.client_id AND t.status = 'completed')` 
+      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'completed')`;
+
+    const [rows] = await pool.query(`SELECT p.unique_code, p.project_code, p.name AS project_name, p.description, p.start_date, p.end_date, p.status,
       e.unique_code AS owner_code, CONCAT(e.first_name, ' ', e.last_name) AS owner_name,
       (SELECT COUNT(*) FROM project_users pu WHERE pu.project_id = p.id) AS users_count,
-      (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS tasks_total,
-      (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'completed') AS tasks_completed
+      ${tasksTotalQuery} AS tasks_total,
+      ${tasksCompletedQuery} AS tasks_completed
       FROM projects p LEFT JOIN employees e ON e.id = p.owner_id ${where} ORDER BY p.id DESC`, params);
     res.json(rows.map((r) => ({ ...r, users: r.users_count, tasks: { total: r.tasks_total, completed: r.tasks_completed, percent_complete: r.tasks_total ? Math.round(r.tasks_completed * 100 / r.tasks_total) : 0 } })));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to fetch projects' }); }

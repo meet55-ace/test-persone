@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -42,23 +42,7 @@ export default function Header() {
     const [unreadCount, setUnreadCount] = useState(0);
     const [showNotifications, setShowNotifications] = useState(false);
 
-    useEffect(() => {
-        if (!user) return;
-        
-        const fetchNotifications = async () => {
-            try {
-                const res = await api<NotificationItem[]>("/notifications");
-                setNotifications(res);
-                setUnreadCount(res.filter(n => !n.is_read).length);
-            } catch (err) {
-                console.error("Failed to load notifications:", err);
-            }
-        };
 
-        fetchNotifications();
-        const interval = setInterval(fetchNotifications, 10000);
-        return () => clearInterval(interval);
-    }, [user]);
 
     const markAsRead = async (code: string) => {
         try {
