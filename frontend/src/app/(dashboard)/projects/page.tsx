@@ -20,10 +20,13 @@ import type {
 
 import "@/styles/projects.css";
 import toast from "react-hot-toast";
+import useAuth from "@/hooks/useAuth";
 
 export default function ProjectsPage() {
   const { projects, setProjects, loading } =
     useProjects();
+  const { user } = useAuth();
+  const isAdmin = user?.user_type === "admin";
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -167,7 +170,7 @@ export default function ProjectsPage() {
           subtitle="Plan, collaborate, and keep your team's work on track."
           buttonText="New Project"
           buttonLink="/projects/add"
-          showButton
+          showButton={isAdmin}
         />
 
         <ProjectStats

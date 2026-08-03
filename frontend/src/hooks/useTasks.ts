@@ -6,6 +6,7 @@ import { getAllTasks } from "@/lib/task";
 
 import type {
   Task,
+  TaskStatus,
   TaskFiltersState,
   TaskPagination,
 } from "@/types/task";
@@ -19,10 +20,11 @@ const defaultFilters: TaskFiltersState = {
   limit: 10,
 };
 
-export default function useTasks(projectCode?: string) {
+export default function useTasks(projectCode?: string, initialStatus?: TaskStatus | "all") {
   const [filters, setFilters] =
     useState<TaskFiltersState>({
       ...defaultFilters,
+      status: initialStatus ?? defaultFilters.status,
       project_unique_code: projectCode ?? "",
     });
 

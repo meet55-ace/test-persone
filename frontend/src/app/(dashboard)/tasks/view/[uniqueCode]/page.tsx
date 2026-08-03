@@ -27,7 +27,7 @@ export default function ViewTaskPage() {
   const uniqueCode = params.uniqueCode;
   const router = useRouter();
 
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const { task, setTask, loading, error } = useTask(uniqueCode);
 
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -420,7 +420,7 @@ export default function ViewTaskPage() {
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                     <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Associated Documents</h3>
-                    {isAdmin && (
+                    {(isAdmin || user?.role === "client" || user?.role === "employee") && (
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
