@@ -44,8 +44,8 @@ export async function updateProject(uniqueCode: string, data: ProjectPayload) {
 }
 
 export async function updateProjectStatus(
-  uniqueCode: string,
-  status: ProjectStatus,
+  uniqueCode: string,
+  status: ProjectStatus,
 ) {
   return api(`/projects/${uniqueCode}/status`, {
     method: "PATCH",
