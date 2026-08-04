@@ -478,7 +478,7 @@ export default function ViewTaskPage() {
                             <Paperclip size={18} style={{ color: 'var(--muted)' }} />
                             <div>
                               <a
-                                href={`http://localhost:5000${file.file_path}`}
+                                href={file.file_path}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--blue)', textDecoration: 'none' }}
