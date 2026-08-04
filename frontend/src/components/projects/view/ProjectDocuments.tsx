@@ -58,11 +58,7 @@ export default function ProjectDocuments({
   const [selectedDocument, setSelectedDocument] =
     useState<ProjectDocument | null>(null);
 
-  const FILE_BASE_URL =
-    (process.env.NEXT_PUBLIC_API_URL ?? "").replace(
-      "/api",
-      "",
-    );
+
   const loadDocuments = useCallback(async () => {
     try {
       setLoading(true);
@@ -252,10 +248,7 @@ export default function ProjectDocuments({
                           type="button"
                           title="View"
                           onClick={() =>
-                            window.open(
-                              `${FILE_BASE_URL}${doc.file_path}`,
-                              "_blank",
-                            )
+                            window.open(doc.file_path, "_blank")
                           }
                         >
                           <Eye size={16} />
@@ -265,11 +258,16 @@ export default function ProjectDocuments({
                           type="button"
                           title="Download"
                           onClick={() => {
-                            window.open(
-                              `${FILE_BASE_URL}${doc.file_path}`,
-                              "_blank",
-                              "noopener,noreferrer",
-                            );
+                            const link = document.createElement("a");
+
+                            link.href = doc.file_path;
+                            link.download = doc.file_name;
+                            link.target = "_blank";
+                            link.rel = "noopener noreferrer";
+
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
                           }}
                         >
                           <Download size={16} />

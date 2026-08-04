@@ -10,9 +10,9 @@ const router = Router({ mergeParams: true });
 
 const storage = new CloudinaryStorage({
   cloudinary,
-  params: async (req, file) => ({
-    folder: 'project_documents',
-    resource_type: 'auto', // handles pdf, docx, images, zip, etc.
+  params: async () => ({
+    folder: 'hrm-system-doc',
+    resource_type: 'auto',
     public_id: `${Date.now()}-${makeUniqueCode()}`,
   }),
 });
@@ -67,51 +67,139 @@ router.get('/', verifyToken, async (req, res) => {
   }
 });
 
-router.post('/', verifyToken, requireRole('admin'), upload.single('file'), async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-  try {
-    const unique_code = makeUniqueCode();
-    const file_path = req.file.path;       // Cloudinary secure URL
-    const public_id = req.file.filename;   // Cloudinary public_id, needed for deletion
-
-    await pool.query(
-      'INSERT INTO project_documents (unique_code,project_id,file_name,file_path,public_id,uploaded_by) VALUES (?,?,?,?,?,?)',
-      [unique_code, req.projectId, req.file.originalname, file_path, public_id, req.user.employee_id || null]
-    );
-
-    res.status(201).json({
-      message: 'Document uploaded successfully',
-      document: { unique_code, file_name: req.file.originalname, file_path },
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Failed to upload document' });
-  }
-});
-
-router.delete('/:documentCode', verifyToken, requireRole('admin'), async (req, res) => {
-  try {
-    const [rows] = await pool.query(
-      'SELECT public_id FROM project_documents WHERE unique_code=? AND project_id=?',
-      [req.params.documentCode, req.projectId]
-    );
-    if (!rows.length) return res.status(404).json({ error: 'Document not found' });
-
-    if (rows[0].public_id) {
-      await cloudinary.uploader.destroy(rows[0].public_id, { resource_type: 'auto' });
+router.post(
+  '/',
+  verifyToken,
+  requireRole('admin','client'),
+  upload.single('file'),
+  async (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({
+        error: 'No file uploaded',
+      });
     }
 
-    const [r] = await pool.query(
-      'DELETE FROM project_documents WHERE unique_code=? AND project_id=?',
-      [req.params.documentCode, req.projectId]
-    );
-    if (!r.affectedRows) return res.status(404).json({ error: 'Document not found' });
+    try {
+      const unique_code = makeUniqueCode();
 
-    res.json({ message: 'Document deleted successfully' });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Failed to delete document' });
+      const file_path = req.file.path;
+      const public_id = req.file.filename;
+
+      const resource_type =
+        req.file.mimetype.startsWith('image/')
+          ? 'image'
+          : req.file.mimetype.startsWith('video/')
+            ? 'video'
+            : 'raw';
+
+      await pool.query(
+        `INSERT INTO project_documents
+        (
+          unique_code,
+          project_id,
+          file_name,
+          file_path,
+          public_id,
+          resource_type,
+          uploaded_by
+        )
+        VALUES (?,?,?,?,?,?,?)`,
+        [
+          unique_code,
+          req.projectId,
+          req.file.originalname,
+          file_path,
+          public_id,
+          resource_type,
+          req.user.employee_id || null,
+        ]
+      );
+
+      res.status(201).json({
+        message: 'Document uploaded successfully',
+        document: {
+          unique_code,
+          file_name: req.file.originalname,
+          file_path,
+        },
+      });
+    } catch (err) {
+      console.error(err);
+
+      res.status(500).json({
+        error: err.message,
+      });
+    }
   }
-});
+);
+
+router.delete(
+  '/:documentCode',
+  verifyToken,
+  requireRole('admin','client'),
+  async (req, res) => {
+    try {
+      const [[document]] = await pool.query(
+        `SELECT public_id, resource_type
+         FROM project_documents
+         WHERE unique_code=? AND project_id=?`,
+        [req.params.documentCode, req.projectId]
+      );
+
+      if (!document) {
+        return res.status(404).json({
+          error: 'Document not found',
+        });
+      }
+
+      console.log('DOCUMENT :', document);
+
+      if (document.public_id) {
+        const result = await cloudinary.uploader.destroy(
+          document.public_id,
+          {
+            resource_type: document.resource_type || 'image',
+          }
+        );
+
+        console.log('CLOUDINARY RESULT :', result);
+
+        if (
+          result.result !== 'ok' &&
+          result.result !== 'not found'
+        ) {
+          return res.status(500).json({
+            error: 'Cloudinary delete failed',
+            cloudinary: result,
+          });
+        }
+      }
+
+      const [deleted] = await pool.query(
+        `DELETE FROM project_documents
+         WHERE unique_code=? AND project_id=?`,
+        [req.params.documentCode, req.projectId]
+      );
+
+      if (!deleted.affectedRows) {
+        return res.status(404).json({
+          error: 'Document not found',
+        });
+      }
+
+      res.json({
+        message: 'Document deleted successfully',
+      });
+    } catch (err) {
+      console.error('DELETE ERROR');
+      console.error(err);
+
+      res.status(500).json({
+        error: err.message,
+        stack: err.stack,
+      });
+    }
+  }
+);
 
 export default router;
