@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import ProjectActions from "./ProjectActions";
 import ProjectProgress from "./ProjectProgress";
 import ProjectStatus from "./ProjectStatus";
@@ -67,9 +68,12 @@ export default function ProjectTable({
             <tr key={project.unique_code}>
               <td>
                 <div className="project-name">
+                  <Link
+                    href={`/projects/view/${project.unique_code}`}
+                  >
                   <h4>{project.project_name}</h4>
-
                   <span>{project.project_code}</span>
+                  </Link>
                 </div>
               </td>
 
@@ -78,35 +82,25 @@ export default function ProjectTable({
               <td>
                 <ProjectProgress
                   total={project.tasks?.total ?? 0}
-                  percent={
-                    project.tasks?.percent_complete ?? 0
-                  }
+                  percent={project.tasks?.percent_complete ?? 0}
                 />
               </td>
 
-              <td>
-                {formatDateDMY(project.start_date)}
-              </td>
+              <td>{formatDateDMY(project.start_date)}</td>
+
+              <td>{formatDateDMY(project.end_date)}</td>
 
               <td>
-                {formatDateDMY(project.end_date)}
-              </td>
-
-              <td>
-                <ProjectStatus
-                  status={project.status}
-                />
+                <ProjectStatus status={project.status} />
               </td>
 
               <td>
                 <ProjectActions
                   uniqueCode={project.unique_code}
-                  projectName={project.project_name}
+                  projectName={project.project_name ?? project.name ?? ""}
                   status={project.status}
                   onDelete={() => onDelete(project)}
-                  onStatusChange={(status) =>
-                    onStatusChange(project, status)
-                  }
+                  onStatusChange={(status) => onStatusChange(project, status)}
                 />
               </td>
             </tr>

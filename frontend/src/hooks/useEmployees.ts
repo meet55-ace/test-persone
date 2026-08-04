@@ -6,12 +6,22 @@ import { getEmployees } from "@/lib/employee";
 
 import type { Employee } from "@/types/employee";
 
+import { getUser } from "@/lib/storage";
+
 export default function useEmployees() {
     const [employees, setEmployees] = useState<Employee[]>([]);
     
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        const user = getUser();
+        const isAdmin = user?.user_type === "admin";
+        if (!isAdmin) {
+            setEmployees([]);
+            setLoading(false);
+            return;
+        }
+
         async function fetchEmployees() {
             try {
                 const response = await getEmployees();

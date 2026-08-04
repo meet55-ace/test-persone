@@ -22,6 +22,8 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   dateStrings: true,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 10000,
 });
 
 // Test database connection

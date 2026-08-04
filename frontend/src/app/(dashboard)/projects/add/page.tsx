@@ -39,7 +39,7 @@ export default function AddProjectPage() {
       [name]: value,
     }));
   };
-  
+
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,13 +47,13 @@ export default function AddProjectPage() {
     try {
       setLoading(true);
 
-     await addProject({
-      name: formData.name,
-      description: formData.description,
-      owner_code: formData.owner_id, 
-      start_date: formData.start_date,
-      end_date: formData.end_date,
-    });
+      await addProject({
+        name: formData.name,
+        description: formData.description,
+        owner_code: formData.owner_id,
+        start_date: formData.start_date,
+        end_date: formData.end_date,
+      });
 
       toast.success("Project created successfully.");
 
@@ -75,9 +75,11 @@ export default function AddProjectPage() {
     <main className="project-page">
       <div className="container-custom">
         <PageHeader
-          breadcrumb="Project Management"
+          breadcrumb="Projects"
+          breadcrumbLink="/projects"
+          currentPage="Add Project"
           title="Add Project"
-          subtitle="Create a new project for your team."
+          subtitle="Create a new project."
         />
 
         <ProjectForm

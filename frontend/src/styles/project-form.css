@@ -16,35 +16,35 @@
     color: var(--foreground);
 }
 
-.form-grid {
+.project-form  .form-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 22px;
 }
 
-.form-group {
+.project-form .form-group {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-.full-width {
+.project-form .full-width {
     grid-column: 1 / -1;
 }
 
-.form-group label {
+.project-form .form-group label {
     font-size: 14px;
     font-weight: 600;
     color: var(--foreground);
 }
 
-.form-group label span {
+.project-form  .form-group label span {
     color: #ef4444;
 }
 
-.form-group input,
-.form-group select,
-.form-group textarea {
+.project-form .form-group input,
+.project-form .form-group select,
+.project-form .form-group textarea {
     width: 100%;
     padding: 12px 14px;
     border: 1px solid var(--border);
@@ -56,14 +56,14 @@
     transition: .25s ease;
 }
 
-.form-group textarea {
+.project-form .form-group textarea {
     resize: vertical;
     min-height: 120px;
 }
 
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
+.project-form .form-group input:focus,
+.project-form .form-group select:focus,
+.project-form .form-group textarea:focus {
     border-color: var(--green);
 }
 

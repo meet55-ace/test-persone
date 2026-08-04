@@ -4,6 +4,59 @@
     min-height: auto;
 }
 
+.task-form-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.task-form-label-row label {
+    margin: 0;
+}
+
+.task-form-link-button {
+    border: none;
+    background: transparent;
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.task-form-link-button:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+.task-list-quick-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.task-list-quick-add input {
+    flex: 1;
+}
+
+.task-list-quick-add button {
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--blue);
+    border-radius: 8px;
+    background: var(--blue);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.task-list-quick-add button:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+}
+
 /* ===========================
    Employee multi-select dropdown
 =========================== */

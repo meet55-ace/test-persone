@@ -1,6 +1,8 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import AssigneeCell from "./AssigneeCell";
 import TaskStatus from "./TaskStatus";
@@ -9,39 +11,107 @@ import TaskActions from "./TaskActions";
 import { formatDateDMY } from "@/lib/utils";
 
 import type { Task } from "@/types/task";
+import type { TaskListItem } from "@/lib/taskList";
 
 type Props = {
   tasks: Task[];
+  taskLists?: (TaskListItem & {
+    project_unique_code: string;
+    project_name: string;
+  })[];
   loading?: boolean;
-  rowOffset: number;
+  isClient?: boolean;
+  isEmployee?: boolean;
   onAssignClick: (task: Task) => void;
   onDeleteClick: (task: Task) => void;
+  onAddTaskList: (projectCode?: string) => void;
+  onEditTaskList: (
+    projectCode: string,
+    taskList: TaskListItem,
+  ) => void;
+  onDeleteTaskList: (
+    projectCode: string,
+    taskList: TaskListItem,
+  ) => void;
+  onAddTaskClick: (projectCode: string, taskListCode: string) => void;
+  onEditTaskClick: (taskCode: string) => void;
 };
 
 export default function TaskTable({
   tasks,
+  taskLists = [],
   loading = false,
-  rowOffset,
+  isClient = false,
+  isEmployee = false,
   onAssignClick,
   onDeleteClick,
+  onAddTaskList,
+  onEditTaskList,
+  onDeleteTaskList,
+  onAddTaskClick,
+  onEditTaskClick,
 }: Props) {
   if (loading) {
     return <div className="task-empty">Loading...</div>;
   }
 
-  if (!tasks.length) {
+  if (!tasks.length && !taskLists.length) {
     return <div className="task-empty">No tasks found.</div>;
   }
+
+  const groupedTasks = tasks.reduce<
+    {
+      key: string;
+      name: string;
+      projectName: string;
+      items: Task[];
+    }[]
+  >((groups, task) => {
+    const key = `${task.project_unique_code}:${task.task_list_unique_code || "unlisted"}`;
+    const existingGroup = groups.find((group) => group.key === key);
+
+    if (existingGroup) {
+      existingGroup.items.push(task);
+      return groups;
+    }
+
+    groups.push({
+      key,
+      name: task.task_list_name || "No Task List",
+      projectName: task.project_name,
+      items: [task],
+    });
+
+    return groups;
+  }, []);
+
+  taskLists.forEach((list) => {
+    const key = `${list.project_unique_code}:${list.unique_code}`;
+    const existingGroup = groupedTasks.find((group) => group.key === key);
+
+    if (existingGroup) {
+      existingGroup.name = list.name;
+      existingGroup.projectName = list.project_name;
+      return;
+    }
+
+    groupedTasks.push({
+      key,
+      name: list.name,
+      projectName: list.project_name,
+      items: [],
+    });
+  });
 
   return (
     <div className="task-table-wrapper">
       <table className="task-table">
         <thead>
           <tr>
-            <th>#</th>
+            <th>ID</th>
             <th>Task Name</th>
             <th>Project</th>
-            <th>Assigned Employee</th>
+            <th>Owner</th>
             <th>Status</th>
             <th>Start Date</th>
             <th>Due Date</th>
@@ -50,62 +120,158 @@ export default function TaskTable({
         </thead>
 
         <tbody>
-          {tasks.map((task, index) => (
-            <tr key={task.unique_code}>
-              <td>
-                <span className="task-row-id">
-                  #{rowOffset + index + 1}
-                </span>
-              </td>
+          {groupedTasks.map((group) => {
+            const firstTask = group.items[0];
+            const list = taskLists.find(
+              (item) =>
+                `${item.project_unique_code}:${item.unique_code}` === group.key,
+            );
+            const projectCode =
+              list?.project_unique_code || firstTask?.project_unique_code || "";
+            const taskListCode =
+              list?.unique_code || firstTask?.task_list_unique_code || "";
 
-              <td>
-                <div className="task-name-cell">
-                  <Link
-                    href={`/tasks/view/${task.unique_code}`}
-                    className="task-name-link"
-                  >
-                    {task.task_name}
-                  </Link>
+            return (
+            <Fragment key={group.key}>
+              <tr className="task-list-row">
+                <td />
+                <td>
+                  <div className="task-list-heading">
+                    <span className="task-list-name">
+                      {group.name} ({group.items.length})
+                    </span>
 
-                  {task.task_list_name && (
-                    <span>{task.task_list_name}</span>
-                  )}
-                </div>
-              </td>
+                    {list && !isClient && !isEmployee && (
+                      <div className="task-list-actions">
+                        <button
+                          type="button"
+                          title="Edit task list"
+                          aria-label="Edit task list"
+                          onClick={() => onEditTaskList(projectCode, list)}
+                        >
+                          <Pencil size={13} />
+                        </button>
 
-              <td>
-                <Link
-                  href={`/projects/view/${task.project_unique_code}`}
-                  className="task-project-link"
-                >
-                  {task.project_name}
-                </Link>
-              </td>
+                        <button
+                          type="button"
+                          title="Delete task list"
+                          aria-label="Delete task list"
+                          onClick={() => onDeleteTaskList(projectCode, list)}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </td>
+                <td>{group.projectName}</td>
+                <td />
+                <td />
+                <td />
+                <td />
+                <td />
+              </tr>
 
-              <td>
-                <AssigneeCell
-                  assignees={task.assignees}
-                  ownerName={task.owner_name}
-                  onClick={() => onAssignClick(task)}
-                />
-              </td>
+              {!isClient && !isEmployee && (
+                <tr className="task-list-quick-row">
+                  <td />
+                  <td colSpan={7}>
+                    <button
+                      type="button"
+                      onClick={() => onAddTaskClick(projectCode, taskListCode)}
+                    >
+                      <Plus size={13} />
+                      Add Task
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAddTaskList(projectCode)}
+                    >
+                      <Plus size={13} />
+                      Add Task List
+                    </button>
+                  </td>
+                </tr>
+              )}
 
-              <td>
-                <TaskStatus status={task.status} />
-              </td>
+              {group.items.map((task) => (
+                <tr key={task.unique_code} className="task-item-row">
+                  <td>
+                    <span className="task-row-id">
+                      {task.project_code && task.task_id
+                        ? `${task.project_code}-T${task.task_id}`
+                        : task.unique_code}
+                    </span>
+                  </td>
 
-              <td>{formatDateDMY(task.start_date)}</td>
+                  <td>
+                    <Link
+                      href={`/tasks/view/${task.unique_code}`}
+                      className="task-name-link"
+                    >
+                      {task.task_name}
+                    </Link>
+                    {(task.client_company_name || task.client_name) && (
+                      <span className="task-client-badge" style={{ 
+                        display: "inline-block",
+                        fontSize: "10.5px", 
+                        color: "#15b4ef", 
+                        backgroundColor: "rgba(21, 180, 239, 0.1)", 
+                        border: "1px solid rgba(21, 180, 239, 0.2)",
+                        borderRadius: "4px",
+                        padding: "2px 6px",
+                        marginTop: "4px", 
+                        fontWeight: 600 
+                      }}>
+                        Client: {task.client_name || "Unknown Client"}{task.client_company_name ? ` (${task.client_company_name})` : ""}
+                      </span>
+                    )}
+                  </td>
 
-              <td>{formatDateDMY(task.due_date)}</td>
+                  <td>
+                    <Link
+                      href={`/projects/view/${task.project_unique_code}`}
+                      className="task-project-link"
+                    >
+                      {task.project_name}
+                    </Link>
+                  </td>
 
-              <td>
-                <TaskActions
-                  uniqueCode={task.unique_code}
-                  onDelete={() => onDeleteClick(task)}
-                />
-              </td>
-            </tr>
-          ))}
+                  <td>
+                    <AssigneeCell
+                      assignees={task.assignees}
+                      ownerName={task.owner_name}
+                      onClick={isClient ? undefined : () => onAssignClick(task)}
+                    />
+                  </td>
+
+                  <td>
+                    <TaskStatus status={task.status} />
+                  </td>
+
+                  <td>{formatDateDMY(task.start_date)}</td>
+
+                  <td>{formatDateDMY(task.due_date)}</td>
+
+                  <td>
+                    {(!isClient || task.status === "pending") ? (
+                      <TaskActions
+                        uniqueCode={task.unique_code}
+                        onEdit={() => onEditTaskClick(task.unique_code)}
+                        onDelete={() => onDeleteClick(task)}
+                        showDelete={!isEmployee}
+                      />
+                    ) : (
+                      <span className="task-locked-label" style={{ fontSize: "11.5px", color: "#9aa" }}>
+                        Locked
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Fragment>
+          );
+          })}
         </tbody>
       </table>
     </div>

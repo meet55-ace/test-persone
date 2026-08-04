@@ -34,7 +34,23 @@ export type Task = {
   owner_unique_code?: string;
   owner_name?: string;
 
+  task_id?: number;
+  project_code?: string;
+
   assignees?: TaskAssignee[];
+  files?: TaskFile[];
+  client_unique_code?: string;
+  client_company_name?: string;
+  client_name?: string;
+};
+
+export type TaskFile = {
+  unique_code: string;
+  file_name: string;
+  file_path: string;
+  mime_type?: string;
+  file_size?: number;
+  uploaded_at?: string;
 };
 
 export type TaskPagination = {

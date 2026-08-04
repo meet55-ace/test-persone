@@ -7,18 +7,23 @@ import useAuth from "@/hooks/useAuth";
 import "@/styles/page-header.css";
 
 type PageHeaderProps = {
-  title: string;
-  subtitle: string;
+  title?: string;
+  subtitle?: string;
+
   breadcrumb: string;
+  breadcrumbLink?: string;
+  currentPage?: string;
+
   buttonText?: string;
   buttonLink?: string;
   showButton?: boolean;
 };
-
 export default function PageHeader({
   title,
   subtitle,
   breadcrumb,
+  breadcrumbLink,
+  currentPage,
   buttonText,
   buttonLink = "#",
   showButton = false,
@@ -30,18 +35,29 @@ export default function PageHeader({
       <div className="page-header-top">
         <div>
           <div className="breadcrumb">
-            <Link href="/dashboard">
-              Dashboard
-            </Link>
+            <Link href="/dashboard">Dashboard</Link>
 
             <span>/</span>
 
-            <span>{breadcrumb}</span>
+            {breadcrumbLink ? (
+              <Link href={breadcrumbLink}>
+                {breadcrumb}
+              </Link>
+            ) : (
+              <span>{breadcrumb}</span>
+            )}
+
+            {currentPage && (
+              <>
+                <span>/</span>
+                <span>{currentPage}</span>
+              </>
+            )}
           </div>
 
-          <h1>{title}</h1>
+          {title && <h1>{title}</h1>}
 
-          <p>{subtitle}</p>
+          {subtitle && <p>{subtitle}</p>}
         </div>
 
         {showButton && user?.user_type === "admin" && (

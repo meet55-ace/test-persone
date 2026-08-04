@@ -4,13 +4,13 @@ import { verifyToken, requireRole } from '../../middleware/auth.js';
 import { findEmployeeId, findIdByCode } from './projectHelpers.js';
 const router = Router();
 const statuses = new Set(['open', 'pending', 'in_progress', 'completed', 'closed', 'all']);
-const sortColumns = { due_date: 't.due_date', start_date: 't.start_date', priority: 't.priority', status: 't.status', task_name: 't.task_name', project_name: 'p.name' };
+const sortColumns = { id: 't.id', due_date: 't.due_date', start_date: 't.start_date', priority: 't.priority', status: 't.status', task_name: 't.task_name', project_name: 'p.name' };
 
 // GET /api/tasks - cross-project task listing (all projects, all tasks) for the global "Tasks" menu.
-router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
+router.get('/', verifyToken, requireRole('admin', 'employee', 'client', 'user', 'emp'), async (req, res) => {
   const {
     status = 'all', priority, owner_code, project_unique_code, search,
-    page = 1, limit = 20, sort_by = 'due_date', sort_dir = 'asc',
+    page = 1, limit = 20, sort_by = 'id', sort_dir = 'desc',
   } = req.query;
 
   if (!statuses.has(status)) return res.status(400).json({ error: 'Invalid task status' });
@@ -24,6 +24,14 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
   try {
     const conditions = ['1=1'];
     const params = [];
+
+    if (req.user.role === 'client') {
+      conditions.push('p.client_id = ? AND t.client_id = ?');
+      params.push(req.user.client_id, req.user.client_id);
+    } else if (req.user.user_type === 'user') {
+      conditions.push('t.id IN (SELECT ta.task_id FROM task_assignees ta WHERE ta.employee_id = (SELECT id FROM employees WHERE unique_code = ?))');
+      params.push(req.user.user_code);
+    }
 
     if (status !== 'all') { conditions.push('t.status=?'); params.push(status); }
     if (priority) { conditions.push('t.priority=?'); params.push(priority); }
@@ -40,17 +48,18 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
     }
 
     const whereClause = conditions.join(' AND ');
-    const fromClause = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id WHERE ${whereClause}`;
+    const fromClause = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id LEFT JOIN clients cl ON cl.id=t.client_id WHERE ${whereClause}`;
 
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total ${fromClause}`, params);
 
     const orderCol = sortColumns[sort_by];
     const orderDir = String(sort_dir).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
     const [rows] = await pool.query(
-      `SELECT t.unique_code,t.task_name,p.unique_code AS project_unique_code,p.name AS project_name,
+      `SELECT t.unique_code,t.task_name,p.unique_code AS project_unique_code,p.name AS project_name,p.project_code,
         tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
-        t.start_date,t.due_date,t.priority,t.status,t.percent_complete,
+        t.start_date,t.due_date,t.priority,t.status,t.percent_complete,t.id AS task_id,
         e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
+        cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
         (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
          FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json
        ${fromClause} ORDER BY ${orderCol} ${orderDir} LIMIT ? OFFSET ?`,

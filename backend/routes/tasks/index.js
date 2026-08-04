@@ -7,6 +7,7 @@ import allTasks from './allTasks.js';
 import taskAssignees from './taskAssignees.js';
 import dashboard from './dashboard.js';
 import documents from './documents.js';
+import ProjectDashboard from './project-dashboard.js';
 import { resolveProjectId } from './projectHelpers.js';
 
 const router = Router();
@@ -18,6 +19,7 @@ router.use('/projects/:projectCode/task-lists', resolveProjectId, taskLists);
 router.use('/projects/:projectCode/tasks', resolveProjectId, tasks);
 router.use('/projects/:projectCode/dashboard', resolveProjectId, dashboard);
 router.use('/projects/:projectCode/documents', resolveProjectId, documents);
+router.use('/projects/:projectCode/prdash', resolveProjectId, ProjectDashboard);
 router.use('/tasks', allTasks);
 router.use('/tasks', taskAssignees);
 router.use('/tasks', tasks);

@@ -1,6 +1,6 @@
 import { getToken, clearStorage } from "./storage";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL!;
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
 type RequestOptions = RequestInit & {
   auth?: boolean;

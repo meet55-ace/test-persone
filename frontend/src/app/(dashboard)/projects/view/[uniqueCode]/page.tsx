@@ -2,201 +2,192 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Pencil } from "lucide-react";
+import toast from "react-hot-toast";
 
-import ProjectStatus from "@/components/projects/ProjectStatus";
-import ProjectProgress from "@/components/projects/ProjectProgress";
+import PageHeader from "@/components/common/PageHeader";
+import ProjectHeader from "@/components/projects/view/ProjectHeader";
+import ProjectTabs from "@/components/projects/view/ProjectTabs";
+import ProjectDashboard from "@/components/projects/view/ProjectDashboard";
+import ProjectUsersTable from "@/components/projects/view/ProjectUsersTable";
+import ProjectDocuments from "@/components/projects/view/ProjectDocuments";
+import ProjectDocumentModal from "@/components/projects/view/ProjectDocumentModal";
+import TaskManager from "@/components/tasks/TaskManager";
 
-import { getProject } from "@/lib/project";
+import {
+  getProject,
+  getProjectUsers,
+  getProjectDocuments,
+} from "@/lib/project";
 
 import type { Project } from "@/types/project";
 
+import "@/styles/project-view.css";
+
+type Tab =
+  | "dashboard"
+  | "tasks"
+  | "users"
+  | "documents";
+
 export default function ViewProjectPage() {
-  const params = useParams<{ uniqueCode: string }>();
+  const { uniqueCode } = useParams<{
+    uniqueCode: string;
+  }>();
 
-  const uniqueCode = params.uniqueCode;
+  const [project, setProject] =
+    useState<Project | null>(null);
 
-  const [project, setProject] = useState<Project | null>(null);
+  const [loading, setLoading] =
+    useState(true);
 
-  const [loading, setLoading] = useState(true);
+  const [userCount, setUserCount] =
+    useState(0);
 
-  const [error, setError] = useState<string | null>(null);
+  const [documentCount, setDocumentCount] =
+    useState(0);
+
+  const [activeTab, setActiveTab] =
+    useState<Tab>("dashboard");
+
+  const [
+    documentModalOpen,
+    setDocumentModalOpen,
+  ] = useState(false);
+
+  // used to refresh ProjectDocuments component
+  const [documentsRefreshKey, setDocumentsRefreshKey] =
+    useState(0);
+
+  const loadDocuments = async () => {
+    try {
+      const documents =
+        await getProjectDocuments(uniqueCode);
+
+      setDocumentCount(documents.length);
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   useEffect(() => {
     async function fetchProject() {
       try {
-        setLoading(true);
-        setError(null);
+        const [
+          projectResponse,
+          users,
+          documents,
+        ] = await Promise.all([
+          getProject(uniqueCode),
+          getProjectUsers(uniqueCode),
+          getProjectDocuments(uniqueCode),
+        ]);
 
-        const projectData = await getProject(uniqueCode);
+        setProject(projectResponse);
+        setUserCount(users.length);
+        setDocumentCount(documents.length);
+      } catch (error) {
+        console.error(error);
 
-        console.log(
-          "Project API response:",
-          projectData,
-        );
-
-        setProject(projectData);
-      } catch (err) {
-        console.error(
-          "Failed to fetch project:",
-          err,
-        );
-
-        setError("Failed to load project.");
-        setProject(null);
+        toast.error("Failed to load project.");
       } finally {
         setLoading(false);
       }
     }
 
-    if (uniqueCode) {
-      fetchProject();
-    }
+    fetchProject();
   }, [uniqueCode]);
 
   if (loading) {
-    return (
-      <main className="project-page">
-        <div className="container-custom">
-          <div className="project-empty">
-            Loading project...
-          </div>
-        </div>
-      </main>
-    );
+    return <div>Loading...</div>;
   }
 
-  if (error || !project) {
+  if (!project) {
     return (
-      <main className="project-page">
-        <div className="container-custom">
-          <div className="project-empty">
-            {error ?? "Project not found."}
-          </div>
-
-          <Link
-            href="/projects"
-            className="btn-secondary"
-          >
-            <ArrowLeft size={16} />
-            Back to Projects
-          </Link>
-        </div>
-      </main>
+      <div className="container-custom">
+        Project not found.
+      </div>
     );
   }
 
   return (
-    <main className="project-page">
-      <div className="container-custom">
-        <div className="project-view-header">
-          <Link
-            href="/projects"
-            className="btn-secondary"
-          >
-            <ArrowLeft size={16} />
-            Back
-          </Link>
+    <>
+      <main className="project-view-page">
+        <div className="container-custom">
+          <PageHeader
+            breadcrumb="Projects"
+            breadcrumbLink="/projects"
+            currentPage="View Project"
+          />
 
-          <Link
-            href={`/projects/edit/${uniqueCode}`}
-            className="btn-primary"
-          >
-            <Pencil size={16} />
-            Edit Project
-          </Link>
-        </div>
+          <ProjectHeader
+            projectName={
+              project.name ??
+              project.project_name ??
+              ""
+            }
+            description={project.description}
+            status={project.status}
+          />
 
-        <div className="project-form-card">
-          <div className="project-view-title">
-            <div>
-              <h2>
-                {project.project_name}
-              </h2>
+          <ProjectTabs
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            taskCount={
+              project.tasks?.total ?? 0
+            }
+            userCount={userCount}
+            documentCount={documentCount}
+          />
 
-              <span>
-                {project.project_code}
-              </span>
-            </div>
-
-            <ProjectStatus
-              status={project.status}
+          {activeTab === "dashboard" && (
+            <ProjectDashboard
+              uniqueCode={uniqueCode}
             />
-          </div>
-
-          {project.description && (
-            <div className="form-group">
-              <label>
-                Description
-              </label>
-
-              <p>
-                {project.description}
-              </p>
-            </div>
           )}
 
-          <div className="form-grid">
-            <div className="form-group">
-              <label>
-                Project Owner
-              </label>
+          {activeTab === "tasks" && (
+            <TaskManager
+              projectCode={uniqueCode}
+              lockProject
+            />
+          )}
 
-              <p>
-                {project.owner_name ?? "—"}
-              </p>
-            </div>
+          {activeTab === "users" && (
+            <ProjectUsersTable
+              projectCode={uniqueCode}
+            />
+          )}
 
-            <div className="form-group">
-              <label>
-                Start Date
-              </label>
-
-              <p>
-                {project.start_date || "—"}
-              </p>
-            </div>
-
-            <div className="form-group">
-              <label>
-                End Date
-              </label>
-
-              <p>
-                {project.end_date || "—"}
-              </p>
-            </div>
-
-            <div className="form-group">
-              <label>
-                Status
-              </label>
-
-              <p>
-                {project.status}
-              </p>
-            </div>
-          </div>
-
-          {project.tasks && (
-            <div className="project-view-progress">
-              <h3>
-                Project Progress
-              </h3>
-
-              <ProjectProgress
-                total={
-                  project.tasks.total
-                }
-                percent={
-                  project.tasks.percent_complete
-                }
-              />
-            </div>
+          {activeTab === "documents" && (
+            <ProjectDocuments
+              key={documentsRefreshKey}
+              projectCode={uniqueCode}
+              onUpload={() =>
+                setDocumentModalOpen(true)
+              }
+            />
           )}
         </div>
-      </div>
-    </main>
+      </main>
+
+      <ProjectDocumentModal
+        open={documentModalOpen}
+        projectCode={uniqueCode}
+        onClose={() =>
+          setDocumentModalOpen(false)
+        }
+        onUploaded={() => {
+          setDocumentModalOpen(false);
+
+          // update tab count
+          loadDocuments();
+
+          // refresh documents table
+          setDocumentsRefreshKey(
+            (prev) => prev + 1,
+          );
+        }}
+      />
+    </>
   );
 }

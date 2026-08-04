@@ -20,10 +20,13 @@ import type {
 
 import "@/styles/projects.css";
 import toast from "react-hot-toast";
+import useAuth from "@/hooks/useAuth";
 
 export default function ProjectsPage() {
   const { projects, setProjects, loading } =
     useProjects();
+  const { user } = useAuth();
+  const isAdmin = user?.user_type === "admin";
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -96,46 +99,36 @@ export default function ProjectsPage() {
 
   const filteredProjects = [...projects]
     .filter((project) => {
-      const searchValue = search
-        .toLowerCase()
-        .trim();
+      const searchValue = search.toLowerCase().trim();
+
+      const projectName = project.project_name ?? project.name ?? "";
+
+      const projectCode = project.project_code ?? "";
 
       const matchesSearch =
-        project.project_name
-          .toLowerCase()
-          .includes(searchValue) ||
-        project.project_code
-          .toLowerCase()
-          .includes(searchValue);
+        projectName.toLowerCase().includes(searchValue) ||
+        projectCode.toLowerCase().includes(searchValue);
 
-      const matchesOwner =
-        owner === "" ||
-        project.owner_name === owner;
+      const matchesOwner = owner === "" || project.owner_name === owner;
 
-      const matchesStatus =
-        status === "" ||
-        project.status === status;
+      const matchesStatus = status === "" || project.status === status;
 
-      return (
-        matchesSearch &&
-        matchesOwner &&
-        matchesStatus
-      );
+      return matchesSearch && matchesOwner && matchesStatus;
     })
     .sort((a, b) => {
+      const nameA = a.project_name ?? a.name ?? "";
+
+      const nameB = b.project_name ?? b.name ?? "";
+
       switch (sort) {
         case "oldest":
           return (a.id ?? 0) - (b.id ?? 0);
 
         case "az":
-          return a.project_name.localeCompare(
-            b.project_name,
-          );
+          return nameA.localeCompare(nameB);
 
         case "za":
-          return b.project_name.localeCompare(
-            a.project_name,
-          );
+          return nameB.localeCompare(nameA);
 
         case "latest":
         default:
@@ -177,7 +170,7 @@ export default function ProjectsPage() {
           subtitle="Plan, collaborate, and keep your team's work on track."
           buttonText="New Project"
           buttonLink="/projects/add"
-          showButton
+          showButton={isAdmin}
         />
 
         <ProjectStats

@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import pool from '../../db.js';
 import { verifyToken, requireRole } from '../../middleware/auth.js';
+import { notifyAdmins, notifyTaskAssignees, notifyTaskClient } from '../../helpers/notifications.js';
 import { findEmployeeId, findIdByCode, makeUniqueCode } from './projectHelpers.js';
 
 const router = Router({ mergeParams: true });
@@ -27,17 +28,50 @@ const toDate = (value) => {
 const taskId = (code, conn = pool) => findIdByCode('tasks', code, conn);
 async function listId(code, projectId, conn) { if (!code) return null; const [r] = await conn.query('SELECT id FROM task_lists WHERE unique_code=? AND project_id=?', [code, projectId]); return r[0]?.id ?? null; }
 
-router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
+async function checkTaskAccess(req, res, next) {
+  const { taskCode } = req.params;
+  if (!taskCode) return next();
+  try {
+     const [rows] = await pool.query(
+      'SELECT t.id, t.project_id, p.client_id AS project_client_id, t.client_id AS task_client_id FROM tasks t JOIN projects p ON p.id = t.project_id WHERE t.unique_code = ? LIMIT 1',
+      [taskCode]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'Task not found' });
+    
+    const task = rows[0];
+    
+    // Auth check for client: prevent cross-client access and internal task access
+    if (req.user && req.user.role === 'client') {
+      if (task.project_client_id !== req.user.client_id || task.task_client_id !== req.user.client_id) {
+        return res.status(403).json({ error: 'Forbidden: You do not have access to this task' });
+      }
+    }
+    
+    req.taskId = task.id;
+    next();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to verify task access' });
+  }
+}
+
+router.post('/', verifyToken, requireRole('admin', 'client'), async (req, res) => {
   const { task_name, description, task_list_code, owner_code, assignee_codes, start_date, due_date, priority, status = 'open' } = req.body;
   if (!task_name) return res.status(400).json({ error: 'Task name is required' });
-  if (!validStatuses.has(status)) return res.status(400).json({ error: 'Invalid task status' });
+  
+  const isClient = req.user.role === 'client';
+  
+  // Clients are forced to default status 'pending' (Pending Admin Review)
+  const finalStatus = isClient ? 'pending' : status;
+  if (!validStatuses.has(finalStatus)) return res.status(400).json({ error: 'Invalid task status' });
   if (assignee_codes && !Array.isArray(assignee_codes)) return res.status(400).json({ error: 'assignee_codes must be an array' });
+  
   const conn = await pool.getConnection();
   try {
     const list = await listId(task_list_code, req.projectId, conn); if (task_list_code && !list) return res.status(400).json({ error: 'Task list not found' });
 
-    // assignee_codes (multi-assign) takes precedence; owner_code stays supported for backward compatibility.
-    const codes = [...new Set(assignee_codes?.length ? assignee_codes : (owner_code ? [owner_code] : []))];
+    // Clients cannot assign tasks; ignore input assignees/owners
+    const codes = isClient ? [] : [...new Set(assignee_codes?.length ? assignee_codes : (owner_code ? [owner_code] : []))];
     let assigneeIds = [];
     if (codes.length) {
       const [rows] = await conn.query(`SELECT id, unique_code FROM employees WHERE unique_code IN (${codes.map(() => '?').join(',')})`, codes);
@@ -47,50 +81,420 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
 
     const unique_code = makeUniqueCode();
     await conn.beginTransaction();
-    const [result] = await conn.query(`INSERT INTO tasks (unique_code,project_id,task_list_id,task_name,description,owner_id,start_date,due_date,priority,status,percent_complete) VALUES (?,?,?,?,?,?,?,?,?,?,?)`, [unique_code, req.projectId, list, task_name, description || null, assigneeIds[0] ?? null, toDate(start_date), toDate(due_date), priority || 'none', status, ['completed', 'closed'].includes(status) ? 100 : 0]);
+    
+    // Clients' tasks are unassigned initially
+    const ownerId = isClient ? null : (assigneeIds[0] ?? null);
+    const finalStartDate = isClient ? null : toDate(start_date);
+    const finalDueDate = isClient ? null : toDate(due_date);
+    const finalPriority = isClient ? 'none' : (priority || 'none');
+    const percentComplete = ['completed', 'closed'].includes(finalStatus) ? 100 : 0;
+
+    const finalClientId = isClient ? req.user.client_id : null;
+
+    const [result] = await conn.query(
+      `INSERT INTO tasks (unique_code,project_id,task_list_id,task_name,description,owner_id,start_date,due_date,priority,status,percent_complete,client_id) 
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, 
+      [unique_code, req.projectId, list, task_name, description || null, ownerId, finalStartDate, finalDueDate, finalPriority, finalStatus, percentComplete, finalClientId]
+    );
+
     if (assigneeIds.length) {
       await conn.query(`INSERT INTO task_assignees (task_id, employee_id) VALUES ${assigneeIds.map(() => '(?,?)').join(',')}`, assigneeIds.flatMap((empId) => [result.insertId, empId]));
+      for (const empId of assigneeIds) {
+        await conn.query('INSERT IGNORE INTO project_users (project_id, employee_id, project_role, portal_role) VALUES (?, ?, ?, ?)', [req.projectId, empId, 'Developer', 'Employee']);
+      }
     }
+    
+    // Dispatch notifications
+    if (isClient) {
+      const [[proj]] = await conn.query('SELECT name FROM projects WHERE id = ?', [req.projectId]);
+      await notifyAdmins(
+        'New Client Task Request',
+        `Client "${req.user.user_name}" has requested a new task "${task_name}" under project "${proj.name}".`,
+        conn
+      );
+    } else if (assigneeIds.length) {
+      await notifyTaskAssignees(
+        result.insertId,
+        'New Task Assigned',
+        `You have been assigned to task "${task_name}".`,
+        null,
+        conn
+      );
+    }
+
     await conn.commit();
     res.status(201).json({ message: 'Task created successfully', task: { unique_code } });
   } catch (err) { await conn.rollback(); console.error(err); res.status(500).json({ error: 'Failed to create task' }); } finally { conn.release(); }
 });
 
-router.get('/', verifyToken, async (req, res) => { try { let sql = `SELECT t.unique_code,t.task_name,tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,t.start_date,t.due_date,t.priority,t.status,t.percent_complete,e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name FROM tasks t LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id WHERE t.project_id=?`; const params = [req.projectId]; if (req.query.status) { if (!validStatuses.has(req.query.status)) return res.status(400).json({ error: 'Invalid task status' }); sql += ' AND t.status=?'; params.push(req.query.status); } sql += ' ORDER BY tl.sort_order,t.start_date'; const [rows] = await pool.query(sql, params); res.json(rows); } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to fetch tasks' }); } });
-router.get('/me', verifyToken, async (req,res) => { try { const [rows] = await pool.query('SELECT t.unique_code,t.task_name,t.status,t.start_date,t.due_date,p.unique_code AS project_unique_code,p.name AS project_name FROM tasks t JOIN projects p ON p.id=t.project_id WHERE t.owner_id=? ORDER BY t.start_date DESC', [req.user.employee_id]); res.json(rows); } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to fetch your tasks' }); } });
-router.get('/:taskCode', verifyToken, async (req,res) => { try { const id = await taskId(req.params.taskCode); if (!id) return res.status(404).json({ error: 'Task not found' }); const [[task]] = await pool.query(`SELECT t.unique_code,t.task_name,t.description,t.start_date,t.due_date,t.priority,t.status,t.percent_complete,p.unique_code AS project_unique_code,p.name AS project_name,tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name FROM tasks t JOIN projects p ON p.id=t.project_id LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id WHERE t.id=?`, [id]); const [files] = await pool.query('SELECT unique_code,file_name,file_path,mime_type,file_size,uploaded_at FROM task_files WHERE task_id=?', [id]); const [assignees] = await pool.query(`SELECT e.unique_code, CONCAT(e.first_name,' ',e.last_name) AS name FROM task_assignees ta JOIN employees e ON e.id=ta.employee_id WHERE ta.task_id=? ORDER BY name`, [id]); res.json({ ...task, files, assignees }); } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to fetch task details' }); } });
-router.put('/:taskCode', verifyToken, requireRole('admin'), async (req,res) => { const { task_name,description,task_list_code,owner_code,assignee_codes,start_date,due_date,priority,status,percent_complete }=req.body; if (!validStatuses.has(status)) return res.status(400).json({ error: 'Invalid task status' }); if (assignee_codes && !Array.isArray(assignee_codes)) return res.status(400).json({ error: 'assignee_codes must be an array' }); const conn=await pool.getConnection(); try { const id=await taskId(req.params.taskCode,conn); if(!id)return res.status(404).json({error:'Task not found'}); const [[task]]=await conn.query('SELECT project_id FROM tasks WHERE id=?',[id]); const list=await listId(task_list_code,task.project_id,conn); if(task_list_code&&!list)return res.status(400).json({error:'Task list not found'});
+router.get('/', verifyToken, async (req, res) => {
+  try {
+    let sql = `SELECT t.unique_code,t.task_name,tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
+                      t.start_date,t.due_date,t.priority,t.status,t.percent_complete,
+                      e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
+                      t.id AS task_id, p.project_code, p.unique_code AS project_unique_code, p.name AS project_name,
+                      cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
+                      (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
+                       FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json
+               FROM tasks t 
+               JOIN projects p ON p.id = t.project_id
+               LEFT JOIN task_lists tl ON tl.id=t.task_list_id 
+               LEFT JOIN employees e ON e.id=t.owner_id 
+               LEFT JOIN clients cl ON cl.id=t.client_id
+               WHERE t.project_id=?`;
+    const params = [req.projectId];
+    if (req.user.role === 'client') {
+      sql += ' AND t.client_id = ?';
+      params.push(req.user.client_id);
+    } else if (req.user.user_type === 'user') {
+      sql += ' AND t.id IN (SELECT ta.task_id FROM task_assignees ta WHERE ta.employee_id = (SELECT id FROM employees WHERE unique_code = ?))';
+      params.push(req.user.user_code);
+    }
+    if (req.query.status) {
+      if (!validStatuses.has(req.query.status)) return res.status(400).json({ error: 'Invalid task status' });
+      sql += ' AND t.status=?';
+      params.push(req.query.status);
+    }
+    sql += ' ORDER BY t.id DESC';
+    const [rows] = await pool.query(sql, params);
+    const data = rows.map(({ assignees_json, ...row }) => ({
+      ...row,
+      assignees: assignees_json ? JSON.parse(assignees_json) : [],
+    }));
+    res.json(data);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to fetch tasks' });
+  }
+});
+router.get('/me', verifyToken, async (req,res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT DISTINCT t.unique_code, t.task_name, t.status, t.start_date, t.due_date, t.percent_complete,
+                       p.unique_code AS project_unique_code, p.name AS project_name 
+       FROM tasks t 
+       JOIN projects p ON p.id = t.project_id 
+       JOIN task_assignees ta ON ta.task_id = t.id
+       WHERE ta.employee_id = ? 
+       ORDER BY t.due_date ASC`,
+      [req.user.employee_id]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to fetch your tasks' });
+  }
+});
+router.get('/:taskCode', verifyToken, checkTaskAccess, async (req,res) => {
+  try {
+    const id = req.taskId;
+    const [[task]] = await pool.query(
+      `SELECT t.unique_code,t.task_name,t.description,t.start_date,t.due_date,t.priority,t.status,t.percent_complete,t.id AS task_id,
+              p.project_code,p.unique_code AS project_unique_code,p.name AS project_name,
+              tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
+              e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
+              cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name
+       FROM tasks t 
+       JOIN projects p ON p.id=t.project_id 
+       LEFT JOIN task_lists tl ON tl.id=t.task_list_id 
+       LEFT JOIN employees e ON e.id=t.owner_id 
+       LEFT JOIN clients cl ON cl.id=t.client_id
+       WHERE t.id=?`,
+      [id]
+    );
+    const [files] = await pool.query('SELECT unique_code,file_name,file_path,uploaded_at FROM task_files WHERE task_id=?', [id]);
+    const [assignees] = await pool.query(`SELECT e.unique_code, CONCAT(e.first_name,' ',e.last_name) AS name FROM task_assignees ta JOIN employees e ON e.id=ta.employee_id WHERE ta.task_id=? ORDER BY name`, [id]);
+    res.json({ ...task, files, assignees });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to fetch task details' });
+  }
+});
+router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'employee', 'emp'), checkTaskAccess, async (req,res) => {
+  const { task_name,description,task_list_code,owner_code,assignee_codes,start_date,due_date,priority,status,percent_complete }=req.body;
+  
+  if (status && !validStatuses.has(status)) return res.status(400).json({ error: 'Invalid task status' });
+  if (assignee_codes && !Array.isArray(assignee_codes)) return res.status(400).json({ error: 'assignee_codes must be an array' });
+  
+  const conn = await pool.getConnection();
+  try {
+    const id = req.taskId;
+    
+    // Fetch current state
+    const [[task]] = await conn.query(
+      'SELECT project_id, status, priority, due_date, task_name, (SELECT COUNT(*) FROM task_assignees WHERE task_id = tasks.id) AS assignee_count FROM tasks WHERE id = ?',
+      [id]
+    );
+    if (!task) return res.status(404).json({ error: 'Task not found' });
 
-  // assignee_codes (multi-assign) takes precedence; owner_code stays supported for backward compatibility.
-  const codes = assignee_codes ? [...new Set(assignee_codes)] : (owner_code ? [owner_code] : null);
-  let assigneeIds = null;
-  if (codes) {
-    if (codes.length) {
-      const [rows] = await conn.query(`SELECT id, unique_code FROM employees WHERE unique_code IN (${codes.map(() => '?').join(',')})`, codes);
-      if (rows.length !== codes.length) return res.status(400).json({ error: 'One or more assignees not found' });
-      assigneeIds = rows.map((r) => r.id);
+    const list = await listId(task_list_code, task.project_id, conn);
+    if (task_list_code && !list) return res.status(400).json({ error: 'Task list not found' });
+
+    const isClient = req.user.role === 'client';
+    
+    if (isClient) {
+      // Clients can only update if task is still pending admin review (status: pending, no assignees)
+      if (task.status !== 'pending' || task.assignee_count > 0) {
+        return res.status(403).json({ error: 'Forbidden: You cannot modify this task after it has been approved/assigned by Admin' });
+      }
+
+      await conn.beginTransaction();
+      await conn.query(
+        'UPDATE tasks SET task_name = ?, description = ? WHERE id = ?',
+        [task_name, description || null, id]
+      );
+      
+      await notifyAdmins(
+        'Client Task Request Updated',
+        `Client "${req.user.user_name}" has updated task request "${task_name}".`,
+        conn
+      );
+      
+      await conn.commit();
+      return res.json({ message: 'Task updated successfully' });
+    }
+
+    const isEmployee = req.user.user_type === 'user';
+    if (isEmployee) {
+      // Check if employee is assigned to this task
+      const [[isAssigned]] = await conn.query(
+        'SELECT 1 FROM task_assignees WHERE task_id = ? AND employee_id = (SELECT id FROM employees WHERE unique_code = ?)',
+        [id, req.user.user_code]
+      );
+      if (!isAssigned) {
+        return res.status(403).json({ error: 'Forbidden: You are not assigned to this task' });
+      }
+
+      await conn.beginTransaction();
+      await conn.query(
+        'UPDATE tasks SET status = ?, percent_complete = ? WHERE id = ?',
+        [status || task.status, percent_complete ?? (['completed', 'closed'].includes(status) ? 100 : task.percent_complete), id]
+      );
+      
+      // Notify Admin
+      await notifyAdmins(
+        'Task Status Updated by Employee',
+        `Employee "${req.user.user_name}" has updated task "${task.task_name}" status to "${status}".`,
+        conn
+      );
+      
+      await conn.commit();
+      return res.json({ message: 'Task updated successfully' });
+    }
+
+    // Admin updates
+    const codes = assignee_codes ? [...new Set(assignee_codes)] : (owner_code ? [owner_code] : null);
+    let assigneeIds = null;
+    if (codes) {
+      if (codes.length) {
+        const [rows] = await conn.query(`SELECT id, unique_code FROM employees WHERE unique_code IN (${codes.map(() => '?').join(',')})`, codes);
+        if (rows.length !== codes.length) return res.status(400).json({ error: 'One or more assignees not found' });
+        assigneeIds = rows.map((r) => r.id);
+      } else {
+        assigneeIds = [];
+      }
+    }
+
+    await conn.beginTransaction();
+    const updateParams = [task_name, description || null, list, toDate(start_date), toDate(due_date), priority || 'none', status, percent_complete ?? (['completed', 'closed'].includes(status) ? 100 : 0), id];
+    if (assigneeIds !== null) {
+      await conn.query('UPDATE tasks SET task_name=?,description=?,task_list_id=?,start_date=?,due_date=?,priority=?,status=?,percent_complete=?,owner_id=? WHERE id=?', [...updateParams.slice(0, 8), assigneeIds[0] ?? null, id]);
     } else {
-      assigneeIds = [];
+      await conn.query('UPDATE tasks SET task_name=?,description=?,task_list_id=?,start_date=?,due_date=?,priority=?,status=?,percent_complete=? WHERE id=?', updateParams);
     }
-  }
+    
+    if (assigneeIds !== null) {
+      await conn.query('DELETE FROM task_assignees WHERE task_id=?', [id]);
+      if (assigneeIds.length) {
+        await conn.query(`INSERT INTO task_assignees (task_id, employee_id) VALUES ${assigneeIds.map(() => '(?,?)').join(',')}`, assigneeIds.flatMap((empId) => [id, empId]));
+        for (const empId of assigneeIds) {
+          await conn.query('INSERT IGNORE INTO project_users (project_id, employee_id, project_role, portal_role) VALUES (?, ?, ?, ?)', [task.project_id, empId, 'Developer', 'Employee']);
+        }
+      }
+    }
+    
+    // Trigger notification triggers for Admin workflow
+    const wasPending = (task.status === 'pending' && task.assignee_count === 0);
+    
+    if (wasPending) {
+      // Approved / Assigned: status set to open/pending with assignees
+      if (status === 'open' && assigneeIds && assigneeIds.length > 0) {
+        await notifyTaskClient(id, 'Task Approved', `Your task request "${task_name}" has been approved by the Admin.`, conn);
+        await notifyTaskAssignees(id, 'New Task Assigned', `You have been assigned to task "${task_name}".`, null, conn);
+      } 
+      // Rejected: status set to closed with no assignees
+      else if (status === 'closed' && (!assigneeIds || assigneeIds.length === 0)) {
+        await notifyTaskClient(id, 'Task Rejected', `Your task request "${task_name}" has been rejected by the Admin.`, conn);
+      }
+    } else {
+      // Notify assignees of priority/due date updates
+      if (priority && priority !== task.priority) {
+        await notifyTaskAssignees(id, 'Task Priority Changed', `Priority for task "${task_name}" was updated to ${priority}.`, null, conn);
+      }
+      if (due_date && toDate(due_date) !== toDate(task.due_date)) {
+        await notifyTaskAssignees(id, 'Task Due Date Changed', `Due date for task "${task_name}" was updated to ${toDate(due_date)}.`, null, conn);
+      }
+    }
 
-  await conn.beginTransaction();
-  const updateParams = [task_name, description || null, list, toDate(start_date), toDate(due_date), priority || 'none', status, percent_complete ?? (['completed', 'closed'].includes(status) ? 100 : 0), id];
-  if (assigneeIds !== null) {
-    await conn.query('UPDATE tasks SET task_name=?,description=?,task_list_id=?,start_date=?,due_date=?,priority=?,status=?,percent_complete=?,owner_id=? WHERE id=?', [...updateParams.slice(0, 8), assigneeIds[0] ?? null, id]);
-  } else {
-    await conn.query('UPDATE tasks SET task_name=?,description=?,task_list_id=?,start_date=?,due_date=?,priority=?,status=?,percent_complete=? WHERE id=?', updateParams);
-  }
-  if (assigneeIds !== null) {
-    await conn.query('DELETE FROM task_assignees WHERE task_id=?', [id]);
-    if (assigneeIds.length) {
-      await conn.query(`INSERT INTO task_assignees (task_id, employee_id) VALUES ${assigneeIds.map(() => '(?,?)').join(',')}`, assigneeIds.flatMap((empId) => [id, empId]));
+    await conn.commit();
+    res.json({message:'Task updated successfully'}); } catch(err){await conn.rollback();console.error(err);res.status(500).json({error:'Failed to update task'})} finally{conn.release()} });
+router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async(req,res)=>{
+  const {status}=req.body;
+  if(!validStatuses.has(status)) return res.status(400).json({error:'status must be open, pending, in_progress, completed, or closed'});
+  
+  try {
+    const id = req.taskId;
+    
+    // Fetch task details for name and client notify
+    const [[task]] = await pool.query('SELECT task_name, status FROM tasks WHERE id = ?', [id]);
+    if (!task) return res.status(404).json({ error: 'Task not found' });
+
+    // Validate employee assignment
+    if (req.user.role === 'employee') {
+      const [assigned] = await pool.query('SELECT 1 FROM task_assignees WHERE task_id = ? AND employee_id = ?', [id, req.user.employee_id]);
+      if (assigned.length === 0) {
+        return res.status(403).json({ error: 'Forbidden: You are not assigned to this task' });
+      }
     }
+
+    const [r] = await pool.query('UPDATE tasks SET status=?,percent_complete=IF(? IN (\'completed\',\'closed\'),100,percent_complete) WHERE id=?',[status,status,id]);
+    if(!r.affectedRows)return res.status(404).json({error:'Task not found'});
+    
+    // Trigger notifications for status updates
+    if (status !== task.status) {
+      const userName = req.user.user_name;
+      if (status === 'in_progress') {
+        await notifyTaskClient(id, 'Task Started', `Work has started on task "${task.task_name}" by employee "${userName}".`);
+        await notifyAdmins('Task Started', `Employee "${userName}" has started work on task "${task.task_name}".`);
+      } else if (status === 'completed') {
+        await notifyTaskClient(id, 'Task Completed', `Task "${task.task_name}" has been completed!`);
+        await notifyAdmins('Task Completed', `Employee "${userName}" has completed task "${task.task_name}".`);
+      } else {
+        await notifyTaskClient(id, 'Task Status Updated', `Status of task "${task.task_name}" was updated to "${status}".`);
+        await notifyAdmins('Task Status Updated', `User "${userName}" updated status of task "${task.task_name}" to "${status}".`);
+      }
+    }
+
+    res.json({message:'Task status updated successfully'});
+  } catch(err){
+    console.error(err);
+    res.status(500).json({error:'Failed to update task status'});
   }
-  await conn.commit();
-  res.json({message:'Task updated successfully'}); } catch(err){await conn.rollback();console.error(err);res.status(500).json({error:'Failed to update task'})} finally{conn.release()} });
-router.patch('/:taskCode/status', verifyToken, async(req,res)=>{const {status}=req.body;if(!validStatuses.has(status))return res.status(400).json({error:'status must be open, pending, in_progress, completed, or closed'});try{const[r]=await pool.query('UPDATE tasks SET status=?,percent_complete=IF(? IN (\'completed\',\'closed\'),100,percent_complete) WHERE unique_code=?',[status,status,req.params.taskCode]);if(!r.affectedRows)return res.status(404).json({error:'Task not found'});res.json({message:'Task status updated successfully'});}catch(err){console.error(err);res.status(500).json({error:'Failed to update task status'})}});
-router.delete('/:taskCode',verifyToken,requireRole('admin'),async(req,res)=>{try{const[r]=await pool.query('DELETE FROM tasks WHERE unique_code=?',[req.params.taskCode]);if(!r.affectedRows)return res.status(404).json({error:'Task not found'});res.json({message:'Task deleted successfully'});}catch(err){console.error(err);res.status(500).json({error:'Failed to delete task'})}});
-router.post('/:taskCode/files',verifyToken,requireRole('admin'),upload.single('file'),async(req,res)=>{if(!req.file)return res.status(400).json({error:'No file uploaded'});try{const id=await taskId(req.params.taskCode);if(!id)return res.status(404).json({error:'Task not found'});const unique_code=makeUniqueCode();const file_path=`/uploads/tasks/${req.file.filename}`;await pool.query('INSERT INTO task_files (unique_code,task_id,file_name,file_path,mime_type,file_size) VALUES (?,?,?,?,?,?)',[unique_code,id,req.file.originalname,file_path,req.file.mimetype,req.file.size]);res.status(201).json({message:'File uploaded successfully',file:{unique_code,file_name:req.file.originalname,file_path,mime_type:req.file.mimetype,file_size:req.file.size}});}catch(err){console.error(err);res.status(500).json({error:'Failed to upload file'})}});
-router.delete('/:taskCode/files/:fileCode',verifyToken,requireRole('admin'),async(req,res)=>{try{const[[file]]=await pool.query('SELECT f.file_path FROM task_files f JOIN tasks t ON t.id=f.task_id WHERE f.unique_code=? AND t.unique_code=?',[req.params.fileCode,req.params.taskCode]);if(!file)return res.status(404).json({error:'File not found'});await pool.query('DELETE FROM task_files WHERE unique_code=?',[req.params.fileCode]);fs.unlink(path.resolve(`.${file.file_path}`),()=>{});res.json({message:'File removed successfully'});}catch(err){console.error(err);res.status(500).json({error:'Failed to remove file'})}});
+});
+router.delete('/:taskCode', verifyToken, requireRole('admin', 'client'), checkTaskAccess, async (req, res) => {
+  const isClient = req.user.role === 'client';
+  const id = req.taskId;
+  
+  try {
+    const [[task]] = await pool.query(
+      'SELECT status, task_name, (SELECT COUNT(*) FROM task_assignees WHERE task_id = tasks.id) AS assignee_count FROM tasks WHERE id = ?',
+      [id]
+    );
+    if (!task) return res.status(404).json({ error: 'Task not found' });
+    
+    if (isClient) {
+      if (task.status !== 'pending' || task.assignee_count > 0) {
+        return res.status(403).json({ error: 'Forbidden: You cannot delete this task after it has been approved/assigned by Admin' });
+      }
+      
+      await notifyAdmins(
+        'Client Task Request Deleted',
+        `Client "${req.user.user_name}" has deleted task request "${task.task_name}".`
+      );
+    }
+    
+    const [r] = await pool.query('DELETE FROM tasks WHERE id = ?', [id]);
+    if (!r.affectedRows) return res.status(404).json({ error: 'Task not found' });
+    res.json({ message: 'Task deleted successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to delete task' });
+  }
+});
+router.post('/:taskCode/files',verifyToken,checkTaskAccess,upload.single('file'),async(req,res)=>{if(!req.file)return res.status(400).json({error:'No file uploaded'});try{const id=req.taskId;const unique_code=makeUniqueCode();const file_path=`/uploads/tasks/${req.file.filename}`;
+    await pool.query('INSERT INTO task_files (unique_code,task_id,file_name,file_path) VALUES (?,?,?,?)',[unique_code,id,req.file.originalname,file_path]);
+
+    const [[taskInfo]] = await pool.query('SELECT task_name FROM tasks WHERE id = ?', [id]);
+    const taskName = taskInfo?.task_name || 'Task';
+    const userName = req.user.user_name;
+
+    if (req.user.role === 'employee') {
+      await notifyAdmins('Employee Uploaded Attachment', `Employee "${userName}" uploaded "${req.file.originalname}" to task "${taskName}".`);
+      await notifyTaskClient(id, 'Employee Uploaded Attachment', `Employee "${userName}" uploaded "${req.file.originalname}" to task "${taskName}".`);
+    } else if (req.user.role === 'client') {
+      await notifyAdmins('Client Uploaded Attachment', `Client "${userName}" uploaded "${req.file.originalname}" to task "${taskName}".`);
+      await notifyTaskAssignees(id, 'Client Uploaded Attachment', `Client "${userName}" uploaded "${req.file.originalname}" to task "${taskName}".`);
+    } else if (req.user.user_type === 'admin') {
+      await notifyTaskClient(id, 'Admin Uploaded Attachment', `Admin "${userName}" uploaded "${req.file.originalname}" to task "${taskName}".`);
+      await notifyTaskAssignees(id, 'Admin Uploaded Attachment', `Admin "${userName}" uploaded "${req.file.originalname}" to task "${taskName}".`);
+    }
+
+    res.status(201).json({message:'File uploaded successfully',file:{unique_code,file_name:req.file.originalname,file_path}});}catch(err){console.error(err);res.status(500).json({error:'Failed to upload file'})}});
+router.delete('/:taskCode/files/:fileCode',verifyToken,requireRole('admin','employee'),checkTaskAccess,async(req,res)=>{try{const[[file]]=await pool.query('SELECT f.file_path FROM task_files f JOIN tasks t ON t.id=f.task_id WHERE f.unique_code=? AND t.id=?',[req.params.fileCode,req.taskId]);if(!file)return res.status(404).json({error:'File not found'});await pool.query('DELETE FROM task_files WHERE unique_code=?',[req.params.fileCode]);fs.unlink(path.resolve(`.${file.file_path}`),()=>{});res.json({message:'File removed successfully'});}catch(err){console.error(err);res.status(500).json({error:'Failed to remove file'})}});
+
+router.get('/:taskCode/comments', verifyToken, checkTaskAccess, async (req, res) => {
+  try {
+    const id = req.taskId;
+    const [rows] = await pool.query(
+      `SELECT tc.unique_code, tc.comment_text, tc.created_at,
+              COALESCE(e.unique_code, cl.unique_code) AS employee_code,
+              COALESCE(CONCAT(e.first_name, ' ', e.last_name), CONCAT(cl.first_name, ' ', cl.last_name), 'System') AS employee_name
+       FROM task_comments tc
+       LEFT JOIN employees e ON e.id = tc.employee_id
+       LEFT JOIN clients cl ON cl.id = tc.client_id
+       WHERE tc.task_id = ?
+       ORDER BY tc.created_at DESC`,
+      [id]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to fetch comments' });
+  }
+});
+
+router.post('/:taskCode/comments', verifyToken, checkTaskAccess, async (req, res) => {
+  const { comment_text } = req.body;
+  if (!comment_text) return res.status(400).json({ error: 'Comment text is required' });
+  try {
+    const id = req.taskId;
+    const unique_code = makeUniqueCode();
+    
+    if (req.user.role === 'client') {
+      await pool.query(
+        `INSERT INTO task_comments (unique_code, task_id, comment_text, employee_id, client_id) VALUES (?, ?, ?, NULL, ?)`,
+        [unique_code, id, comment_text, req.user.client_id]
+      );
+    } else {
+      const employeeId = await findEmployeeId(req.user.user_code);
+      if (!employeeId) return res.status(400).json({ error: 'Employee profile not found' });
+      await pool.query(
+        `INSERT INTO task_comments (unique_code, task_id, comment_text, employee_id, client_id) VALUES (?, ?, ?, ?, NULL)`,
+        [unique_code, id, comment_text, employeeId]
+      );
+    }
+
+    const [[taskInfo]] = await pool.query('SELECT task_name FROM tasks WHERE id = ?', [id]);
+    const taskName = taskInfo?.task_name || 'Task';
+    const userName = req.user.user_name;
+
+    if (req.user.role === 'client') {
+      await notifyAdmins('Client Comment on Task', `Client "${userName}" commented on task "${taskName}".`);
+      await notifyTaskAssignees(id, 'Client Comment on Task', `Client "${userName}" commented on task "${taskName}".`);
+    } else if (req.user.role === 'employee') {
+      await notifyAdmins('Employee Comment on Task', `Employee "${userName}" commented on task "${taskName}".`);
+      await notifyTaskClient(id, 'Employee Comment on Task', `Employee "${userName}" commented on task "${taskName}".`);
+      await notifyTaskAssignees(id, 'Employee Comment on Task', `Employee "${userName}" commented on task "${taskName}".`, req.user.id);
+    } else if (req.user.user_type === 'admin') {
+      await notifyTaskClient(id, 'Admin Comment on Task', `Admin "${userName}" commented on task "${taskName}".`);
+      await notifyTaskAssignees(id, 'Admin Comment on Task', `Admin "${userName}" commented on task "${taskName}".`);
+    }
+
+    res.status(201).json({ message: 'Comment added successfully', comment: { unique_code } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to add comment' });
+  }
+});
+
 export default router;
