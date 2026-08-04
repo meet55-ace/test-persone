@@ -3,64 +3,13 @@ import { api } from "./api";
 import type { ActiveTask, ProjectDashboard } from "@/types/project-dashboard";
 
 import type {
-<<<<<<< HEAD
-  Project,
-  ProjectStatus,
-=======
   Project,
   ProjectStatus,
   ProjectUser,
->>>>>>> 8656ce9a69e2a2da9654639d085c21a97fae2513
 } from "@/types/project";
 import { ProjectDocument } from "@/types/project-document";
 
 type ProjectPayload = {
-<<<<<<< HEAD
-  name: string;
-  description: string;
-  owner_code: string;
-  start_date: string;
-  end_date: string;
-};
-
-export async function getProjects() {
-  return api<Project[]>("/projects", {
-    method: "GET",
-  });
-}
-
-export async function getProject(
-  uniqueCode: string,
-) {
-  return api<Project>(
-    `/projects/${uniqueCode}`,
-    {
-      method: "GET",
-    },
-  );
-}
-
-export async function addProject(
-  data: ProjectPayload,
-) {
-  return api("/projects", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
-}
-
-export async function updateProject(
-  uniqueCode: string,
-  data: ProjectPayload,
-) {
-  return api(
-    `/projects/${uniqueCode}`,
-    {
-      method: "PUT",
-      body: JSON.stringify(data),
-    },
-  );
-=======
   name: string;
   description: string;
   owner_code: string;
@@ -92,36 +41,12 @@ export async function updateProject(uniqueCode: string, data: ProjectPayload) {
     method: "PUT",
     body: JSON.stringify(data),
   });
->>>>>>> 8656ce9a69e2a2da9654639d085c21a97fae2513
 }
 
 export async function updateProjectStatus(
   uniqueCode: string,
   status: ProjectStatus,
 ) {
-<<<<<<< HEAD
-  return api(
-    `/projects/${uniqueCode}/status`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({
-        status,
-      }),
-    },
-  );
-}
-
-export async function deleteProject(
-  uniqueCode: string,
-) {
-  return api(
-    `/projects/${uniqueCode}`,
-    {
-      method: "DELETE",
-    },
-  );
-}
-=======
   return api(`/projects/${uniqueCode}/status`, {
     method: "PATCH",
     body: JSON.stringify({
@@ -195,4 +120,3 @@ export async function deleteProjectDocument(
     },
   );
 }
->>>>>>> 8656ce9a69e2a2da9654639d085c21a97fae2513
