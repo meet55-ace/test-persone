@@ -211,19 +211,9 @@ export default function TaskTable({
                     >
                       {task.task_name}
                     </Link>
-                    {(task.client_company_name || task.client_name) && (
-                      <span className="task-client-badge" style={{ 
-                        display: "inline-block",
-                        fontSize: "10.5px", 
-                        color: "#15b4ef", 
-                        backgroundColor: "rgba(21, 180, 239, 0.1)", 
-                        border: "1px solid rgba(21, 180, 239, 0.2)",
-                        borderRadius: "4px",
-                        padding: "2px 6px",
-                        marginTop: "4px", 
-                        fontWeight: 600 
-                      }}>
-                        Client: {task.client_name || "Unknown Client"}{task.client_company_name ? ` (${task.client_company_name})` : ""}
+                    {!isClient && !isEmployee && (task.client_username || task.client_name) && (
+                      <span className="task-client-badge">
+                        Client: @{task.client_username || task.client_name}
                       </span>
                     )}
                   </td>
@@ -239,8 +229,8 @@ export default function TaskTable({
 
                   <td>
                     <AssigneeCell
-                      assignees={isClient ? [] : task.assignees}
-                      ownerName={isClient ? "—" : task.owner_name}
+                      assignees={isClient ? ((task.assignees && task.assignees.length > 0) || task.owner_name ? [{ unique_code: "dev", name: "Dev" }] : []) : task.assignees}
+                      ownerName={isClient ? (task.owner_name ? "Dev" : "—") : task.owner_name}
                       onClick={isClient ? undefined : () => onAssignClick(task)}
                     />
                   </td>

@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import TaskFilters from "./TaskFilters";
 import TaskTable from "./TaskTable";
 import TaskPagination from "./TaskPagination";
+import TaskViewDropdown from "./TaskViewDropdown";
 import AssignEmployeeModal from "./AssignEmployeeModal";
 import DeleteTaskModal from "./DeleteTaskModal";
 import TaskListDrawer from "./TaskListDrawer";
@@ -42,7 +43,8 @@ export default function TaskManager({
 }: Props) {
     const { user } = useAuth();
     const isClient = user?.role === "client";
-    const isEmployee = user?.user_type === "user";
+    const isPm = user?.role === "pm" || user?.role === "project_manager";
+    const isEmployee = (user?.user_type === "user" || user?.role === "employee") && !isPm && !isClient && user?.user_type !== "admin";
 
     if (!projectCode) {
         return (
@@ -576,15 +578,10 @@ function AllTasksView({
                             {projectCode ? "Project Tasks" : "Tasks"}
                         </h1>
 
-                        <button
-                            type="button"
-                            className="task-view-mode"
-                            style={{ textTransform: "capitalize" }}
-                        >
-                            {projectCode
-                                ? "Current Project"
-                                : (filters.status === "all" ? "All Tasks" : `${filters.status.replace("_", " ")} Tasks`)}
-                        </button>
+                        <TaskViewDropdown
+                            currentStatus={filters.status}
+                            onSelectStatus={(st) => updateFilters({ status: st })}
+                        />
                     </div>
 
                     <div className="task-toolbar">

@@ -3,7 +3,7 @@ import pool from '../../db.js';
 import { verifyToken, requireRole } from '../../middleware/auth.js';
 import { findEmployeeId, findIdByCode } from './projectHelpers.js';
 const router = Router();
-const statuses = new Set(['open', 'pending', 'in_progress', 'completed', 'closed', 'all']);
+const statuses = new Set(['open', 'pending', 'in_progress', 'closed', 'all']);
 const sortColumns = { id: 't.id', due_date: 't.due_date', start_date: 't.start_date', priority: 't.priority', status: 't.status', task_name: 't.task_name', project_name: 'p.name' };
 
 // GET /api/tasks - cross-project task listing (all projects, all tasks) for the global "Tasks" menu.
@@ -26,9 +26,9 @@ router.get('/', verifyToken, requireRole('admin', 'employee', 'client', 'user', 
     const params = [];
 
     if (req.user.role === 'client') {
-      conditions.push('p.client_id = ? AND t.client_id = ?');
-      params.push(req.user.client_id, req.user.client_id);
-    } else if (req.user.user_type === 'user') {
+      conditions.push('(p.client_id = ? OR p.id IN (SELECT pc.project_id FROM project_clients pc WHERE pc.client_id = ?)) AND t.client_id = ?');
+      params.push(req.user.client_id, req.user.client_id, req.user.client_id);
+    } else if (req.user.user_type === 'user' || req.user.role === 'employee') {
       conditions.push('t.id IN (SELECT ta.task_id FROM task_assignees ta WHERE ta.employee_id = (SELECT id FROM employees WHERE unique_code = ?))');
       params.push(req.user.user_code);
     }
@@ -48,7 +48,7 @@ router.get('/', verifyToken, requireRole('admin', 'employee', 'client', 'user', 
     }
 
     const whereClause = conditions.join(' AND ');
-    const fromClause = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id LEFT JOIN clients cl ON cl.id=t.client_id WHERE ${whereClause}`;
+    const fromClause = `FROM tasks t LEFT JOIN projects p ON p.id=t.project_id LEFT JOIN task_lists tl ON tl.id=t.task_list_id LEFT JOIN employees e ON e.id=t.owner_id LEFT JOIN clients cl ON cl.id=t.client_id LEFT JOIN user u_cl ON u_cl.user_code = cl.unique_code WHERE ${whereClause}`;
 
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total ${fromClause}`, params);
 
@@ -60,16 +60,41 @@ router.get('/', verifyToken, requireRole('admin', 'employee', 'client', 'user', 
         t.start_date,t.due_date,t.priority,t.status,t.percent_complete,t.id AS task_id,
         e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
         cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
+        u_cl.user_name AS client_username,
         (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
          FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json
        ${fromClause} ORDER BY ${orderCol} ${orderDir} LIMIT ? OFFSET ?`,
       [...params, limitNum, offset]
     );
 
-    const data = rows.map(({ assignees_json, ...row }) => ({
-      ...row,
-      assignees: assignees_json ? JSON.parse(assignees_json) : [],
-    }));
+    const data = rows.map(({ assignees_json, ...row }) => {
+      let parsedAssignees = assignees_json ? JSON.parse(assignees_json) : [];
+      let ownerName = row.owner_name;
+      let clientName = row.client_name;
+      let clientCompany = row.client_company_name;
+      let clientUsername = row.client_username || row.client_name;
+
+      if (req.user.role === 'client') {
+        if (parsedAssignees.length > 0 || ownerName) {
+          parsedAssignees = [{ unique_code: 'dev', name: 'Dev' }];
+          ownerName = 'Dev';
+        }
+      } else if (req.user.role === 'employee' || req.user.user_type === 'user') {
+        if (clientName || row.client_unique_code) {
+          clientName = 'Client assign';
+          clientCompany = null;
+        }
+      }
+
+      return {
+        ...row,
+        client_name: clientName,
+        client_company_name: clientCompany,
+        client_username: clientUsername,
+        owner_name: ownerName,
+        assignees: parsedAssignees,
+      };
+    });
 
     res.json({
       data,

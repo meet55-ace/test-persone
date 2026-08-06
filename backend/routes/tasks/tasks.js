@@ -40,7 +40,7 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024,
   },
 });
-const validStatuses = new Set(['open', 'pending', 'in_progress', 'completed', 'closed']);
+const validStatuses = new Set(['open', 'pending', 'in_progress', 'closed']);
 // MySQL DATE column expects YYYY-MM-DD. If the frontend sends a UTC ISO
 // timestamp for an IST calendar date (e.g. "2026-07-31T18:30:00.000Z" for
 // 1 Aug 2026 00:00 IST), slicing the raw string gives the WRONG date
@@ -119,20 +119,24 @@ router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'user', 'empl
     if (task_list_code && !list) return res.status(400).json({
       error: 'Task list not found'
     });
-    // Clients cannot assign tasks; ignore input assignees/owners
-    const codes = isClient ? [] : [...new Set(assignee_codes?.length ? assignee_codes : (owner_code ? [owner_code] : []))];
+    // Clients cannot specify assignees; automatically assign ALL project users
     let assigneeIds = [];
-    if (codes.length) {
-      const [rows] = await conn.query(`SELECT id, unique_code FROM employees WHERE unique_code IN (${codes.map(() => '?').join(',')})`, codes);
-      if (rows.length !== codes.length) return res.status(400).json({
-        error: 'One or more assignees not found'
-      });
-      assigneeIds = rows.map((r) => r.id);
+    if (isClient) {
+      const [puRows] = await conn.query('SELECT DISTINCT employee_id FROM project_users WHERE project_id = ?', [req.projectId]);
+      assigneeIds = puRows.map((r) => r.employee_id);
+    } else {
+      const codes = [...new Set(assignee_codes?.length ? assignee_codes : (owner_code ? [owner_code] : []))];
+      if (codes.length) {
+        const [rows] = await conn.query(`SELECT id, unique_code FROM employees WHERE unique_code IN (${codes.map(() => '?').join(',')})`, codes);
+        if (rows.length !== codes.length) return res.status(400).json({
+          error: 'One or more assignees not found'
+        });
+        assigneeIds = rows.map((r) => r.id);
+      }
     }
     const unique_code = makeUniqueCode();
     await conn.beginTransaction();
-    // Clients' tasks are unassigned initially
-    const ownerId = isClient ? null : (assigneeIds[0] ?? null);
+    const ownerId = assigneeIds[0] ?? null;
     const finalStartDate = isClient ? null : toDate(start_date);
     const finalDueDate = isClient ? null : toDate(due_date);
     const finalPriority = isClient ? 'none' : (priority || 'none');
@@ -153,6 +157,9 @@ router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'user', 'empl
         [proj]
       ] = await conn.query('SELECT name FROM projects WHERE id = ?', [req.projectId]);
       await notifyAdmins('New Client Task Request', `Client "${req.user.user_name}" has requested a new task "${task_name}" under project "${proj.name}".`, conn);
+      if (assigneeIds.length) {
+        await notifyTaskAssignees(result.insertId, 'New Task Assigned', `You have been assigned to client task "${task_name}".`, null, conn);
+      }
     } else if (assigneeIds.length) {
       await notifyTaskAssignees(result.insertId, 'New Task Assigned', `You have been assigned to task "${task_name}".`, null, conn);
     }
@@ -180,6 +187,7 @@ router.get('/', verifyToken, async (req, res) => {
                       e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
                       t.id AS task_id, p.project_code, p.unique_code AS project_unique_code, p.name AS project_name,
                       cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
+                      u_cl.user_name AS client_username,
                       (SELECT CONCAT('[',GROUP_CONCAT(JSON_OBJECT('unique_code',emp.unique_code,'name',CONCAT(emp.first_name,' ',emp.last_name)) SEPARATOR ','),']')
                        FROM task_assignees ta JOIN employees emp ON emp.id=ta.employee_id WHERE ta.task_id=t.id) AS assignees_json
                FROM tasks t 
@@ -187,6 +195,7 @@ router.get('/', verifyToken, async (req, res) => {
                LEFT JOIN task_lists tl ON tl.id=t.task_list_id 
                LEFT JOIN employees e ON e.id=t.owner_id 
                LEFT JOIN clients cl ON cl.id=t.client_id
+               LEFT JOIN user u_cl ON u_cl.user_code = cl.unique_code
                WHERE t.project_id=?`;
     const params = [req.projectId];
     if (req.user.role === 'client') {
@@ -208,10 +217,34 @@ router.get('/', verifyToken, async (req, res) => {
     const data = rows.map(({
       assignees_json,
       ...row
-    }) => ({
-      ...row,
-      assignees: assignees_json ? JSON.parse(assignees_json) : [],
-    }));
+    }) => {
+      let parsedAssignees = assignees_json ? JSON.parse(assignees_json) : [];
+      let ownerName = row.owner_name;
+      let clientName = row.client_name;
+      let clientCompany = row.client_company_name;
+      let clientUsername = row.client_username || row.client_name;
+
+      if (req.user.role === 'client') {
+        if (parsedAssignees.length > 0 || ownerName) {
+          parsedAssignees = [{ unique_code: 'dev', name: 'Dev' }];
+          ownerName = 'Dev';
+        }
+      } else if (req.user.role === 'employee' || req.user.user_type === 'user') {
+        if (clientName || row.client_unique_code) {
+          clientName = 'Client assign';
+          clientCompany = null;
+        }
+      }
+
+      return {
+        ...row,
+        client_name: clientName,
+        client_company_name: clientCompany,
+        client_username: clientUsername,
+        owner_name: ownerName,
+        assignees: parsedAssignees,
+      };
+    });
     res.json(data);
   } catch (err) {
     console.error(err);
@@ -222,14 +255,33 @@ router.get('/', verifyToken, async (req, res) => {
 });
 router.get('/me', verifyToken, async (req, res) => {
   try {
-    const [rows] = await pool.query(`SELECT DISTINCT t.unique_code, t.task_name, t.status, t.start_date, t.due_date, t.percent_complete,
-                       p.unique_code AS project_unique_code, p.name AS project_name 
-       FROM tasks t 
-       JOIN projects p ON p.id = t.project_id 
-       JOIN task_assignees ta ON ta.task_id = t.id
-       WHERE ta.employee_id = ? 
-       ORDER BY t.due_date ASC`,
-      [req.user.employee_id]);
+    const userCode = req.user.user_code;
+    const [empRows] = await pool.query('SELECT id FROM employees WHERE unique_code = ? LIMIT 1', [userCode]);
+    const empId = empRows[0]?.id || 0;
+
+    let query = '';
+    let params = [];
+
+    if (req.user.role === 'pm' || req.user.role === 'project_manager') {
+      query = `SELECT DISTINCT t.unique_code, t.task_name, t.status, t.start_date, t.due_date, t.percent_complete,
+                      p.unique_code AS project_unique_code, p.name AS project_name 
+               FROM tasks t 
+               JOIN projects p ON p.id = t.project_id 
+               WHERE p.id IN (SELECT pu.project_id FROM project_users pu WHERE pu.employee_id = ?) OR p.owner_id = ?
+               ORDER BY t.due_date ASC`;
+      params = [empId, empId];
+    } else {
+      query = `SELECT DISTINCT t.unique_code, t.task_name, t.status, t.start_date, t.due_date, t.percent_complete,
+                      p.unique_code AS project_unique_code, p.name AS project_name 
+               FROM tasks t 
+               JOIN projects p ON p.id = t.project_id 
+               JOIN task_assignees ta ON ta.task_id = t.id
+               WHERE ta.employee_id = ? 
+               ORDER BY t.due_date ASC`;
+      params = [empId];
+    }
+
+    const [rows] = await pool.query(query, params);
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -247,18 +299,42 @@ router.get('/:taskCode', verifyToken, checkTaskAccess, async (req, res) => {
               p.project_code,p.unique_code AS project_unique_code,p.name AS project_name,
               tl.unique_code AS task_list_unique_code,tl.name AS task_list_name,
               e.unique_code AS owner_unique_code,CONCAT(e.first_name,' ',e.last_name) AS owner_name,
-              cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name
+              cl.unique_code AS client_unique_code, cl.company_name AS client_company_name, CONCAT(cl.first_name, ' ', IFNULL(cl.last_name, '')) AS client_name,
+              u_cl.user_name AS client_username
        FROM tasks t 
        JOIN projects p ON p.id=t.project_id 
        LEFT JOIN task_lists tl ON tl.id=t.task_list_id 
        LEFT JOIN employees e ON e.id=t.owner_id 
        LEFT JOIN clients cl ON cl.id=t.client_id
+       LEFT JOIN user u_cl ON u_cl.user_code = cl.unique_code
        WHERE t.id=?`,
       [id]);
     const [files] = await pool.query('SELECT unique_code,file_name,file_path,uploaded_at FROM task_files WHERE task_id=?', [id]);
-    const [assignees] = await pool.query(`SELECT e.unique_code, CONCAT(e.first_name,' ',e.last_name) AS name FROM task_assignees ta JOIN employees e ON e.id=ta.employee_id WHERE ta.task_id=? ORDER BY name`, [id]);
+    let [assignees] = await pool.query(`SELECT e.unique_code, CONCAT(e.first_name,' ',e.last_name) AS name FROM task_assignees ta JOIN employees e ON e.id=ta.employee_id WHERE ta.task_id=? ORDER BY name`, [id]);
+    
+    let ownerName = task.owner_name;
+    let clientName = task.client_name;
+    let clientCompany = task.client_company_name;
+    let clientUsername = task.client_username || task.client_name;
+
+    if (req.user.role === 'client') {
+      if (assignees.length > 0 || ownerName) {
+        assignees = [{ unique_code: 'dev', name: 'Dev' }];
+        ownerName = 'Dev';
+      }
+    } else if (req.user.role === 'employee' || req.user.user_type === 'user') {
+      if (clientName || task.client_unique_code) {
+        clientName = 'Client assign';
+        clientCompany = null;
+      }
+    }
+
     res.json({
       ...task,
+      client_name: clientName,
+      client_company_name: clientCompany,
+      client_username: clientUsername,
+      owner_name: ownerName,
       files,
       assignees
     });
@@ -624,7 +700,7 @@ router.delete(
 router.get('/:taskCode/comments', verifyToken, checkTaskAccess, async (req, res) => {
   try {
     const id = req.taskId;
-    const [rows] = await pool.query(`SELECT tc.unique_code, tc.comment_text, tc.created_at,
+    const [rows] = await pool.query(`SELECT tc.unique_code, tc.comment_text, tc.created_at, tc.client_id, tc.employee_id,
               COALESCE(e.unique_code, cl.unique_code) AS employee_code,
               COALESCE(CONCAT(e.first_name, ' ', e.last_name), CONCAT(cl.first_name, ' ', cl.last_name), 'System') AS employee_name
        FROM task_comments tc
@@ -633,7 +709,24 @@ router.get('/:taskCode/comments', verifyToken, checkTaskAccess, async (req, res)
        WHERE tc.task_id = ?
        ORDER BY tc.created_at DESC`,
       [id]);
-    res.json(rows);
+
+    const formatted = rows.map((r) => {
+      let name = r.employee_name;
+      if ((req.user.role === 'employee' || req.user.user_type === 'user') && r.client_id) {
+        name = 'Client assign';
+      } else if (req.user.role === 'client' && r.employee_id) {
+        name = 'Dev';
+      }
+      return {
+        unique_code: r.unique_code,
+        comment_text: r.comment_text,
+        created_at: r.created_at,
+        employee_code: r.employee_code,
+        employee_name: name,
+      };
+    });
+
+    res.json(formatted);
   } catch (err) {
     console.error(err);
     res.status(500).json({

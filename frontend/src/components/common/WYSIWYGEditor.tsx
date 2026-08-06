@@ -166,6 +166,7 @@ export default function WYSIWYGEditor({ value, onChange, placeholder, disabled =
         contentEditable={!disabled}
         onInput={handleInput}
         data-placeholder={placeholder}
+        data-empty={!value || value === "<br>" || value === "<p><br></p>" || value === "<p></p>"}
         style={{
           minHeight: "150px",
           outline: "none",

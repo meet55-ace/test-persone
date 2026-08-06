@@ -25,10 +25,18 @@ export async function login(
     body: JSON.stringify(credentials),
   });
 
-  setToken(response.token);
-  setUser(response.user);
+  const userData: User = {
+    ...response.user,
+    ...(credentials.password ? { password: credentials.password } : {}),
+  };
 
-  return response;
+  setToken(response.token);
+  setUser(userData);
+
+  return {
+    ...response,
+    user: userData,
+  };
 }
 
 export function logout() {

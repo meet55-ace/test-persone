@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 
 import useEmployees from "@/hooks/useEmployees";
 import EmployeeMultiSelect from "@/components/tasks/EmployeeMultiSelect";
-import { getProject, createProject, updateProject } from "@/lib/project";
+import { getProject, getProjectUsers, createProject, updateProject } from "@/lib/project";
 
 import WYSIWYGEditor from "@/components/common/WYSIWYGEditor";
 
@@ -37,6 +37,7 @@ export default function ProjectFormDrawer({
   const [endDate, setEndDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [loadingProject, setLoadingProject] = useState(false);
+  // const [ setProjectUsersLoading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -49,17 +50,21 @@ export default function ProjectFormDrawer({
       setEndDate("");
     } else if (mode === "edit" && projectCode) {
       setLoadingProject(true);
-      getProject(projectCode)
-        .then((proj) => {
+      // setProjectUsersLoading(true);
+
+      Promise.all([getProject(projectCode), getProjectUsers(projectCode)])
+        .then(([proj, users]) => {
           setName(proj.name || proj.project_name || "");
           setDescription(proj.description || "");
           setStartDate(proj.start_date ? proj.start_date.split("T")[0] : "");
           setEndDate(proj.end_date ? proj.end_date.split("T")[0] : "");
-          if (proj.owner_code) {
-            setAssigneeCodes([proj.owner_code]);
-          } else {
-            setAssigneeCodes([]);
+
+          const codes = users.map((user) => user.employee_code);
+          if (proj.owner_code && !codes.includes(proj.owner_code)) {
+            codes.unshift(proj.owner_code);
           }
+
+          setAssigneeCodes(codes);
         })
         .catch((err) => {
           console.error("Failed to load project details", err);
@@ -68,6 +73,7 @@ export default function ProjectFormDrawer({
         })
         .finally(() => {
           setLoadingProject(false);
+          // setProjectUsersLoading(false);
         });
     }
   }, [open, mode, projectCode, onClose]);

@@ -34,13 +34,15 @@ export default function EmployeeMultiSelect({
   const filteredEmployees = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return [];
+    if (!query) return employees;
 
     return employees.filter((employee) => {
       const fullName =
-        `${employee.first_name} ${employee.last_name}`.toLowerCase();
+        `${employee.first_name || ""} ${employee.last_name || ""}`.toLowerCase();
+      const username = (employee.user_name || "").toLowerCase();
+      const email = (employee.email || "").toLowerCase();
 
-      return fullName.includes(query);
+      return fullName.includes(query) || username.includes(query) || email.includes(query);
     });
   }, [employees, search]);
 
@@ -108,9 +110,8 @@ export default function EmployeeMultiSelect({
             setSearch(e.target.value);
             setOpen(true);
           }}
-          onFocus={() => {
-            if (search.trim().length > 0) setOpen(true);
-          }}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
           disabled={disabled || loading}
           style={{
             width: "100%",
@@ -147,8 +148,8 @@ export default function EmployeeMultiSelect({
         </div>
       )}
 
-      {/* Auto-suggestions popup (only when search query is typed) */}
-      {open && !disabled && search.trim().length > 0 && (
+      {/* Auto-suggestions popup */}
+      {open && !disabled && (
         <div className="employee-multi-select-dropdown">
           <div className="employee-multi-select-options">
             {filteredEmployees.length === 0 ? (

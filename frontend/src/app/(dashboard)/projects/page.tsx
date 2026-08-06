@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import PageHeader from "@/components/common/PageHeader";
 import ProjectFilters from "@/components/projects/ProjectFilters";
-import ProjectStats from "@/components/projects/ProjectStats";
 import ProjectTable from "@/components/projects/ProjectTable";
 import ProjectFormDrawer from "@/components/projects/ProjectFormDrawer";
+import ProjectAssignModal from "@/components/projects/ProjectAssignModal";
+import { X, Funnel, FolderKanban, ClipboardList } from "lucide-react";
 import { deleteProject } from "@/lib/project";
 
 import useProjects from "@/hooks/useProjects";
@@ -34,6 +35,16 @@ export default function ProjectsPage() {
   const [owner, setOwner] = useState("");
   const [sort, setSort] = useState("latest");
   const [projectDrawerOpen, setProjectDrawerOpen] = useState(false);
+  const [projectDrawerMode, setProjectDrawerMode] =
+    useState<"create" | "edit">("create");
+  const [projectToEdit, setProjectToEdit] =
+    useState<string>("");
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [assignProjectCode, setAssignProjectCode] =
+    useState<string>("");
+  const [assignProjectName, setAssignProjectName] =
+    useState<string>("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [deleteProjectData, setDeleteProjectData] =
     useState<Project | null>(null);
   const [deleteLoading, setDeleteLoading] =
@@ -43,6 +54,21 @@ export default function ProjectsPage() {
   ) => {
     setDeleteProjectData(project);
   };
+
+  const openEditProject = (project: Project) => {
+    setProjectDrawerMode("edit");
+    setProjectToEdit(project.unique_code);
+    setProjectDrawerOpen(true);
+  };
+
+  const openAssignProject = (project: Project) => {
+    setAssignProjectCode(project.unique_code);
+    setAssignProjectName(
+      project.project_name ?? project.name ?? project.unique_code,
+    );
+    setAssignModalOpen(true);
+  };
+
   const confirmDelete = async () => {
     if (!deleteProjectData) return;
 
@@ -93,10 +119,6 @@ export default function ProjectsPage() {
 
   const deactivatedCount = projects.filter(
     (project) => project.status === "deactivated",
-  ).length;
-
-  const completedCount = projects.filter(
-    (project) => project.status === "completed",
   ).length;
 
   const filteredProjects = [...projects]
@@ -167,50 +189,123 @@ export default function ProjectsPage() {
     <main className="project-page">
       <div className="container-custom">
         <PageHeader
-          breadcrumb="Project Management"
           title="Projects"
           subtitle="Plan, collaborate, and keep your team's work on track."
+          stats={
+            <div className="page-header-mini-stats">
+              <div className="mini-stat-card">
+                <div className="mini-stat-icon green">
+                  <FolderKanban size={16} />
+                </div>
+                <div>
+                  <strong>{projects.length}</strong>
+                  <span>Projects</span>
+                </div>
+              </div>
+              <div className="mini-stat-card">
+                <div className="mini-stat-icon blue">
+                  <ClipboardList size={16} />
+                </div>
+                <div>
+                  <strong>{projects.reduce(
+                    (total, project) =>
+                      total + (project.tasks?.total ?? 0),
+                    0,
+                  )}</strong>
+                  <span>Tasks</span>
+                </div>
+              </div>
+            </div>
+          }
           buttonText="New Project"
-          onButtonClick={() => setProjectDrawerOpen(true)}
+          onButtonClick={() => {
+            setProjectDrawerMode("create");
+            setProjectToEdit("");
+            setProjectDrawerOpen(true);
+          }}
           showButton={isAdmin}
+          extraAction={
+            <button
+              type="button"
+              className="page-header-icon-button"
+              title="Filter Projects"
+              onClick={() => setFiltersOpen(true)}
+            >
+              <Funnel size={18} />
+            </button>
+          }
         />
 
-        <ProjectStats
-          totalProjects={projects.length}
-          openTasks={projects.reduce(
-            (total, project) =>
-              total + (project.tasks?.total ?? 0),
-            0,
-          )}
-        />
+        {filtersOpen && (
+          <button
+            type="button"
+            className="project-filter-backdrop"
+            onClick={() => setFiltersOpen(false)}
+          />
+        )}
 
-        <ProjectFilters
-          search={search}
-          setSearch={setSearch}
-          status={status}
-          setStatus={setStatus}
-          owner={owner}
-          setOwner={setOwner}
-          sort={sort}
-          setSort={setSort}
-          owners={owners}
-          activeCount={activeCount}
-          deactivatedCount={deactivatedCount}
-          completedCount={completedCount}
-        />
+        <aside
+          className={`project-filter-drawer${
+            filtersOpen ? " open" : ""
+          }`}
+        >
+          <div className="project-filter-drawer-header">
+            <div>
+              <h2>Filters</h2>
+              <span>Refine project list</span>
+            </div>
+            <button
+              type="button"
+              className="page-header-icon-button"
+              onClick={() => setFiltersOpen(false)}
+              title="Close filters"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <ProjectFilters
+            search={search}
+            setSearch={setSearch}
+            status={status}
+            setStatus={setStatus}
+            owner={owner}
+            setOwner={setOwner}
+            sort={sort}
+            setSort={setSort}
+            owners={owners}
+            activeCount={activeCount}
+            deactivatedCount={deactivatedCount}
+          />
+        </aside>
 
         <ProjectTable
           projects={filteredProjects}
           loading={loading}
+          isClient={user?.role === "client"}
           onStatusChange={handleStatusChange}
           onDelete={handleDelete}
+          onEditClick={isAdmin ? openEditProject : undefined}
+          onAssignClick={isAdmin ? openAssignProject : undefined}
         />
       </div>
 
+      <ProjectAssignModal
+        open={assignModalOpen}
+        projectCode={assignProjectCode}
+        projectName={assignProjectName}
+        onClose={() => setAssignModalOpen(false)}
+        onSaved={refetch}
+      />
+
       <ProjectFormDrawer
         open={projectDrawerOpen}
-        mode="create"
-        onClose={() => setProjectDrawerOpen(false)}
+        mode={projectDrawerMode}
+        projectCode={projectToEdit}
+        onClose={() => {
+          setProjectDrawerOpen(false);
+          setProjectToEdit("");
+        }}
         onSaved={refetch}
       />
 

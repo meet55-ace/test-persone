@@ -21,7 +21,6 @@ type Props = {
 
   activeCount: number;
   deactivatedCount: number;
-  completedCount: number;
 };
 
 export default function ProjectFilters({
@@ -36,7 +35,6 @@ export default function ProjectFilters({
   owners,
   activeCount,
   deactivatedCount,
-  completedCount,
 }: Props) {
   return (
     <div className="project-filters">
@@ -60,11 +58,7 @@ export default function ProjectFilters({
         }
       >
         <option value="">
-          All Status (
-          {activeCount +
-            deactivatedCount +
-            completedCount}
-          )
+          All Status
         </option>
 
         <option value="active">
@@ -76,7 +70,7 @@ export default function ProjectFilters({
         </option>
 
         <option value="completed">
-          Completed ({completedCount})
+          Completed
         </option>
       </select>
 

@@ -8,6 +8,8 @@ import { getProjectUsers } from "@/lib/project";
 import { api } from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
 
+import DeleteConfirmationModal from "./DeleteConfirmationModal";
+
 import type { ProjectUser } from "@/types/project";
 import type { Employee } from "@/types/employee";
 
@@ -57,7 +59,7 @@ export default function ProjectUsersTable({
   const filteredUsers = useMemo(() => {
     const term = search.toLowerCase().trim();
     return users.filter((u) =>
-      `${u.user_name} ${u.email_id} ${u.project_role || ""} ${u.role || ""}`
+      `${u.full_name || u.user_name} ${u.username || ""} ${u.email_id || ""} ${u.project_role || ""}`
         .toLowerCase()
         .includes(term),
     );
@@ -111,20 +113,32 @@ export default function ProjectUsersTable({
     }
   };
 
-  const handleUnassignUser = async (employeeCode: string, userName: string) => {
-    if (!confirm(`Are you sure you want to remove user "${userName}" from this project?`)) {
-      return;
-    }
+  // Delete user modal state
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<{ code: string; name: string } | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
+  const openDeleteModal = (code: string, name: string) => {
+    setUserToDelete({ code, name });
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return;
     try {
-      await api(`/projects/${projectCode}/users/${employeeCode}`, {
+      setDeleteLoading(true);
+      await api(`/projects/${projectCode}/users/${userToDelete.code}`, {
         method: "DELETE",
       });
       toast.success("User removed from project.");
+      setDeleteModalOpen(false);
+      setUserToDelete(null);
       fetchUsers();
     } catch (err) {
       console.error(err);
       toast.error("Failed to remove user from project.");
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -165,10 +179,9 @@ export default function ProjectUsersTable({
         <table className="project-users-table">
           <thead>
             <tr>
-              <th>User Name</th>
+              <th>Full Name</th>
+              <th>Username</th>
               <th>Email</th>
-              <th>Project Role</th>
-              <th>Portal Role</th>
               <th>Role</th>
               {isAdmin && <th>Action</th>}
             </tr>
@@ -176,36 +189,64 @@ export default function ProjectUsersTable({
 
           <tbody>
             {filteredUsers.length > 0 ? (
-              filteredUsers.map((u) => (
-                <tr key={u.employee_code}>
-                  <td className="name">{u.user_name}</td>
-                  <td>{u.email_id}</td>
-                  <td>
-                    <span className="role-badge">{u.project_role}</span>
-                  </td>
-                  <td>
-                    <span className="portal-role-badge">{u.portal_role}</span>
-                  </td>
-                  <td>{u.role}</td>
-                  {isAdmin && (
+              filteredUsers.map((u) => {
+                const displayName = u.full_name || u.user_name || "Employee";
+                const displayUsername = u.username
+                  ? `@${u.username}`
+                  : `@${displayName.toLowerCase().replace(/\s+/g, "")}`;
+                return (
+                  <tr key={u.employee_code}>
+                    <td className="name">{displayName}</td>
                     <td>
-                      <div className="table-actions">
-                        <button
-                          type="button"
-                          className="delete-btn"
-                          onClick={() => handleUnassignUser(u.employee_code, u.user_name)}
-                          title="Remove user from project"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
+                      <span style={{ color: "#0284c7", fontWeight: 600, fontSize: "13px" }}>
+                        {displayUsername}
+                      </span>
                     </td>
-                  )}
-                </tr>
-              ))
+                    <td>{u.email_id || "-"}</td>
+                    <td>
+                      <span className={`role-badge ${(() => {
+                        const roles = [u.project_role, u.portal_role, u.emp_role, u.user_role, u.role]
+                          .filter(Boolean)
+                          .map((r) => String(r).toLowerCase().trim());
+                        return roles.some((r) => r === "pm" || r === "project manager" || r === "project_manager") ? "pm" : "";
+                      })()}`}>
+                        {(() => {
+                          const roles = [u.project_role, u.portal_role, u.emp_role, u.user_role, u.role]
+                            .filter(Boolean)
+                            .map((r) => String(r).toLowerCase().trim());
+                          if (roles.some((r) => r === "pm" || r === "project manager" || r === "project_manager")) {
+                            return "Project Manager";
+                          }
+                          if (roles.some((r) => r === "admin" || r === "administrator")) {
+                            return "Admin";
+                          }
+                          if (roles.some((r) => r === "client")) {
+                            return "Client";
+                          }
+                          return "Employee";
+                        })()}
+                      </span>
+                    </td>
+                    {isAdmin && (
+                      <td>
+                        <div className="table-actions">
+                          <button
+                            type="button"
+                            className="delete-btn"
+                            onClick={() => openDeleteModal(u.employee_code, displayName)}
+                            title="Remove user from project"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })
             ) : (
               <tr>
-                <td colSpan={isAdmin ? 6 : 5} className="project-users-empty">
+                <td colSpan={isAdmin ? 5 : 4} className="project-users-empty">
                   No users found.
                 </td>
               </tr>
@@ -283,11 +324,7 @@ export default function ProjectUsersTable({
                     style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1" }}
                   >
                     <option value="Employee">Employee</option>
-                    <option value="Project Owner">Project Owner</option>
                     <option value="Project Manager">Project Manager</option>
-                    <option value="Developer">Developer</option>
-                    <option value="Designer">Designer</option>
-                    <option value="QA Tester">QA Tester</option>
                   </select>
                 </div>
               </div>
@@ -325,6 +362,19 @@ export default function ProjectUsersTable({
           </div>
         </div>
       )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      <DeleteConfirmationModal
+        open={deleteModalOpen}
+        title="Remove User from Project"
+        message={`Are you sure you want to remove user "${userToDelete?.name}" from this project?`}
+        loading={deleteLoading}
+        onCancel={() => {
+          setDeleteModalOpen(false);
+          setUserToDelete(null);
+        }}
+        onConfirm={confirmDeleteUser}
+      />
     </div>
   );
 }

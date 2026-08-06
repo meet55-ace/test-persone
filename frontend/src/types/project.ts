@@ -40,8 +40,12 @@ export type Project = {
 export type ProjectUser = {
   employee_code: string;
   user_name: string;
+  full_name?: string;
+  username?: string;
   email_id: string;
-  role: string;
+  role?: string;
+  user_role?: string;
+  emp_role?: string;
   project_role: string;
-  portal_role: string;
+  portal_role?: string;
 };

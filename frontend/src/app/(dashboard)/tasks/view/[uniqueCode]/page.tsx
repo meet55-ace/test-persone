@@ -220,6 +220,11 @@ export default function ViewTaskPage() {
               <p className="task-view-meta">
                 {task.project_name}
                 {task.task_list_name ? ` / ${task.task_list_name}` : ""}
+                {(user?.role === "admin" || user?.role === "pm") && (task.client_username || task.client_name) && (
+                  <span style={{ marginLeft: "12px", color: "#0284c7", fontWeight: 600, fontSize: "13px" }}>
+                    (Client: @{task.client_username || task.client_name})
+                  </span>
+                )}
               </p>
 
               <span className="task-view-code">
@@ -518,45 +523,43 @@ export default function ViewTaskPage() {
             </div>
           </div>
 
-          {user?.role !== "client" && (
-            <div className="task-view-section">
-              <div className="task-view-assignees-header">
-                <h3>
-                  <Users size={18} />
-                  Assigned Employees ({assignees.length})
-                </h3>
+          <div className="task-view-section">
+            <div className="task-view-assignees-header">
+              <h3>
+                <Users size={18} />
+                Assigned Employees ({assignees.length})
+              </h3>
 
-                {isAdmin && (
-                  <button
-                    type="button"
-                    className="assignee-change-btn"
-                    onClick={() => setAssignModalOpen(true)}
-                  >
-                    Change assignees
-                  </button>
-                )}
-              </div>
-
-              {assignees.length === 0 && (
-                <p className="task-view-no-assignees">
-                  No one is assigned to this task yet.
-                </p>
-              )}
-
-              {assignees.length > 0 && (
-                <div className="task-view-assignee-list">
-                  {assignees.map((assignee) => (
-                    <span
-                      key={assignee.unique_code}
-                      className="task-view-assignee-pill"
-                    >
-                      {assignee.name}
-                    </span>
-                  ))}
-                </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="assignee-change-btn"
+                  onClick={() => setAssignModalOpen(true)}
+                >
+                  Change assignees
+                </button>
               )}
             </div>
-          )}
+
+            {assignees.length === 0 && (
+              <p className="task-view-no-assignees">
+                No one is assigned to this task yet.
+              </p>
+            )}
+
+            {assignees.length > 0 && (
+              <div className="task-view-assignee-list">
+                {assignees.map((assignee) => (
+                  <span
+                    key={assignee.unique_code}
+                    className="task-view-assignee-pill"
+                  >
+                    {assignee.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <AssignEmployeeModal

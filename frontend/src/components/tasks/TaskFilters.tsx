@@ -79,9 +79,6 @@ export default function TaskFilters({
         <option value="in_progress">
           In Progress
         </option>
-        <option value="completed">
-          Completed
-        </option>
         <option value="closed">Closed</option>
       </select>
 
