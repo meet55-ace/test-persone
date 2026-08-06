@@ -19,6 +19,20 @@ app.use((req, res, next) => {
   next();
 });
 
+// Lightweight logging for auth routes to help diagnose request routing issues
+app.use((req, res, next) => {
+  try {
+    if (req.url && req.url.startsWith('/api/auth')) {
+      console.log('AUTH ROUTE CALL:', req.method, req.url, 'Headers:', {
+        authorization: req.headers['authorization'],
+        'content-type': req.headers['content-type'],
+      });
+    }
+  } catch (e) {
+    // ignore logging errors
+  }
+  next();
+});
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',

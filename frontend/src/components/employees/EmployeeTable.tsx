@@ -1,7 +1,6 @@
 "use client";
 
 import {
-    Eye,
     SquarePen,
     Trash2,
 } from "lucide-react";
@@ -9,11 +8,11 @@ import {
 import type { Employee } from "@/types/employee";
 
 import "@/styles/employee-table.css";
-import Link from "next/link";
 
 type Props = {
     employees: Employee[];
     loading: boolean;
+    onEdit?: (employee: Employee) => void;
     onDelete: (employee: Employee) => void;
     onStatusToggle: (employee: Employee) => void;
 };
@@ -21,6 +20,7 @@ type Props = {
 export default function EmployeeTable({
     employees,
     loading,
+    onEdit,
     onDelete,
     onStatusToggle,
 }: Props) {
@@ -45,7 +45,6 @@ export default function EmployeeTable({
         );
     }
 
-
     return (
         <div className="employee-table-wrapper">
 
@@ -56,106 +55,89 @@ export default function EmployeeTable({
                         <th>Full Name</th>
                         <th>Email</th>
                         <th>Username</th>
-                        <th>Joining Date</th>
+                        <th>Role</th>
                         <th>Status</th>
-                        <th>Actions</th>
                         <th>Active</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
 
-                    {employees.map((employee) => (
+                    {employees.map((employee) => {
+                        const isPm = employee.role === "pm" || employee.role === "Project Manager";
+                        const statusVal = employee.status || employee.emp_status || "on";
+                        return (
+                            <tr key={employee.id || employee.unique_code}>
 
-                        <tr key={employee.id}>
+                                <td className="fullname">
+                                    {[employee.first_name, employee.last_name]
+                                        .filter(Boolean)
+                                        .join(" ") || employee.user_name}
+                                </td>
 
-                            <td className="fullname">
-                                {[employee.first_name, employee.last_name]
-                                    .filter(Boolean)
-                                    .join(" ")}
-                            </td>
+                                <td>{employee.email}</td>
 
-                            <td>{employee.email}</td>
+                                <td>{employee.user_name}</td>
 
-                            <td>{employee.user_name}</td>
+                                <td>
+                                    <span className={`role-badge ${isPm ? "pm-badge" : "emp-badge"}`}>
+                                        {isPm ? "Project Manager" : "Employee"}
+                                    </span>
+                                </td>
 
+                                <td>
+                                    <span
+                                        className={`status ${statusVal === "on"
+                                            ? "active"
+                                            : "inactive"
+                                            }`}
+                                    >
+                                        {statusVal === "on"
+                                            ? "Active"
+                                            : "Inactive"}
+                                    </span>
+                                </td>
 
+                                <td>
+                                    <label className="status-toggle">
+                                        <input
+                                            type="checkbox"
+                                            checked={statusVal === "on"}
+                                            onChange={() => onStatusToggle(employee)}
+                                        />
 
-                            <td>
-                                {new Date(employee.joining_date).toLocaleDateString(
-                                    "en-IN",
-                                    {
-                                        day: "2-digit",
-                                        month: "short",
-                                        year: "numeric",
-                                    }
-                                )}
-                            </td>
+                                        <span className="toggle-slider"></span>
+                                    </label>
+                                </td>
 
-                            <td>
+                                <td>
+                                    <div className="table-actions">
+                                        {onEdit && (
+                                            <button
+                                                type="button"
+                                                className="edit-btn"
+                                                onClick={() => onEdit(employee)}
+                                                title="Edit Employee"
+                                            >
+                                                <SquarePen size={18} />
+                                            </button>
+                                        )}
 
-                                <span
-                                    className={`status ${employee.status === "on"
-                                        ? "active"
-                                        : "inactive"
-                                        }`}
-                                >
-                                    {employee.status === "on"
-                                        ? "Active"
-                                        : "Inactive"}
-                                </span>
-
-                            </td>
-
-                            <td>
-
-                                <div className="table-actions">
-
-                                    <Link href={`/employees/view/${employee.unique_code}`}>
                                         <button
                                             type="button"
-                                            className="view-btn"
+                                            className="delete-btn"
+                                            onClick={() => onDelete(employee)}
+                                            title="Delete Employee"
                                         >
-                                            <Eye size={18} />
+                                            <Trash2 size={18} />
                                         </button>
-                                    </Link>
-                                    <Link
-                                        href={`/employees/edit/${employee.unique_code}`}
-                                    >
-                                        <button
-                                            type="button"
-                                            className="edit-btn"
-                                        >
-                                            <SquarePen size={18} />
-                                        </button>
-                                    </Link>
+                                    </div>
+                                </td>
 
-                                    <button
-                                        type="button"
-                                        className="delete-btn"
-                                        onClick={() => onDelete(employee)}
-                                    >
-                                        <Trash2 size={18} />
-                                    </button>
-
-                                </div>
-
-                            </td>
-                            <td>
-                                <label className="status-toggle">
-                                    <input
-                                        type="checkbox"
-                                        checked={employee.status === "on"}
-                                        onChange={() => onStatusToggle(employee)}
-                                    />
-
-                                    <span className="toggle-slider"></span>
-                                </label>
-                            </td>
-
-                        </tr>
-
-                    ))}
+                            </tr>
+                        );
+                    })}
 
                 </tbody>
 

@@ -6,6 +6,7 @@ import PageHeader from "@/components/common/PageHeader";
 import ProjectFilters from "@/components/projects/ProjectFilters";
 import ProjectStats from "@/components/projects/ProjectStats";
 import ProjectTable from "@/components/projects/ProjectTable";
+import ProjectFormDrawer from "@/components/projects/ProjectFormDrawer";
 import { deleteProject } from "@/lib/project";
 
 import useProjects from "@/hooks/useProjects";
@@ -23,15 +24,16 @@ import toast from "react-hot-toast";
 import useAuth from "@/hooks/useAuth";
 
 export default function ProjectsPage() {
-  const { projects, setProjects, loading } =
+  const { projects, setProjects, loading, refetch } =
     useProjects();
   const { user } = useAuth();
-  const isAdmin = user?.user_type === "admin";
+  const isAdmin = user?.user_type === "admin" || user?.role === "admin";
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [owner, setOwner] = useState("");
   const [sort, setSort] = useState("latest");
+  const [projectDrawerOpen, setProjectDrawerOpen] = useState(false);
   const [deleteProjectData, setDeleteProjectData] =
     useState<Project | null>(null);
   const [deleteLoading, setDeleteLoading] =
@@ -169,7 +171,7 @@ export default function ProjectsPage() {
           title="Projects"
           subtitle="Plan, collaborate, and keep your team's work on track."
           buttonText="New Project"
-          buttonLink="/projects/add"
+          onButtonClick={() => setProjectDrawerOpen(true)}
           showButton={isAdmin}
         />
 
@@ -204,6 +206,14 @@ export default function ProjectsPage() {
           onDelete={handleDelete}
         />
       </div>
+
+      <ProjectFormDrawer
+        open={projectDrawerOpen}
+        mode="create"
+        onClose={() => setProjectDrawerOpen(false)}
+        onSaved={refetch}
+      />
+
       <ProjectDeleteModal
         project={deleteProjectData}
         loading={deleteLoading}

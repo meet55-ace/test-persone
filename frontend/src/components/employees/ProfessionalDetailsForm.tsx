@@ -1,12 +1,11 @@
 "use client";
 
-import type { EmployeeFormData } from "@/types/employee-form";
 import type { Department, Designation } from "@/types/department";
 
 import "@/styles/professional-form.css";
 
 type Props = {
-  formData: EmployeeFormData;
+  formData: Record<string, string>;
 
   departments: Department[];
   designations: Designation[];

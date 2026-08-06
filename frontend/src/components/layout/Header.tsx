@@ -11,7 +11,6 @@ import {
     ChevronDown,
     LogOut,
     CircleUserRound,
-    ChevronUp,
     Users,
     Bell,
 } from "lucide-react";
@@ -36,7 +35,6 @@ export default function Header() {
 
     const [mobileMenu, setMobileMenu] = useState(false);
     const [profileDropdown, setProfileDropdown] = useState(false);
-    const [mobileEmployeeOpen, setMobileEmployeeOpen] = useState(false);
 
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
@@ -84,21 +82,11 @@ export default function Header() {
 
           <nav className="header-nav">
             {user?.user_type === "admin" && (
-              <div className="nav-dropdown">
-                <button className="nav-link">
-                  <span>Employee</span>
-                  <ChevronDown size={16} />
-                </button>
-
-                <div className="dropdown-menu">
-                  <Link href="/employees">View Employees</Link>
-                  <Link href="/employees/add">Add Employee</Link>
-                  <Link href="/employees">Edit Employee</Link>
-                  <Link href="/employees">Delete Employee</Link>
-                </div>
-              </div>
+              <Link href="/employees" className="nav-link">
+                <span>Employees</span>
+              </Link>
             )}
-            {(user?.user_type === "admin" || user?.role === "client") && (
+            {(user?.user_type === "admin" || user?.role === "client" || user?.role === "pm") && (
               <Link href="/projects" className="nav-link">
                 <span>Projects</span>
               </Link>
@@ -107,23 +95,7 @@ export default function Header() {
             <Link href="/tasks" className="nav-link">
               <span>Tasks</span>
             </Link>
-            {user?.role !== "client" && (
-              <Link href="/daily-updates" className="nav-link">
-                <span>Daily Updates</span>
-              </Link>
-            )}
-
-            {user?.user_type === "admin" && (
-              <Link href="/interviews" className="nav-link">
-                <span>Interviews</span>
-              </Link>
-            )}
-
-            {user?.role !== "client" && (
-              <Link href="/hr-center" className="nav-link">
-                <span>HR Center</span>
-              </Link>
-            )}
+        
           </nav>
           <div className="header-right">
             {user && (
@@ -229,31 +201,9 @@ export default function Header() {
         {mobileMenu && (
           <div className="mobile-menu">
             {user?.user_type === "admin" && (
-              <>
-                <button
-                  type="button"
-                  className="mobile-dropdown-btn"
-                  onClick={() => setMobileEmployeeOpen(!mobileEmployeeOpen)}
-                >
-                  Employee
-                  {mobileEmployeeOpen ? (
-                    <ChevronUp size={18} />
-                  ) : (
-                    <ChevronDown size={18} />
-                  )}
-                </button>
-
-                {mobileEmployeeOpen && (
-                  <div className="mobile-submenu">
-                    <Link href="/employees">View Employees</Link>
-                    <Link href="/employees/add">Add Employee</Link>
-                    <Link href="/employees/edit">Edit Employee</Link>
-                    <Link href="/employees/delete">Delete Employee</Link>
-                  </div>
-                )}
-              </>
+              <Link href="/employees">Employees</Link>
             )}
-            {(user?.user_type === "admin" || user?.role === "client") && (
+            {(user?.user_type === "admin" || user?.role === "client" || user?.role === "pm") && (
               <Link href="/projects">Projects</Link>
             )}
 

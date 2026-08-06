@@ -28,6 +28,14 @@
     gap: 8px;
 }
 
+input[type="date"] {
+    cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+}
+
 .project-form .full-width {
     grid-column: 1 / -1;
 }

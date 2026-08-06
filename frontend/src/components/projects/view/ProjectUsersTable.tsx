@@ -1,123 +1,330 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Search, UserPlus, Trash2, X } from "lucide-react";
+import toast from "react-hot-toast";
 
 import { getProjectUsers } from "@/lib/project";
+import { api } from "@/lib/api";
+import useAuth from "@/hooks/useAuth";
 
 import type { ProjectUser } from "@/types/project";
-import { Search } from "lucide-react";
+import type { Employee } from "@/types/employee";
 
 type Props = {
-    projectCode: string;
+  projectCode: string;
+  onUserCountChange?: (count: number) => void;
 };
 
 export default function ProjectUsersTable({
-    projectCode,
+  projectCode,
+  onUserCountChange,
 }: Props) {
-    const [users, setUsers] = useState<ProjectUser[]>([]);
-    const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const isAdmin = user?.user_type === "admin" || user?.role === "admin";
 
-    const [search, setSearch] = useState("");
+  const [users, setUsers] = useState<ProjectUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
-    useEffect(() => {
-        async function fetchUsers() {
-            try {
-                const response = await getProjectUsers(projectCode);
+  // Assign user modal state
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
+  const [selectedEmployeeCode, setSelectedEmployeeCode] = useState("");
+  const [projectRole, setProjectRole] = useState("Employee");
+  const [assigning, setAssigning] = useState(false);
 
-                setUsers(response);
-            } catch (error) {
-                console.error(error);
-            } finally {
-                setLoading(false);
-            }
-        }
+  const fetchUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await getProjectUsers(projectCode);
+      setUsers(response);
+      if (onUserCountChange) {
+        onUserCountChange(response.length);
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  }, [projectCode, onUserCountChange]);
 
-        fetchUsers();
-    }, [projectCode]);
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
 
-    const filteredUsers = useMemo(() => {
-        return users.filter((user) =>
-            `${user.user_name} ${user.email_id}`
-                .toLowerCase()
-                .includes(search.toLowerCase()),
-        );
-    }, [users, search]);
+  const filteredUsers = useMemo(() => {
+    const term = search.toLowerCase().trim();
+    return users.filter((u) =>
+      `${u.user_name} ${u.email_id} ${u.project_role || ""} ${u.role || ""}`
+        .toLowerCase()
+        .includes(term),
+    );
+  }, [users, search]);
 
-    if (loading) {
-        return <div>Loading users...</div>;
+  const handleOpenAssignModal = async () => {
+    try {
+      setLoadingEmployees(true);
+      setAssignModalOpen(true);
+      const res = await api<Employee[]>("/employees");
+      setAllEmployees(res);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to load employee list.");
+    } finally {
+      setLoadingEmployees(false);
+    }
+  };
+
+  const unassignedEmployees = useMemo(() => {
+    const assignedCodes = new Set(users.map((u) => u.employee_code));
+    return allEmployees.filter((emp) => !assignedCodes.has(emp.unique_code));
+  }, [allEmployees, users]);
+
+  const handleAssignSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEmployeeCode) {
+      toast.error("Please select an employee to assign.");
+      return;
     }
 
-    return (
+    try {
+      setAssigning(true);
+      await api(`/projects/${projectCode}/users`, {
+        method: "POST",
+        body: JSON.stringify({
+          employee_code: selectedEmployeeCode,
+          project_role: projectRole,
+          portal_role: projectRole,
+        }),
+      });
+      toast.success("User assigned to project successfully.");
+      setAssignModalOpen(false);
+      setSelectedEmployeeCode("");
+      fetchUsers();
+    } catch (err) {
+      console.error(err);
+      toast.error(err instanceof Error ? err.message : "Failed to assign user.");
+    } finally {
+      setAssigning(false);
+    }
+  };
 
+  const handleUnassignUser = async (employeeCode: string, userName: string) => {
+    if (!confirm(`Are you sure you want to remove user "${userName}" from this project?`)) {
+      return;
+    }
 
-        <div className="project-users">
-            <div className="project-users-toolbar">
-                <div className="project-users-search">
-                    <Search size={18} />
+    try {
+      await api(`/projects/${projectCode}/users/${employeeCode}`, {
+        method: "DELETE",
+      });
+      toast.success("User removed from project.");
+      fetchUsers();
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to remove user from project.");
+    }
+  };
 
-                    <input
-                        type="text"
-                        placeholder="Search users..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
-                </div>
-            </div>
+  if (loading) {
+    return <div style={{ padding: "20px", color: "var(--muted)" }}>Loading project users...</div>;
+  }
 
-            <div className="project-users-table-wrapper">
-                <table className="project-users-table">
-                    <thead>
-                        <tr>
-                            <th>User Name</th>
-                            <th>Email</th>
-                            <th>Project Role</th>
-                            <th>Portal Role</th>
-                            <th>Role</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        {filteredUsers.length > 0 ? (
-                            filteredUsers.map((user) => (
-                                <tr key={user.employee_code}>
-                                    <td className="name">
-                                        {user.user_name}
-                                    </td>
-
-                                    <td>
-                                        {user.email_id}
-                                    </td>
-
-                                    <td>
-                                        <span className="role-badge">
-                                            {user.project_role}
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <span className="portal-role-badge">
-                                            {user.portal_role}
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        {user.role}
-                                    </td>
-                                </tr>
-                            ))
-                        ) : (
-                            <tr>
-                                <td
-                                    colSpan={5}
-                                    className="project-users-empty"
-                                >
-                                    No users found.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
+  return (
+    <div className="project-users">
+      <div
+        className="project-users-toolbar"
+        style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+      >
+        <div className="project-users-search">
+          <Search size={18} />
+          <input
+            type="text"
+            placeholder="Search users..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
-    );
+
+        {isAdmin && (
+          <button
+            type="button"
+            className="page-header-btn"
+            onClick={handleOpenAssignModal}
+            style={{ height: "36px", padding: "0 16px" }}
+          >
+            <UserPlus size={16} />
+            <span>Assign User to Project</span>
+          </button>
+        )}
+      </div>
+
+      <div className="project-users-table-wrapper">
+        <table className="project-users-table">
+          <thead>
+            <tr>
+              <th>User Name</th>
+              <th>Email</th>
+              <th>Project Role</th>
+              <th>Portal Role</th>
+              <th>Role</th>
+              {isAdmin && <th>Action</th>}
+            </tr>
+          </thead>
+
+          <tbody>
+            {filteredUsers.length > 0 ? (
+              filteredUsers.map((u) => (
+                <tr key={u.employee_code}>
+                  <td className="name">{u.user_name}</td>
+                  <td>{u.email_id}</td>
+                  <td>
+                    <span className="role-badge">{u.project_role}</span>
+                  </td>
+                  <td>
+                    <span className="portal-role-badge">{u.portal_role}</span>
+                  </td>
+                  <td>{u.role}</td>
+                  {isAdmin && (
+                    <td>
+                      <div className="table-actions">
+                        <button
+                          type="button"
+                          className="delete-btn"
+                          onClick={() => handleUnassignUser(u.employee_code, u.user_name)}
+                          title="Remove user from project"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={isAdmin ? 6 : 5} className="project-users-empty">
+                  No users found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ASSIGN USER MODAL */}
+      {assignModalOpen && (
+        <div className="modal-overlay" onClick={() => setAssignModalOpen(false)}>
+          <div
+            className="assign-modal"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: "450px" }}
+          >
+            <div className="assign-modal-header">
+              <div>
+                <h2>Assign User to Project</h2>
+                <p style={{ margin: "4px 0 0 0", fontSize: "13px", color: "var(--muted)" }}>
+                  Select an employee and assign project role.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="assign-modal-close"
+                onClick={() => setAssignModalOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAssignSubmit}>
+              <div className="assign-modal-body" style={{ padding: "20px" }}>
+                <div style={{ marginBottom: "16px" }}>
+                  <label
+                    style={{ display: "block", marginBottom: "8px", fontWeight: 600, fontSize: "14px" }}
+                  >
+                    Select Employee *
+                  </label>
+                  {loadingEmployees ? (
+                    <div style={{ fontSize: "13px", color: "var(--muted)" }}>Loading employees...</div>
+                  ) : unassignedEmployees.length === 0 ? (
+                    <div style={{ fontSize: "13px", color: "var(--muted)", fontStyle: "italic" }}>
+                      All registered employees are already assigned to this project.
+                    </div>
+                  ) : (
+                    <select
+                      className="drawer-select-input"
+                      value={selectedEmployeeCode}
+                      onChange={(e) => setSelectedEmployeeCode(e.target.value)}
+                      required
+                      style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1" }}
+                    >
+                      <option value="">-- Choose Employee --</option>
+                      {unassignedEmployees.map((emp) => (
+                        <option key={emp.unique_code} value={emp.unique_code}>
+                          {emp.first_name} {emp.last_name} ({emp.email})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <div style={{ marginBottom: "16px" }}>
+                  <label
+                    style={{ display: "block", marginBottom: "8px", fontWeight: 600, fontSize: "14px" }}
+                  >
+                    Project Role
+                  </label>
+                  <select
+                    className="drawer-select-input"
+                    value={projectRole}
+                    onChange={(e) => setProjectRole(e.target.value)}
+                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1" }}
+                  >
+                    <option value="Employee">Employee</option>
+                    <option value="Project Owner">Project Owner</option>
+                    <option value="Project Manager">Project Manager</option>
+                    <option value="Developer">Developer</option>
+                    <option value="Designer">Designer</option>
+                    <option value="QA Tester">QA Tester</option>
+                  </select>
+                </div>
+              </div>
+
+              <div
+                className="assign-modal-footer"
+                style={{
+                  padding: "16px 20px",
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: "10px",
+                  borderTop: "1px solid #e2e8f0",
+                }}
+              >
+                <button type="button" className="cancel-btn" onClick={() => setAssignModalOpen(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="next-btn"
+                  disabled={assigning || unassignedEmployees.length === 0}
+                  style={{
+                    background: "var(--blue)",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 18px",
+                    fontWeight: 600,
+                  }}
+                >
+                  {assigning ? "Assigning..." : "Assign User"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

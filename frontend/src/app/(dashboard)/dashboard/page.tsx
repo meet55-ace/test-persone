@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import useAuth from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import type { Task } from "@/types/task";
+import type { Project } from "@/types/project";
 import Link from "next/link";
-import { Calendar } from "lucide-react";
+import { Calendar, FolderKanban, CheckCircle2 } from "lucide-react";
 
 import PageHeader from "@/components/common/PageHeader";
 import DateCard from "@/components/dashboard/DateCard";
@@ -18,7 +19,9 @@ export default function DashboardPage() {
     const { user, loading } = useAuth();
     const router = useRouter();
     const [tasks, setTasks] = useState<Task[]>([]);
+    const [projects, setProjects] = useState<Project[]>([]);
     const [tasksLoading, setTasksLoading] = useState(false);
+    const [projectsLoading, setProjectsLoading] = useState(false);
 
     useEffect(() => {
         if (!loading && user?.role === "client") {
@@ -27,12 +30,20 @@ export default function DashboardPage() {
     }, [user, loading, router]);
 
     useEffect(() => {
-        if (user?.role === "employee") {
+        if (user?.role === "employee" || user?.role === "pm") {
             setTasksLoading(true);
             api<Task[]>("/tasks/me")
                 .then((res) => setTasks(res))
-                .catch((err) => console.error("Error fetching employee tasks:", err))
+                .catch((err) => console.error("Error fetching tasks:", err))
                 .finally(() => setTasksLoading(false));
+        }
+
+        if (user?.role === "pm" || user?.user_type === "admin") {
+            setProjectsLoading(true);
+            api<Project[]>("/projects")
+                .then((res) => setProjects(res))
+                .catch((err) => console.error("Error fetching projects:", err))
+                .finally(() => setProjectsLoading(false));
         }
     }, [user]);
 
@@ -46,15 +57,11 @@ export default function DashboardPage() {
 
     if (!user) return null;
 
+    const isPm = user.role === "pm";
     const hour = new Date().getHours();
-
     let greeting = "Good Evening";
-
-    if (hour < 12) {
-        greeting = "Good Morning";
-    } else if (hour < 17) {
-        greeting = "Good Afternoon";
-    }
+    if (hour < 12) greeting = "Good Morning";
+    else if (hour < 17) greeting = "Good Afternoon";
 
     const todayStr = new Date().toISOString().split("T")[0];
 
@@ -112,10 +119,10 @@ export default function DashboardPage() {
 
                 <PageHeader
                     breadcrumb="Home"
-                    title={`${greeting}, ${user.user_name}`}
-                    subtitle="Welcome back! Here's what's happening today."
+                    title={`${greeting}, ${user.first_name || user.user_name}`}
+                    subtitle={isPm ? "Project Manager Overview — track project progress, manage team tasks, and review milestones." : "Welcome back! Here's what's happening today."}
                     buttonText="Add Employee"
-                    buttonLink="/employees/add"
+                    buttonLink="/employees"
                     showButton={user.user_type === "admin"}
                 />
 
@@ -124,11 +131,82 @@ export default function DashboardPage() {
                     {user.user_type === "admin" && (
                         <EmployeeCard />
                     )}
+
+                    {/* PM Quick Stats Cards */}
+                    {isPm && (
+                        <>
+                            <div className="dashboard-card pm-stat-card">
+                                <div className="stat-card-icon blue">
+                                    <FolderKanban size={22} />
+                                </div>
+                                <div className="stat-card-info">
+                                    <h4>{projects.length}</h4>
+                                    <p>Assigned Projects</p>
+                                </div>
+                            </div>
+
+                            <div className="dashboard-card pm-stat-card">
+                                <div className="stat-card-icon green">
+                                    <CheckCircle2 size={22} />
+                                </div>
+                                <div className="stat-card-info">
+                                    <h4>{completedTasks.length}</h4>
+                                    <p>Completed Tasks</p>
+                                </div>
+                            </div>
+                        </>
+                    )}
                 </div>
 
-                {user.role === "employee" && (
+                {/* PM Managed Projects Section */}
+                {isPm && (
+                    <div className="pm-projects-section" style={{ marginTop: "32px", marginBottom: "32px" }}>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 style={{ fontSize: "18px", fontWeight: "700", color: "#1e293b", margin: 0 }}>My Projects</h3>
+                            <Link href="/projects" style={{ fontSize: "14px", fontWeight: "600", color: "var(--blue)" }}>
+                                View All Projects &rarr;
+                            </Link>
+                        </div>
+
+                        {projectsLoading ? (
+                            <div style={{ color: "var(--muted)", fontSize: "14px" }}>Loading projects...</div>
+                        ) : projects.length === 0 ? (
+                            <div style={{ padding: "24px", background: "#f8fafc", borderRadius: "12px", textAlign: "center", color: "#64748b" }}>
+                                No projects assigned yet.
+                            </div>
+                        ) : (
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "16px" }}>
+                                {projects.slice(0, 4).map((p) => (
+                                    <Link key={p.unique_code} href={`/projects/view/${p.unique_code}`} style={{ textDecoration: "none" }}>
+                                        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "18px", transition: "all 0.2s" }}>
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                                                <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--blue)", background: "rgba(21, 180, 239, 0.08)", padding: "2px 8px", borderRadius: "4px" }}>
+                                                    {p.project_code || "PROJECT"}
+                                                </span>
+                                                <span style={{ fontSize: "12px", fontWeight: "600", color: p.status === "active" ? "#16a34a" : "#64748b", textTransform: "capitalize" }}>
+                                                    {p.status}
+                                                </span>
+                                            </div>
+                                            <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#0f172a", margin: "0 0 6px 0" }}>{p.project_name || p.name}</h4>
+                                            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 14px 0", height: "36px", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                                {p.description || "No description provided."}
+                                            </p>
+                                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "#475569", borderTop: "1px solid #f1f5f9", paddingTop: "10px" }}>
+                                                <span>Tasks: {p.tasks?.completed ?? 0}/{p.tasks?.total ?? 0}</span>
+                                                <span>Progress: {p.tasks?.percent_complete ?? 0}%</span>
+                                            </div>
+                                        </div>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Task Board for PM / Employee */}
+                {(user.role === "employee" || isPm) && (
                     <div className="employee-tasks-dashboard">
-                        <h3>My Task Board</h3>
+                        <h3>{isPm ? "Project Tasks Overview" : "My Task Board"}</h3>
                         {tasksLoading ? (
                             <div style={{ color: "var(--muted)", fontSize: "14px" }}>Loading tasks...</div>
                         ) : (

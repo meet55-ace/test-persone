@@ -6,8 +6,15 @@ import { findEmployeeId, makeUniqueCode, projectStatuses } from './projectHelper
 const router = Router();
 
 router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
-  const { name, description, owner_code, start_date, end_date } = req.body;
+  let { name, description, owner_code, assignee_codes, start_date, end_date } = req.body;
   if (!name) return res.status(400).json({ error: 'Project name is required' });
+  
+  if (Array.isArray(assignee_codes) && assignee_codes.length > 0) {
+    if (!owner_code) owner_code = assignee_codes[0];
+  } else if (owner_code) {
+    assignee_codes = [owner_code];
+  }
+
   const conn = await pool.getConnection();
   try {
     const ownerId = owner_code ? await findEmployeeId(owner_code, conn) : null;
@@ -20,14 +27,25 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
       [uniqueCode, name, description || null, ownerId, start_date || null, end_date || null]
     );
     const listCode = makeUniqueCode();
-    const [list] = await conn.query(
+    await conn.query(
       'INSERT INTO task_lists (unique_code, project_id, name, sort_order) VALUES (?, ?, \'General\', 0)',
       [listCode, result.insertId]
     );
-    if (ownerId) await conn.query(
-      "INSERT INTO project_users (project_id, employee_id, project_role, portal_role) VALUES (?, ?, 'Project Owner', 'Portal Owner')",
-      [result.insertId, ownerId]
-    );
+
+    if (Array.isArray(assignee_codes)) {
+      for (const code of assignee_codes) {
+        const empId = await findEmployeeId(code, conn);
+        if (empId) {
+          const role = code === owner_code ? 'Project Owner' : 'Employee';
+          const portalRole = code === owner_code ? 'Portal Owner' : 'Employee';
+          await conn.query(
+            "INSERT IGNORE INTO project_users (project_id, employee_id, project_role, portal_role) VALUES (?, ?, ?, ?)",
+            [result.insertId, empId, role, portalRole]
+          );
+        }
+      }
+    }
+
     await conn.commit();
     res.status(201).json({ message: 'Project created successfully', project: { unique_code: uniqueCode, name, description: description || null, owner_code: owner_code || null, start_date: start_date || null, end_date: end_date || null, status: 'active' } });
   } catch (err) {
@@ -91,6 +109,14 @@ router.get('/:projectCode', verifyToken, async (req, res) => {
     }
     
     const project = rows[0];
+
+    // Fetch task counts
+    const [taskCounts] = await pool.query(
+      `SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed FROM tasks WHERE project_id = ?`,
+      [project.id]
+    );
+    const totalTasks = taskCounts[0]?.total || 0;
+    const completedTasks = taskCounts[0]?.completed || 0;
     
     // 1. Fetch project-level documents
     const [projectDocs] = await pool.query(
@@ -117,6 +143,11 @@ router.get('/:projectCode', verifyToken, async (req, res) => {
     delete project.id;
     res.json({ 
       ...project, 
+      tasks: {
+        total: Number(totalTasks),
+        completed: Number(completedTasks),
+        percent_complete: totalTasks ? Math.round(completedTasks * 100 / totalTasks) : 0
+      },
       documents: projectDocs,
       task_documents: taskFiles
     });
@@ -124,13 +155,39 @@ router.get('/:projectCode', verifyToken, async (req, res) => {
 });
 
 router.put('/:projectCode', verifyToken, requireRole('admin'), async (req, res) => {
-  const { name, description, owner_code, start_date, end_date } = req.body;
+  let { name, description, owner_code, assignee_codes, start_date, end_date } = req.body;
   if (!name) return res.status(400).json({ error: 'Project name is required' });
+
+  if (Array.isArray(assignee_codes) && assignee_codes.length > 0) {
+    if (!owner_code) owner_code = assignee_codes[0];
+  } else if (owner_code) {
+    assignee_codes = [owner_code];
+  }
+
   try {
     const ownerId = owner_code ? await findEmployeeId(owner_code) : null;
     if (owner_code && !ownerId) return res.status(400).json({ error: 'Owner not found' });
     const [result] = await pool.query('UPDATE projects SET name=?, description=?, owner_id=?, start_date=?, end_date=? WHERE unique_code=?', [name, description || null, ownerId, start_date || null, end_date || null, req.params.projectCode]);
     if (!result.affectedRows) return res.status(404).json({ error: 'Project not found' });
+
+    if (Array.isArray(assignee_codes)) {
+      const [pRows] = await pool.query('SELECT id FROM projects WHERE unique_code=?', [req.params.projectCode]);
+      if (pRows.length > 0) {
+        const projectId = pRows[0].id;
+        for (const code of assignee_codes) {
+          const empId = await findEmployeeId(code);
+          if (empId) {
+            const role = code === owner_code ? 'Project Owner' : 'Employee';
+            const portalRole = code === owner_code ? 'Portal Owner' : 'Employee';
+            await pool.query(
+              "INSERT IGNORE INTO project_users (project_id, employee_id, project_role, portal_role) VALUES (?, ?, ?, ?)",
+              [projectId, empId, role, portalRole]
+            );
+          }
+        }
+      }
+    }
+
     res.json({ message: 'Project updated successfully' });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Failed to update project' }); }
 });

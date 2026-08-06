@@ -23,10 +23,13 @@ import type { Project } from "@/types/project";
 
 import "@/styles/project-view.css";
 
+import ProjectClientsTable from "@/components/projects/view/ProjectClientsTable";
+
 type Tab =
   | "dashboard"
   | "tasks"
   | "users"
+  | "clients"
   | "documents";
 
 export default function ViewProjectPage() {
@@ -43,11 +46,14 @@ export default function ViewProjectPage() {
   const [userCount, setUserCount] =
     useState(0);
 
+  const [clientCount, setClientCount] =
+    useState(0);
+
   const [documentCount, setDocumentCount] =
     useState(0);
 
   const [activeTab, setActiveTab] =
-    useState<Tab>("dashboard");
+    useState<Tab>("tasks");
 
   const [
     documentModalOpen,
@@ -136,6 +142,7 @@ export default function ViewProjectPage() {
               project.tasks?.total ?? 0
             }
             userCount={userCount}
+            clientCount={clientCount}
             documentCount={documentCount}
           />
 
@@ -155,6 +162,14 @@ export default function ViewProjectPage() {
           {activeTab === "users" && (
             <ProjectUsersTable
               projectCode={uniqueCode}
+              onUserCountChange={setUserCount}
+            />
+          )}
+
+          {activeTab === "clients" && (
+            <ProjectClientsTable
+              projectCode={uniqueCode}
+              onClientCountChange={setClientCount}
             />
           )}
 

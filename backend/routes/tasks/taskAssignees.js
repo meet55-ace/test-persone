@@ -25,15 +25,24 @@ router.get('/:taskCode/assignees', verifyToken, async (req, res) => {
 });
 
 // PUT /api/tasks/:taskCode/assignees - replace the full assignee set for a task
-// body: { employee_codes: string[] }  (first code becomes the primary owner_id, kept for backward compatibility)
-router.put('/:taskCode/assignees', verifyToken, requireRole('admin'), async (req, res) => {
+// Allowed for admin, pm, and team members. Ensures assignees are project users.
+router.put('/:taskCode/assignees', verifyToken, async (req, res) => {
   const { employee_codes } = req.body;
   if (!Array.isArray(employee_codes)) return res.status(400).json({ error: 'employee_codes must be an array' });
+
+  // Prevent clients or unauthorized roles from managing assignees
+  if (req.user.role === 'client') {
+    return res.status(403).json({ error: 'Forbidden: Clients cannot assign tasks' });
+  }
 
   const conn = await pool.getConnection();
   try {
     const id = await taskId(req.params.taskCode, conn);
     if (!id) return res.status(404).json({ error: 'Task not found' });
+
+    // Fetch project_id for this task
+    const [taskRows] = await conn.query('SELECT project_id FROM tasks WHERE id = ?', [id]);
+    const projectId = taskRows[0]?.project_id;
 
     const uniqueCodes = [...new Set(employee_codes)];
     let employeeIds = [];
@@ -44,6 +53,17 @@ router.put('/:taskCode/assignees', verifyToken, requireRole('admin'), async (req
       );
       if (rows.length !== uniqueCodes.length) return res.status(400).json({ error: 'One or more employees not found' });
       employeeIds = rows.map((r) => r.id);
+
+      // Verify that all assigned employees belong to this project's project_users
+      if (projectId) {
+        const [puRows] = await conn.query(
+          `SELECT employee_id FROM project_users WHERE project_id = ? AND employee_id IN (${employeeIds.map(() => '?').join(',')})`,
+          [projectId, ...employeeIds]
+        );
+        if (puRows.length !== employeeIds.length) {
+          return res.status(400).json({ error: 'Selected employee(s) are not added to this project by Admin' });
+        }
+      }
     }
 
     await conn.beginTransaction();

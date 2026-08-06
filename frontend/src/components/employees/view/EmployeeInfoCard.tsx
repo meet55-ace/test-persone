@@ -38,22 +38,22 @@ export default function EmployeeInfoCard({
 
                 <div className="info-item">
                     <label>Phone</label>
-                    <p>{employee.phone || "-"}</p>
+                    <p>{String((employee as Record<string, unknown>).phone || "-")}</p>
                 </div>
 
                 <div className="info-item">
                     <label>Gender</label>
-                    <p>{employee.gender || "-"}</p>
+                    <p>{String((employee as Record<string, unknown>).gender || "-")}</p>
                 </div>
 
                 <div className="info-item">
                     <label>Date of Birth</label>
-                    <p>{employee.dob || "-"}</p>
+                    <p>{String((employee as Record<string, unknown>).dob || "-")}</p>
                 </div>
 
                 <div className="info-item full-width">
                     <label>Address</label>
-                    <p>{employee.local_address || "-"}</p>
+                    <p>{String((employee as Record<string, unknown>).local_address || "-")}</p>
                 </div>
 
             </div>

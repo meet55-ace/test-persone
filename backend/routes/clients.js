@@ -8,23 +8,31 @@ import { makeUniqueCode } from './tasks/projectHelpers.js';
 const router = Router();
 
 // POST /api/clients — admin only, creates client + their login together
-// body: { first_name, last_name, company_name, email, phone, address, username, password, status, assigned_projects }
+// body: { full_name, email, user_name / username, password, status }
 router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
   const {
-    first_name,
-    last_name,
-    company_name,
+    full_name,
+    first_name: rawFirstName,
+    last_name: rawLastName,
     email,
-    phone,
-    address,
     username,
+    user_name: rawUsername,
     password,
     status = 'active',
-    assigned_projects = []
   } = req.body;
 
-  if (!first_name || !email || !username || !password) {
-    return res.status(400).json({ error: 'First name, email, username, and password are required' });
+  const uname = rawUsername || username;
+  let firstName = rawFirstName;
+  let lastName = rawLastName;
+
+  if (full_name && typeof full_name === 'string') {
+    const parts = full_name.trim().split(/\s+/);
+    firstName = parts[0] || '';
+    lastName = parts.slice(1).join(' ') || '';
+  }
+
+  if (!firstName || !email || !uname || !password) {
+    return res.status(400).json({ error: 'Full name, email, username, and password are required' });
   }
 
   const conn = await pool.getConnection();
@@ -35,8 +43,8 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
     const dbStatus = status === 'inactive' ? 'off' : 'on';
 
     const [clientResult] = await conn.query(
-      'INSERT INTO clients (unique_code, first_name, last_name, company_name, phone, address, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [clientUniqueCode, first_name, last_name || null, company_name || null, phone || null, address || null, dbStatus]
+      'INSERT INTO clients (unique_code, first_name, last_name, status) VALUES (?, ?, ?, ?)',
+      [clientUniqueCode, firstName, lastName || null, dbStatus]
     );
     const clientId = clientResult.insertId;
 
@@ -45,24 +53,8 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
     // Create login record in user table linked via user_code = clients.unique_code
     await conn.query(
       'INSERT INTO user (user_code, user_name, email, password, first_name, last_name, role, status, user_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [clientUniqueCode, username, email, hashedPassword, first_name, last_name || '', 'client', dbStatus, 'client']
+      [clientUniqueCode, uname, email, hashedPassword, firstName, lastName || '', 'client', dbStatus, 'client']
     );
-
-    // Assign projects if provided
-    if (assigned_projects && Array.isArray(assigned_projects) && assigned_projects.length > 0) {
-      // Fetch internal project IDs from unique codes
-      const [projRows] = await conn.query(
-        `SELECT id FROM projects WHERE unique_code IN (${assigned_projects.map(() => '?').join(',')})`,
-        assigned_projects
-      );
-      const projectIds = projRows.map(r => r.id);
-      if (projectIds.length > 0) {
-        await conn.query(
-          `UPDATE projects SET client_id = ? WHERE id IN (${projectIds.map(() => '?').join(',')})`,
-          [clientId, ...projectIds]
-        );
-      }
-    }
 
     await conn.commit();
 
@@ -71,13 +63,10 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
       client: {
         id: clientId,
         unique_code: clientUniqueCode,
-        first_name,
-        last_name,
-        company_name,
+        first_name: firstName,
+        last_name: lastName,
         email,
-        phone,
-        address,
-        username,
+        username: uname,
         status: dbStatus === 'off' ? 'inactive' : 'active'
       },
     });
@@ -94,7 +83,7 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
 });
 
 // GET /api/clients — admin only, list all clients
-router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
+router.get('/', verifyToken, requireRole('admin', 'pm', 'user'), async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT c.id, c.unique_code, c.first_name, c.last_name, c.company_name, c.phone, c.address, c.status,
@@ -184,19 +173,24 @@ router.get('/:id', verifyToken, requireRole('admin'), async (req, res) => {
 router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
   const { id } = req.params;
   const {
-    first_name,
-    last_name,
-    company_name,
-    phone,
-    address,
+    full_name,
+    first_name: rawFirstName,
+    last_name: rawLastName,
     status,
     email,
     username,
-    assigned_projects
+    user_name: rawUsername,
+    password,
   } = req.body;
 
-  if (!first_name) {
-    return res.status(400).json({ error: 'First name is required' });
+  const uname = rawUsername || username;
+  let firstName = rawFirstName;
+  let lastName = rawLastName;
+
+  if (full_name && typeof full_name === 'string') {
+    const parts = full_name.trim().split(/\s+/);
+    firstName = parts[0] || '';
+    lastName = parts.slice(1).join(' ') || '';
   }
 
   const conn = await pool.getConnection();
@@ -212,36 +206,27 @@ router.put('/:id', verifyToken, requireRole('admin'), async (req, res) => {
     const dbStatus = status === 'inactive' ? 'off' : 'on';
 
     // 1. Update clients table
-    await conn.query(
-      'UPDATE clients SET first_name = ?, last_name = ?, company_name = ?, phone = ?, address = ?, status = ? WHERE id = ?',
-      [first_name, last_name || null, company_name || null, phone || null, address || null, dbStatus, id]
-    );
+    if (firstName) {
+      await conn.query(
+        'UPDATE clients SET first_name = ?, last_name = ?, status = ? WHERE id = ?',
+        [firstName, lastName || null, dbStatus, id]
+      );
+    } else {
+      await conn.query('UPDATE clients SET status = ? WHERE id = ?', [dbStatus, id]);
+    }
 
     // 2. Update user table
-    await conn.query(
-      'UPDATE user SET first_name = ?, last_name = ?, email = ?, user_name = ?, status = ? WHERE user_code = ?',
-      [first_name, last_name || '', email || '', username || '', dbStatus, clientUniqueCode]
-    );
-
-    // 3. Update project assignments
-    if (assigned_projects && Array.isArray(assigned_projects)) {
-      // Clear current assignments
-      await conn.query('UPDATE projects SET client_id = NULL WHERE client_id = ?', [id]);
-
-      // Apply new assignments
-      if (assigned_projects.length > 0) {
-        const [projRows] = await conn.query(
-          `SELECT id FROM projects WHERE unique_code IN (${assigned_projects.map(() => '?').join(',')})`,
-          assigned_projects
-        );
-        const projectIds = projRows.map(r => r.id);
-        if (projectIds.length > 0) {
-          await conn.query(
-            `UPDATE projects SET client_id = ? WHERE id IN (${projectIds.map(() => '?').join(',')})`,
-            [id, ...projectIds]
-          );
-        }
-      }
+    if (password && password.trim()) {
+      const hashedPassword = await bcrypt.hash(password.trim(), 10);
+      await conn.query(
+        'UPDATE user SET first_name = ?, last_name = ?, email = ?, user_name = ?, password = ?, status = ? WHERE user_code = ?',
+        [firstName || '', lastName || '', email || '', uname || '', hashedPassword, dbStatus, clientUniqueCode]
+      );
+    } else {
+      await conn.query(
+        'UPDATE user SET first_name = ?, last_name = ?, email = ?, user_name = ?, status = ? WHERE user_code = ?',
+        [firstName || '', lastName || '', email || '', uname || '', dbStatus, clientUniqueCode]
+      );
     }
 
     await conn.commit();

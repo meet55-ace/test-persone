@@ -136,7 +136,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"first_name\": \"Riyaben\",\n  \"last_name\": \"Patel\",\n  \"email\": \"riyaben@example.com\",\n  \"user_name\": \"riyaben\",\n  \"password\": \"Employee@123\",\n  \"role\": \"emp\",\n  \"user_type\": \"user\",\n  \"phone\": \"9998887776\",\n  \"gender\": \"female\",\n  \"dob\": \"1998-04-12\",\n  \"joining_date\": \"2026-01-15\",\n  \"designation_id\": \"1\",\n  \"department_id\": \"1\",\n  \"company\": \"GreenCubes\",\n  \"father_name\": \"Rameshbhai Patel\",\n  \"local_address\": \"Ahmedabad, Gujarat\",\n  \"permanent_address\": \"Ahmedabad, Gujarat\",\n  \"account_holder_name\": \"Riyaben Patel\",\n  \"account_no\": \"123456789012\",\n  \"bank_name\": \"Bank of India\",\n  \"branch_name\": \"Maninagar\",\n  \"ifsc_code\": \"BKID0001234\",\n  \"emergency_person_name\": \"Rameshbhai Patel\",\n  \"emergency_person_phone_no\": \"9998887775\"\n}"
+              "raw": "{\n  \"full_name\": \"Vikram Singh\",\n  \"email\": \"vikram@example.com\",\n  \"user_name\": \"vikram.singh\",\n  \"password\": \"Pass#8x9K!\",\n  \"role\": \"pm\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/employees",
@@ -238,7 +238,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"first_name\": \"Riyaben\",\n  \"last_name\": \"Patel\",\n  \"phone\": \"9998887770\",\n  \"designation_id\": \"2\"\n}"
+              "raw": "{\n  \"full_name\": \"Vikram Singh Updated\",\n  \"email\": \"vikram_new@example.com\",\n  \"role\": \"pm\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/employees/{{employee_unique_code}}",

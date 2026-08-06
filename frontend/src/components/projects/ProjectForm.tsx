@@ -1,10 +1,13 @@
 "use client";
 
 import useEmployees from "@/hooks/useEmployees";
+import EmployeeMultiSelect from "@/components/tasks/EmployeeMultiSelect";
+import WYSIWYGEditor from "@/components/common/WYSIWYGEditor";
 
 import type { ProjectFormData } from "@/types/project-form";
 
 import "@/styles/project-form.css";
+import "@/styles/task-form.css";
 
 type Props = {
   formData: ProjectFormData;
@@ -21,6 +24,9 @@ type Props = {
     >,
   ) => void;
 
+  handleAssigneesChange?: (codes: string[]) => void;
+  handleDescriptionChange?: (value: string) => void;
+
   handleSubmit: (
     event: React.FormEvent<HTMLFormElement>,
   ) => void;
@@ -30,10 +36,14 @@ export default function ProjectForm({
   formData,
   loading,
   handleChange,
+  handleAssigneesChange,
+  handleDescriptionChange,
   handleSubmit,
   submitText = "Create Project",
 }: Props) {
   const { employees, loading: employeesLoading } = useEmployees();
+
+  const selectedCodes = formData.assignee_codes || (formData.owner_id || formData.owner_code ? [formData.owner_id || formData.owner_code!] : []);
 
   return (
     <form className="project-form" onSubmit={handleSubmit}>
@@ -59,36 +69,33 @@ export default function ProjectForm({
           <div className="form-group full-width">
             <label>Description</label>
 
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              rows={5}
-              placeholder="Enter project description"
+            <WYSIWYGEditor
+              value={formData.description || ""}
+              onChange={(val) => {
+                if (handleDescriptionChange) {
+                  handleDescriptionChange(val);
+                }
+              }}
+              placeholder="Enter project description..."
             />
           </div>
 
-          <div className="form-group">
+          <div className="form-group full-width">
             <label>
-              Project Owner <span>*</span>
+              Assign Employees <span>*</span>
             </label>
 
-            <select
-              name="owner_id"
-              value={formData.owner_id}
-              onChange={handleChange}
-              required
-            >
-              <option value="">
-                {employeesLoading ? "Loading..." : "Select Owner"}
-              </option>
-
-              {employees.map((employee) => (
-                <option key={employee.id} value={employee.unique_code}>
-                  {employee.first_name} {employee.last_name}
-                </option>
-              ))}
-            </select>
+            <EmployeeMultiSelect
+              employees={employees}
+              selectedCodes={selectedCodes}
+              onChange={(codes) => {
+                if (handleAssigneesChange) {
+                  handleAssigneesChange(codes);
+                }
+              }}
+              loading={employeesLoading}
+              placeholder="Search & select employees to assign..."
+            />
           </div>
 
           <div className="form-group">
@@ -101,6 +108,11 @@ export default function ProjectForm({
               name="start_date"
               value={formData.start_date}
               onChange={handleChange}
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker();
+                } catch {}
+              }}
               required
             />
           </div>
@@ -115,6 +127,11 @@ export default function ProjectForm({
               name="end_date"
               value={formData.end_date}
               onChange={handleChange}
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker();
+                } catch {}
+              }}
               required
             />
           </div>

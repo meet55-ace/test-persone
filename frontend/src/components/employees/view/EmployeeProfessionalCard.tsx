@@ -17,18 +17,20 @@ export default function EmployeeProfessionalCard({
     departments,
     designations,
 }: Props) {
+    const empRecord = employee as Record<string, unknown>;
+
     const department =
         departments.find(
             (item) =>
                 item.unique_code ===
-                employee.department_id
+                empRecord.department_id
         );
 
     const designation =
         designations.find(
             (item) =>
                 item.unique_code ===
-                employee.designation_id
+                empRecord.designation_id
         );
 
     return (
@@ -42,7 +44,7 @@ export default function EmployeeProfessionalCard({
                     <label>Company</label>
 
                     <p>
-                        {employee.company || "-"}
+                        {String(empRecord.company || "-")}
                     </p>
                 </div>
 
@@ -84,7 +86,7 @@ export default function EmployeeProfessionalCard({
                     <label>Joining Date</label>
 
                     <p>
-                        {employee.joining_date || "-"}
+                        {String(empRecord.joining_date || "-")}
                     </p>
                 </div>
 

@@ -8,6 +8,7 @@ import taskAssignees from './taskAssignees.js';
 import dashboard from './dashboard.js';
 import documents from './documents.js';
 import ProjectDashboard from './project-dashboard.js';
+import projectClients from './projectClients.js';
 import { resolveProjectId } from './projectHelpers.js';
 
 const router = Router();
@@ -15,6 +16,7 @@ const router = Router();
 // Public API identifiers are unique codes. Numeric primary keys stay internal.
 router.use('/projects', projects);
 router.use('/projects/:projectCode/users', resolveProjectId, projectUsers);
+router.use('/projects/:projectCode/clients', resolveProjectId, projectClients);
 router.use('/projects/:projectCode/task-lists', resolveProjectId, taskLists);
 router.use('/projects/:projectCode/tasks', resolveProjectId, tasks);
 router.use('/projects/:projectCode/dashboard', resolveProjectId, dashboard);
