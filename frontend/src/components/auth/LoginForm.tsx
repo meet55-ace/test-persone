@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import {
   ArrowRight,
@@ -199,6 +200,10 @@ export default function LoginForm() {
             />
             <span>Remember me</span>
           </label>
+
+          <Link href="/forgot-password" className="forgot-password">
+            Forgot password?
+          </Link>
         </div>
 
         <button

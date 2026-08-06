@@ -15,6 +15,8 @@ import {
   Trash2,
 } from "lucide-react";
 
+import "@/styles/wysiwyg-editor.css";
+
 type Props = {
   value: string;
   onChange: (value: string) => void;

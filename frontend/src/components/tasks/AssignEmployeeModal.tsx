@@ -14,10 +14,14 @@ import "@/styles/employee-form.css";
 import "@/styles/assign-employee-modal.css";
 import "@/styles/task-form.css";
 
+import { getProjectUsers } from "@/lib/project";
+import type { ProjectUser } from "@/types/project";
+
 type Props = {
   open: boolean;
   taskCode: string | null;
   taskName?: string;
+  projectCode?: string;
   currentAssignees: TaskAssignee[];
 
   onClose: () => void;
@@ -28,11 +32,30 @@ export default function AssignEmployeeModal({
   open,
   taskCode,
   taskName,
+  projectCode,
   currentAssignees,
   onClose,
   onSaved,
 }: Props) {
   const { employees, loading: employeesLoading } = useEmployees();
+  const [projectUsers, setProjectUsers] = useState<ProjectUser[]>([]);
+  const [projectUsersLoading, setProjectUsersLoading] = useState(false);
+
+  useEffect(() => {
+    if (open && projectCode) {
+      setProjectUsersLoading(true);
+      getProjectUsers(projectCode)
+        .then((users) => setProjectUsers(users))
+        .catch((err) => console.error("Failed to load project users:", err))
+        .finally(() => setProjectUsersLoading(false));
+    }
+  }, [open, projectCode]);
+
+  const selectableEmployees = useMemo(() => {
+    if (!projectCode || projectUsers.length === 0) return employees;
+    const projectEmpCodes = new Set(projectUsers.map((pu) => pu.employee_code));
+    return employees.filter((emp) => projectEmpCodes.has(emp.unique_code));
+  }, [employees, projectCode, projectUsers]);
 
   const assigneeCodes = useMemo(
     () => currentAssignees.map((assignee) => assignee.unique_code),
@@ -111,10 +134,10 @@ export default function AssignEmployeeModal({
           <label className="assign-modal-label">Select employees</label>
 
           <EmployeeMultiSelect
-            employees={employees}
+            employees={selectableEmployees}
             selectedCodes={selected}
             onChange={setSelected}
-            loading={employeesLoading}
+            loading={employeesLoading || projectUsersLoading}
             placeholder="Choose employees for this task..."
           />
         </div>

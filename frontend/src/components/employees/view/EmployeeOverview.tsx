@@ -13,12 +13,14 @@ export default function EmployeeOverview({
   departments,
   designations,
 }: Props) {
+  const empRecord = employee as Record<string, unknown>;
+
   const department = departments.find(
-    (department) => department.unique_code === employee.department_id,
+    (dept) => dept.unique_code === empRecord.department_id,
   );
 
   const designation = designations.find(
-    (designation) => designation.unique_code === employee.designation_id,
+    (desg) => desg.unique_code === empRecord.designation_id,
   );
 
   return (
@@ -53,19 +55,19 @@ export default function EmployeeOverview({
         <div className="overview-item">
           <label>Phone</label>
 
-          <p>{employee.phone || "-"}</p>
+          <p>{String(empRecord.phone || "-")}</p>
         </div>
 
         <div className="overview-item">
           <label>Gender</label>
 
-          <p>{employee.gender || "-"}</p>
+          <p>{String(empRecord.gender || "-")}</p>
         </div>
 
         <div className="overview-item">
           <label>Date of Birth</label>
 
-          <p>{employee.dob || "-"}</p>
+          <p>{String(empRecord.dob || "-")}</p>
         </div>
 
         <div className="overview-item">
@@ -89,19 +91,19 @@ export default function EmployeeOverview({
         <div className="overview-item">
           <label>Company</label>
 
-          <p>{employee.company || "-"}</p>
+          <p>{String(empRecord.company || "-")}</p>
         </div>
 
         <div className="overview-item">
           <label>Joining Date</label>
 
-          <p>{employee.joining_date || "-"}</p>
+          <p>{String(empRecord.joining_date || "-")}</p>
         </div>
 
         <div className="overview-item overview-address">
           <label>Address</label>
 
-          <p>{employee.local_address || "-"}</p>
+          <p>{String(empRecord.local_address || "-")}</p>
         </div>
       </div>
     </div>

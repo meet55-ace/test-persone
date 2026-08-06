@@ -9,10 +9,12 @@ import type {
 } from "@/types/project";
 import { ProjectDocument } from "@/types/project-document";
 
-type ProjectPayload = {
+export type ProjectPayload = {
   name: string;
   description: string;
-  owner_code: string;
+  owner_id?: string;
+  owner_code?: string;
+  assignee_codes?: string[];
   start_date: string;
   end_date: string;
 };
@@ -35,6 +37,8 @@ export async function addProject(data: ProjectPayload) {
     body: JSON.stringify(data),
   });
 }
+
+export const createProject = addProject;
 
 export async function updateProject(uniqueCode: string, data: ProjectPayload) {
   return api(`/projects/${uniqueCode}`, {

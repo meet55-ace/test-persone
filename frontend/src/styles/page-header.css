@@ -43,21 +43,29 @@
 .page-header-btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 22px;
-  background: var(--foreground);
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 18px;
+  background: var(--blue);
   color: #fff;
-  border: none;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 600;
-  transition: all 0.3s ease;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(21, 180, 239, 0.25);
+  margin-left: auto;
 }
 
 .page-header-btn:hover {
-  background: #2b3647;
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(24, 33, 47, 0.25);
+  background: #0ea5e9;
+  border-color: #0ea5e9;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
 }
 .page-header-btn svg {
     flex-shrink: 0;

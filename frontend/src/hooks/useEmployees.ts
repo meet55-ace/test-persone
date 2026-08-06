@@ -29,7 +29,11 @@ export default function useEmployees() {
                 console.log("Employees API:", response);
 
                 setEmployees(
-                    Array.isArray(response) ? response : []
+                    Array.isArray(response)
+                        ? response.filter(
+                            (employee) => employee.role !== 'admin' && employee.role !== 'superadmin'
+                        )
+                        : []
                 );
             } catch (error) {
                 console.error(error);

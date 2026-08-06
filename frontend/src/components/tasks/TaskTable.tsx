@@ -239,8 +239,8 @@ export default function TaskTable({
 
                   <td>
                     <AssigneeCell
-                      assignees={task.assignees}
-                      ownerName={task.owner_name}
+                      assignees={isClient ? [] : task.assignees}
+                      ownerName={isClient ? "—" : task.owner_name}
                       onClick={isClient ? undefined : () => onAssignClick(task)}
                     />
                   </td>

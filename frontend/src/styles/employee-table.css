@@ -59,9 +59,23 @@
     background: rgba(15, 157, 88, .12);
 }
 
-.status.inactive {
-    color: #d93025;
-    background: rgba(217, 48, 37, .12);
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.role-badge.pm-badge {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.role-badge.emp-badge {
+    background: #f1f5f9;
+    color: #475569;
 }
 
 .table-actions {

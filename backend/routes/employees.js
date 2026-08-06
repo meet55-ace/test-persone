@@ -7,25 +7,9 @@ import { generateUniqueCode } from '../utils/generateCode.js';
 
 const router = Router();
 
-// Every column on the legacy `employees` table, EXCEPT id, unique_code,
-// created_at, updated_at (those are generated/managed by this API, not
-// sent by the client).
+// Essential task-management columns on `employees` table:
 const EMPLOYEE_FIELDS = [
-  'photo', 'first_name', 'last_name', 'father_name', 'email', 'company',
-  'application_date', 'employee_id', 'user_name', 'role', 'department_id',
-  'designation_id', 'joining_date', 'training_start_date', 'training_end_date',
-  'training_tenure', 'official_job_start_date', 'official_job_end_date',
-  'official_job_tenure', 'gender', 'emp_status', 'dob', 'phone',
-  'local_address', 'permanent_address', 'gmail', 'personal_gmail',
-  'work_gmail_password', 'work_slack_account', 'work_slack_password', 'skype',
-  'have_vehical', 'vehicle_no', 'tranportation_comment', 'family_father_name',
-  'family_father_occupation', 'family_mother_name', 'family_mothr_occupation',
-  'family_sibiling', 'married', 'family_spous_name', 't_shirt_size',
-  'account_holder_name', 'account_no', 'bank_name', 'branch_name', 'ifsc_code',
-  'emergency_person_name', 'emergency_person_phone_no', 'resume',
-  'offer_letter', 'appointment_letter', 'confidential_letter', 'joining_letter',
-  'experience_letter', 'contract_and_aggrement', 'id_proof', 'letters',
-  'certificate', 'misc',
+  'first_name', 'last_name', 'email', 'user_name', 'role', 'emp_status'
 ];
 
 // Only keeps keys that are (a) present in the request body and (b) allowed
@@ -58,14 +42,24 @@ function buildUpdate(table, data, whereClause) {
 }
 
 // POST /api/employees — admin only, creates an employees row + its linked
-// user (login) row together. The link between the two tables is
-// employees.unique_code === user.user_code, exactly like the legacy PHP app.
+// user (login) row together.
 router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
-  const { password, ...body } = req.body;
-  const { first_name, email, user_name } = body;
+  const { password, full_name, role: inputRole, ...body } = req.body;
+  let first_name = body.first_name;
+  let last_name = body.last_name || '';
+
+  if (full_name && !first_name) {
+    const parts = full_name.trim().split(' ');
+    first_name = parts[0];
+    last_name = parts.slice(1).join(' ');
+  }
+
+  const email = body.email;
+  const user_name = body.user_name || body.username;
+  const role = inputRole === 'pm' || inputRole === 'Project Manager' ? 'pm' : 'employee';
 
   if (!first_name || !email || !user_name || !password) {
-    return res.status(400).json({ error: 'first_name, email, user_name, and password are required' });
+    return res.status(400).json({ error: 'Full Name (or first_name), email, username, and password are required' });
   }
 
   const connection = await pool.getConnection();
@@ -73,8 +67,15 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
     await connection.beginTransaction();
 
     const uniqueCode = generateUniqueCode();
-    const employeeData = pickFields(body, EMPLOYEE_FIELDS);
-    employeeData.unique_code = uniqueCode;
+    const employeeData = {
+      first_name,
+      last_name,
+      email,
+      user_name,
+      role,
+      emp_status: 'on',
+      unique_code: uniqueCode,
+    };
 
     const empInsert = buildInsert('employees', employeeData);
     const [empResult] = await connection.query(empInsert.sql, empInsert.values);
@@ -87,10 +88,10 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
       email,
       password: hashedPassword,
       first_name,
-      last_name: body.last_name || '',
-      role: body.role || '',
+      last_name,
+      role,
       status: 'on',
-      user_type: body.user_type || 'user',
+      user_type: 'user',
     });
     await connection.query(userInsert.sql, userInsert.values);
 
@@ -112,13 +113,15 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
   }
 });
 
-// GET /api/employees — admin only, lists everyone (joined with their login row)
-router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
+// GET /api/employees — lists everyone (joined with their login row)
+router.get('/', verifyToken, requireRole('admin', 'pm', 'user', 'employee'), async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT e.*, u.role AS login_role, u.user_type, u.status
        FROM employees e
        LEFT JOIN user u ON u.user_code = e.unique_code
+       WHERE e.role IN ('employee', 'pm')
+         AND (u.user_type IS NULL OR u.user_type <> 'admin')
        ORDER BY e.id DESC`
     );
     res.json(rows);
@@ -172,7 +175,9 @@ router.get('/:unique_code', verifyToken, requireRole('admin'), async (req, res) 
        FROM employees e
        LEFT JOIN user u
        ON u.user_code = e.unique_code
-       WHERE e.unique_code = ?`,
+       WHERE e.unique_code = ?
+         AND e.role IN ('employee', 'pm')
+         AND (u.user_type IS NULL OR u.user_type <> 'admin')`,
       [unique_code]
     );
 
@@ -200,10 +205,22 @@ router.get('/:unique_code', verifyToken, requireRole('admin'), async (req, res) 
 // role, photo) in sync.
 router.put('/:unique_code', verifyToken, requireRole('admin'), async (req, res) => {
   const { unique_code } = req.params;
-  const body = req.body;
+  const { full_name, role: inputRole, ...body } = req.body;
+  let first_name = body.first_name;
+  let last_name = body.last_name || '';
 
-  if (!body.first_name) {
-    return res.status(400).json({ error: 'first_name is required' });
+  if (full_name && !first_name) {
+    const parts = full_name.trim().split(' ');
+    first_name = parts[0];
+    last_name = parts.slice(1).join(' ');
+  }
+
+  const email = body.email;
+  const user_name = body.user_name || body.username;
+  const role = inputRole ? (inputRole === 'pm' || inputRole === 'Project Manager' ? 'pm' : 'employee') : undefined;
+
+  if (!first_name && !email && !user_name && !role) {
+    return res.status(400).json({ error: 'No fields provided for update' });
   }
 
   const connection = await pool.getConnection();
@@ -222,7 +239,14 @@ router.put('/:unique_code', verifyToken, requireRole('admin'), async (req, res) 
         error: 'Employee not found',
       });
     }
-    const employeeData = pickFields(body, EMPLOYEE_FIELDS);
+
+    const employeeData = {};
+    if (first_name !== undefined) employeeData.first_name = first_name;
+    if (last_name !== undefined) employeeData.last_name = last_name;
+    if (email !== undefined) employeeData.email = email;
+    if (user_name !== undefined) employeeData.user_name = user_name;
+    if (role !== undefined) employeeData.role = role;
+
     if (Object.keys(employeeData).length > 0) {
       const empUpdate = buildUpdate(
         'employees',
@@ -234,12 +258,9 @@ router.put('/:unique_code', verifyToken, requireRole('admin'), async (req, res) 
         empUpdate.sql,
         [...empUpdate.values, unique_code]
       );
-    }
 
-    // Keep the linked login row's mirrored fields up to date
-    const userMirrorData = pickFields(body, ['first_name', 'last_name', 'email', 'user_name', 'role', 'photo']);
-    if (Object.keys(userMirrorData).length > 0) {
-      const userUpdate = buildUpdate('user', userMirrorData, 'user_code = ?');
+      const userUpdateData = { ...employeeData };
+      const userUpdate = buildUpdate('user', userUpdateData, 'user_code = ?');
       await connection.query(
         userUpdate.sql,
         [...userUpdate.values, unique_code]

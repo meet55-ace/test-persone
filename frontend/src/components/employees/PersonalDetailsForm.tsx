@@ -1,13 +1,9 @@
 "use client";
 
-import type { EmployeeFormData } from "@/types/employee-form";
-
-// import EmployeePhotoUpload from "./EmployeePhotoUpload";
-
 import "@/styles/employee-form.css";
 
 type Props = {
-    formData: EmployeeFormData;
+    formData: Record<string, string>;
     handleChange: (
         event: React.ChangeEvent<
             HTMLInputElement |
@@ -15,7 +11,6 @@ type Props = {
             HTMLTextAreaElement
         >
     ) => void;
-    // handlePhoto: (file: File) => void;
     onNext: () => void;
 };
 

@@ -10,20 +10,19 @@ export default function useProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchProjects() {
-      try {
-        const response = await getProjects();
-
-        setProjects(response);
-      } catch (error) {
-        console.error(error);
-        setProjects([]);
-      } finally {
-        setLoading(false);
-      }
+  const fetchProjects = async () => {
+    try {
+      const response = await getProjects();
+      setProjects(response);
+    } catch (error) {
+      console.error(error);
+      setProjects([]);
+    } finally {
+      setLoading(false);
     }
+  };
 
+  useEffect(() => {
     fetchProjects();
   }, []);
 
@@ -31,5 +30,6 @@ export default function useProjects() {
     projects,
     setProjects,
     loading,
+    refetch: fetchProjects,
   };
 }

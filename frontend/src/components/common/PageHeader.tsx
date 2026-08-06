@@ -16,6 +16,7 @@ type PageHeaderProps = {
 
   buttonText?: string;
   buttonLink?: string;
+  onButtonClick?: () => void;
   showButton?: boolean;
 };
 export default function PageHeader({
@@ -26,6 +27,7 @@ export default function PageHeader({
   currentPage,
   buttonText,
   buttonLink = "#",
+  onButtonClick,
   showButton = false,
 }: PageHeaderProps) {
   const { user } = useAuth();
@@ -60,14 +62,25 @@ export default function PageHeader({
           {subtitle && <p>{subtitle}</p>}
         </div>
 
-        {showButton && user?.user_type === "admin" && (
-          <Link
-            href={buttonLink}
-            className="page-header-btn"
-          >
-            <Plus size={18} />
-            <span>{buttonText}</span>
-          </Link>
+        {showButton && (user?.user_type === "admin" || user?.role === "admin") && (
+          onButtonClick ? (
+            <button
+              type="button"
+              onClick={onButtonClick}
+              className="page-header-btn"
+            >
+              <Plus size={18} />
+              <span>{buttonText}</span>
+            </button>
+          ) : (
+            <Link
+              href={buttonLink}
+              className="page-header-btn"
+            >
+              <Plus size={18} />
+              <span>{buttonText}</span>
+            </Link>
+          )
         )}
       </div>
     </section>

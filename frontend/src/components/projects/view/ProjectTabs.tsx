@@ -1,14 +1,15 @@
 "use client";
 
 type Props = {
-  activeTab: "dashboard" | "tasks" | "users" | "documents";
+  activeTab: "dashboard" | "tasks" | "users" | "clients" | "documents";
 
   taskCount: number;
   userCount: number;
+  clientCount?: number;
   documentCount?: number;
 
   onTabChange: (
-    tab: "dashboard" | "tasks" | "users" | "documents",
+    tab: "dashboard" | "tasks" | "users" | "clients" | "documents",
   ) => void;
 };
 
@@ -16,6 +17,7 @@ export default function ProjectTabs({
   activeTab,
   taskCount,
   userCount,
+  clientCount = 0,
   documentCount = 0,
   onTabChange,
 }: Props) {
@@ -48,6 +50,16 @@ export default function ProjectTabs({
       >
         Users
         <span className="tab-count">{userCount}</span>
+      </button>
+
+      <button
+        className={`project-view-tab ${
+          activeTab === "clients" ? "active" : ""
+        }`}
+        onClick={() => onTabChange("clients")}
+      >
+        Clients
+        <span className="tab-count">{clientCount}</span>
       </button>
 
       <button

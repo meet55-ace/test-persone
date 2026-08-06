@@ -518,43 +518,45 @@ export default function ViewTaskPage() {
             </div>
           </div>
 
-          <div className="task-view-section">
-            <div className="task-view-assignees-header">
-              <h3>
-                <Users size={18} />
-                Assigned Employees ({assignees.length})
-              </h3>
+          {user?.role !== "client" && (
+            <div className="task-view-section">
+              <div className="task-view-assignees-header">
+                <h3>
+                  <Users size={18} />
+                  Assigned Employees ({assignees.length})
+                </h3>
 
-              {isAdmin && (
-                <button
-                  type="button"
-                  className="assignee-change-btn"
-                  onClick={() => setAssignModalOpen(true)}
-                >
-                  Change assignees
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="assignee-change-btn"
+                    onClick={() => setAssignModalOpen(true)}
+                  >
+                    Change assignees
+                  </button>
+                )}
+              </div>
+
+              {assignees.length === 0 && (
+                <p className="task-view-no-assignees">
+                  No one is assigned to this task yet.
+                </p>
+              )}
+
+              {assignees.length > 0 && (
+                <div className="task-view-assignee-list">
+                  {assignees.map((assignee) => (
+                    <span
+                      key={assignee.unique_code}
+                      className="task-view-assignee-pill"
+                    >
+                      {assignee.name}
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
-
-            {assignees.length === 0 && (
-              <p className="task-view-no-assignees">
-                No one is assigned to this task yet.
-              </p>
-            )}
-
-            {assignees.length > 0 && (
-              <div className="task-view-assignee-list">
-                {assignees.map((assignee) => (
-                  <span
-                    key={assignee.unique_code}
-                    className="task-view-assignee-pill"
-                  >
-                    {assignee.name}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
         <AssignEmployeeModal

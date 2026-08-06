@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import type { Employee } from "@/types/employee";
 
@@ -19,7 +19,7 @@ export default function EmployeeMultiSelect({
   selectedCodes,
   onChange,
   loading = false,
-  placeholder = "Select employees...",
+  placeholder = "Type name to search & assign employee...",
   disabled = false,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -34,7 +34,7 @@ export default function EmployeeMultiSelect({
   const filteredEmployees = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return employees;
+    if (!query) return [];
 
     return employees.filter((employee) => {
       const fullName =
@@ -87,28 +87,45 @@ export default function EmployeeMultiSelect({
       className={`employee-multi-select ${disabled ? "disabled" : ""}`}
       ref={containerRef}
     >
-      <button
-        type="button"
-        className="employee-multi-select-trigger"
-        onClick={() => !disabled && setOpen((prev) => !prev)}
-        disabled={disabled || loading}
+      <div
+        className="employee-multi-select-search-container"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "10px",
+          padding: "12px 14px",
+          border: "1px solid var(--border)",
+          borderRadius: "10px",
+          background: "#ffffff",
+        }}
       >
-        <span className="employee-multi-select-value">
-          {loading
-            ? "Loading employees..."
-            : selectedEmployees.length === 0
-              ? placeholder
-              : `${selectedEmployees.length} employee${selectedEmployees.length === 1 ? "" : "s"} selected`}
-        </span>
-
-        <ChevronDown
-          size={18}
-          className={`employee-multi-select-chevron ${open ? "open" : ""}`}
+        <Search size={16} style={{ color: "var(--muted)", flexShrink: 0 }} />
+        <input
+          type="text"
+          placeholder={loading ? "Loading employees..." : placeholder}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            if (search.trim().length > 0) setOpen(true);
+          }}
+          disabled={disabled || loading}
+          style={{
+            width: "100%",
+            border: "none",
+            outline: "none",
+            background: "transparent",
+            fontSize: "14px",
+            color: "var(--foreground)",
+          }}
         />
-      </button>
+      </div>
 
+      {/* Selected Employee Chips */}
       {selectedEmployees.length > 0 && (
-        <div className="employee-multi-select-tags">
+        <div className="employee-multi-select-tags" style={{ marginTop: "10px" }}>
           {selectedEmployees.map((employee) => (
             <span
               key={employee.unique_code}
@@ -130,52 +147,45 @@ export default function EmployeeMultiSelect({
         </div>
       )}
 
-      {open && !disabled && (
+      {/* Auto-suggestions popup (only when search query is typed) */}
+      {open && !disabled && search.trim().length > 0 && (
         <div className="employee-multi-select-dropdown">
-          <div className="employee-multi-select-search">
-            <Search size={16} />
-
-            <input
-              type="text"
-              placeholder="Search employees..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              autoFocus
-            />
-          </div>
-
           <div className="employee-multi-select-options">
-            {filteredEmployees.length === 0 && (
-              <p className="employee-multi-select-empty">No employees found.</p>
-            )}
+            {filteredEmployees.length === 0 ? (
+              <p className="employee-multi-select-empty">No matching employees found.</p>
+            ) : (
+              filteredEmployees.map((employee) => {
+                const isSelected = selectedSet.has(employee.unique_code);
 
-            {filteredEmployees.map((employee) => {
-              const isSelected = selectedSet.has(employee.unique_code);
-
-              return (
-                <button
-                  key={employee.unique_code}
-                  type="button"
-                  className={`employee-multi-select-option ${isSelected ? "selected" : ""}`}
-                  onClick={() => toggleEmployee(employee.unique_code)}
-                >
-                  <span className="employee-multi-select-option-avatar">
-                    {employee.first_name?.[0]}
-                    {employee.last_name?.[0]}
-                  </span>
-
-                  <span className="employee-multi-select-option-name">
-                    {employee.first_name} {employee.last_name}
-                  </span>
-
-                  {isSelected && (
-                    <span className="employee-multi-select-option-check">
-                      Selected
+                return (
+                  <button
+                    key={employee.unique_code}
+                    type="button"
+                    className={`employee-multi-select-option ${isSelected ? "selected" : ""}`}
+                    onClick={() => {
+                      toggleEmployee(employee.unique_code);
+                      setSearch("");
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="employee-multi-select-option-avatar">
+                      {employee.first_name?.[0]}
+                      {employee.last_name?.[0]}
                     </span>
-                  )}
-                </button>
-              );
-            })}
+
+                    <span className="employee-multi-select-option-name">
+                      {employee.first_name} {employee.last_name}
+                    </span>
+
+                    {isSelected && (
+                      <span className="employee-multi-select-option-check">
+                        Selected
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>
       )}

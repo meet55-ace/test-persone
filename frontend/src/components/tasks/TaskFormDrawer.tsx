@@ -499,6 +499,11 @@ export default function TaskFormDrawer({
                           type="date"
                           value={formData.start_date}
                           onChange={(e) => handleFieldChange("start_date", e.target.value)}
+                          onClick={(e) => {
+                            try {
+                              e.currentTarget.showPicker();
+                            } catch {}
+                          }}
                           disabled={isEmployee}
                         />
                       </div>
@@ -509,6 +514,11 @@ export default function TaskFormDrawer({
                           type="date"
                           value={formData.due_date}
                           onChange={(e) => handleFieldChange("due_date", e.target.value)}
+                          onClick={(e) => {
+                            try {
+                              e.currentTarget.showPicker();
+                            } catch {}
+                          }}
                           disabled={isEmployee}
                         />
                       </div>

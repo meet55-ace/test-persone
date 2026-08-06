@@ -1,8 +1,14 @@
 export interface AuthUser {
   id: number;
   email: string;
-  role: "admin" | "employee";
+  user_name?: string;
+  user_code?: string;
+  first_name?: string;
+  last_name?: string;
+  user_type?: string;
+  role: "admin" | "employee" | "pm" | "client" | string;
   employee_id: number | null;
+  client_id?: number | null;
 }
 
 export const saveAuth = (token: string, user: AuthUser) => {

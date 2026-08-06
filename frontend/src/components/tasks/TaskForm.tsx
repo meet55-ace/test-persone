@@ -263,6 +263,11 @@ export default function TaskForm({
               onChange={(event) =>
                 handleFieldChange("start_date", event.target.value)
               }
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker();
+                } catch {}
+              }}
             />
           </div>
 
@@ -275,6 +280,11 @@ export default function TaskForm({
               onChange={(event) =>
                 handleFieldChange("due_date", event.target.value)
               }
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker();
+                } catch {}
+              }}
             />
           </div>
 

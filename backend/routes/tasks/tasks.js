@@ -89,7 +89,7 @@ async function checkTaskAccess(req, res, next) {
     });
   }
 }
-router.post('/', verifyToken, requireRole('admin', 'client'), async (req, res) => {
+router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'user', 'employee'), async (req, res) => {
   const {
     task_name,
     description,
@@ -460,7 +460,7 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
     });
   }
 });
-router.delete('/:taskCode', verifyToken, requireRole('admin', 'client'), checkTaskAccess, async (req, res) => {
+router.delete('/:taskCode', verifyToken, requireRole('admin', 'client', 'pm', 'user', 'employee'), checkTaskAccess, async (req, res) => {
   const isClient = req.user.role === 'client';
   const id = req.taskId;
   try {
@@ -569,7 +569,7 @@ router.post(
 router.delete(
   "/:taskCode/files/:fileCode",
   verifyToken,
-  requireRole("admin", "employee"),
+  requireRole("admin", "employee", "pm", "user"),
   checkTaskAccess,
   async (req, res) => {
     try {

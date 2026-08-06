@@ -41,8 +41,28 @@ export default function AddProjectPage() {
   };
 
 
+  const handleAssigneesChange = (codes: string[]) => {
+    setFormData((prev) => ({
+      ...prev,
+      assignee_codes: codes,
+      owner_id: codes[0] || "",
+    }));
+  };
+
+  const handleDescriptionChange = (val: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      description: val,
+    }));
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (!formData.assignee_codes || formData.assignee_codes.length === 0) {
+      toast.error("Please assign at least one employee.");
+      return;
+    }
 
     try {
       setLoading(true);
@@ -50,7 +70,8 @@ export default function AddProjectPage() {
       await addProject({
         name: formData.name,
         description: formData.description,
-        owner_code: formData.owner_id,
+        owner_code: formData.assignee_codes[0],
+        assignee_codes: formData.assignee_codes,
         start_date: formData.start_date,
         end_date: formData.end_date,
       });
@@ -85,6 +106,8 @@ export default function AddProjectPage() {
         <ProjectForm
           formData={formData}
           handleChange={handleChange}
+          handleAssigneesChange={handleAssigneesChange}
+          handleDescriptionChange={handleDescriptionChange}
           handleSubmit={handleSubmit}
           loading={loading}
         />
