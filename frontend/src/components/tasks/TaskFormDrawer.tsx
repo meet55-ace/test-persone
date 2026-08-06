@@ -483,6 +483,87 @@ export default function TaskFormDrawer({
                 disabled={isEmployee}
               />
             </div>
+             {/* File Upload Section */}
+            <div className="task-upload-section">
+              <label>Attachments</label>
+
+              <div
+                className={`task-dropzone ${dragActive ? "active" : ""}`}
+                onDragEnter={handleDrag}
+                onDragOver={handleDrag}
+                onDragLeave={handleDrag}
+                onDrop={handleDrop}
+                onClick={triggerFileInput}
+              >
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleFileSelect}
+                  multiple
+                  className="hidden-file-input"
+                  style={{ display: "none" }}
+                />
+                <Paperclip size={24} className="dropzone-icon" />
+                <p className="dropzone-text">Drop files or add attachments here...</p>
+                <span className="dropzone-subtext">Maximum 30 files</span>
+              </div>
+
+              {/* Display new files chosen */}
+              {files.length > 0 && (
+                <div className="files-list-container">
+                  <h4>New Attachments ({files.length})</h4>
+                  <div className="files-list">
+                    {files.map((file, idx) => (
+                      <div key={idx} className="file-list-item">
+                        <span className="file-name" title={file.name}>
+                          {file.name} ({(file.size / 1024).toFixed(1)} KB)
+                        </span>
+                        <button
+                          type="button"
+                          className="file-remove-btn"
+                          onClick={() => removeNewFile(idx)}
+                          aria-label="Remove new attachment"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Display existing files */}
+              {mode === "edit" && existingFiles.length > 0 && (
+                <div className="files-list-container">
+                  <h4>Uploaded Attachments ({existingFiles.length})</h4>
+                  <div className="files-list">
+                    {existingFiles.map((file) => (
+                      <div key={file.unique_code} className="file-list-item existing">
+                        <a
+                          href={`http://localhost:5000${file.file_path}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="file-name-link"
+                          title={file.file_name}
+                        >
+                          {file.file_name}
+                        </a>
+                        {!isEmployee && (
+                          <button
+                            type="button"
+                            className="file-remove-btn"
+                            onClick={() => deleteExistingFile(file.unique_code)}
+                            aria-label="Delete attachment"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {!isClient && (
               <div className="task-info-section">
@@ -607,87 +688,7 @@ export default function TaskFormDrawer({
               </div>
             )}
 
-            {/* File Upload Section */}
-            <div className="task-upload-section">
-              <label>Attachments</label>
-
-              <div
-                className={`task-dropzone ${dragActive ? "active" : ""}`}
-                onDragEnter={handleDrag}
-                onDragOver={handleDrag}
-                onDragLeave={handleDrag}
-                onDrop={handleDrop}
-                onClick={triggerFileInput}
-              >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileSelect}
-                  multiple
-                  className="hidden-file-input"
-                  style={{ display: "none" }}
-                />
-                <Paperclip size={24} className="dropzone-icon" />
-                <p className="dropzone-text">Drop files or add attachments here...</p>
-                <span className="dropzone-subtext">Maximum 30 files</span>
-              </div>
-
-              {/* Display new files chosen */}
-              {files.length > 0 && (
-                <div className="files-list-container">
-                  <h4>New Attachments ({files.length})</h4>
-                  <div className="files-list">
-                    {files.map((file, idx) => (
-                      <div key={idx} className="file-list-item">
-                        <span className="file-name" title={file.name}>
-                          {file.name} ({(file.size / 1024).toFixed(1)} KB)
-                        </span>
-                        <button
-                          type="button"
-                          className="file-remove-btn"
-                          onClick={() => removeNewFile(idx)}
-                          aria-label="Remove new attachment"
-                        >
-                          <X size={14} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Display existing files */}
-              {mode === "edit" && existingFiles.length > 0 && (
-                <div className="files-list-container">
-                  <h4>Uploaded Attachments ({existingFiles.length})</h4>
-                  <div className="files-list">
-                    {existingFiles.map((file) => (
-                      <div key={file.unique_code} className="file-list-item existing">
-                        <a
-                          href={`http://localhost:5000${file.file_path}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="file-name-link"
-                          title={file.file_name}
-                        >
-                          {file.file_name}
-                        </a>
-                        {!isEmployee && (
-                          <button
-                            type="button"
-                            className="file-remove-btn"
-                            onClick={() => deleteExistingFile(file.unique_code)}
-                            aria-label="Delete attachment"
-                          >
-                            <X size={14} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+           
 
             <div className="task-drawer-footer">
               <button

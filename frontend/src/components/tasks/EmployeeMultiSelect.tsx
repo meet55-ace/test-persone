@@ -95,7 +95,7 @@ export default function EmployeeMultiSelect({
           display: "flex",
           alignItems: "center",
           gap: "10px",
-          padding: "12px 14px",
+          padding: "0px 14px",
           border: "1px solid var(--border)",
           borderRadius: "10px",
           background: "#ffffff",

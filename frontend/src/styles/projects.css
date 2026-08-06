@@ -103,7 +103,7 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
-    overflow-x: auto;
+    /* overflow-x: auto; */
     margin-top: 20px;
 }
 
