@@ -23,14 +23,20 @@ export default function DashboardPage() {
     const [tasksLoading, setTasksLoading] = useState(false);
     const [projectsLoading, setProjectsLoading] = useState(false);
 
-    useEffect(() => {
-        if (!loading && user?.role === "client") {
-            router.push("/projects");
-        }
-    }, [user, loading, router]);
+    const userCode = user?.user_code;
+    const userRole = user?.role;
+    const userType = user?.user_type;
 
     useEffect(() => {
-        if (user?.role === "employee" || user?.role === "pm") {
+        if (!loading && userRole === "client") {
+            router.push("/projects");
+        }
+    }, [userRole, loading, router]);
+
+    useEffect(() => {
+        if (!userCode) return;
+
+        if (userRole === "employee" || userRole === "pm" || userRole === "project_manager" || userType === "user") {
             setTasksLoading(true);
             api<Task[]>("/tasks/me")
                 .then((res) => setTasks(res))
@@ -38,14 +44,14 @@ export default function DashboardPage() {
                 .finally(() => setTasksLoading(false));
         }
 
-        if (user?.role === "pm" || user?.user_type === "admin") {
+        if (userRole === "pm" || userRole === "project_manager" || userType === "admin") {
             setProjectsLoading(true);
             api<Project[]>("/projects")
                 .then((res) => setProjects(res))
                 .catch((err) => console.error("Error fetching projects:", err))
                 .finally(() => setProjectsLoading(false));
         }
-    }, [user]);
+    }, [userCode, userRole, userType]);
 
     if (loading) {
         return (
@@ -57,7 +63,7 @@ export default function DashboardPage() {
 
     if (!user) return null;
 
-    const isPm = user.role === "pm";
+    const isPm = user.role === "pm" || user.role === "project_manager";
     const hour = new Date().getHours();
     let greeting = "Good Evening";
     if (hour < 12) greeting = "Good Morning";
@@ -67,27 +73,27 @@ export default function DashboardPage() {
 
     // Filter tasks
     const overdueTasks = tasks.filter(t => {
-        if (t.status === "completed" || t.status === "closed") return false;
+        if (t.status === "closed") return false;
         if (!t.due_date) return false;
         const dueStr = new Date(t.due_date).toISOString().split("T")[0];
         return dueStr < todayStr;
     });
 
     const todayTasks = tasks.filter(t => {
-        if (t.status === "completed" || t.status === "closed") return false;
+        if (t.status === "closed") return false;
         if (!t.due_date) return false;
         const dueStr = new Date(t.due_date).toISOString().split("T")[0];
         return dueStr === todayStr;
     });
 
     const upcomingTasks = tasks.filter(t => {
-        if (t.status === "completed" || t.status === "closed") return false;
+        if (t.status === "closed") return false;
         if (!t.due_date) return false;
         const dueStr = new Date(t.due_date).toISOString().split("T")[0];
         return dueStr > todayStr;
     });
 
-    const completedTasks = tasks.filter(t => t.status === "completed" || t.status === "closed");
+    const completedTasks = tasks.filter(t => t.status === "closed");
 
     const renderTaskCard = (t: Task) => {
         const progress = t.percent_complete ?? 0;

@@ -30,8 +30,8 @@ export async function findEmployeeId(uniqueCode, connection = pool) {
 export async function resolveProjectId(req, res, next) {
   try {
     const [rows] = await pool.query(
-      'SELECT id, client_id FROM projects WHERE unique_code = ? LIMIT 1',
-      [req.params.projectCode]
+      'SELECT id, client_id FROM projects WHERE unique_code = ? OR project_code = ? OR id = ? LIMIT 1',
+      [req.params.projectCode, req.params.projectCode, req.params.projectCode]
     );
     if (rows.length === 0) return res.status(404).json({ error: 'Project not found' });
 

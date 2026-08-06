@@ -10,7 +10,6 @@ const statusLabels: Record<TaskStatusType, string> = {
   open: "Open",
   pending: "Pending",
   in_progress: "In Progress",
-  completed: "Completed",
   closed: "Closed",
 };
 

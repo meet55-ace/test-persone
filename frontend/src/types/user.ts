@@ -7,7 +7,9 @@ export type User = {
   last_name: string;
   role: string;
 
-  user_type: "admin" | "user";
+  user_type: "admin" | "user" | "client";
 
   photo: string | null;
+  password?: string;
 };
+

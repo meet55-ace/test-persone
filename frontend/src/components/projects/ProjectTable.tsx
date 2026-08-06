@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import AssigneeCell from "@/components/tasks/AssigneeCell";
 import ProjectActions from "./ProjectActions";
 import ProjectProgress from "./ProjectProgress";
 import ProjectStatus from "./ProjectStatus";
@@ -15,6 +17,7 @@ import type {
 type Props = {
   projects: Project[];
   loading?: boolean;
+  isClient?: boolean;
 
   onStatusChange: (
     project: Project,
@@ -24,14 +27,22 @@ type Props = {
   onDelete: (
     project: Project,
   ) => void;
+
+  onEditClick?: (project: Project) => void;
+  onAssignClick?: (project: Project) => void;
 };
 
 export default function ProjectTable({
   projects,
   loading = false,
+  isClient = false,
   onStatusChange,
   onDelete,
+  onEditClick,
+  onAssignClick,
 }: Props) {
+  const [openMenuCode, setOpenMenuCode] = useState<string | null>(null);
+
   if (loading) {
     return (
       <div className="project-empty">
@@ -54,57 +65,77 @@ export default function ProjectTable({
         <thead>
           <tr>
             <th>Project</th>
-            <th>Owner</th>
+            {!isClient && <th>Owner</th>}
             <th>Tasks</th>
             <th>Start Date</th>
             <th>End Date</th>
             <th>Status</th>
-            <th>Actions</th>
+            {!isClient && <th>Actions</th>}
           </tr>
         </thead>
 
         <tbody>
-          {projects.map((project) => (
-            <tr key={project.unique_code}>
-              <td>
-                <div className="project-name">
-                  <Link
-                    href={`/projects/view/${project.unique_code}`}
-                  >
-                  <h4>{project.project_name}</h4>
-                  <span>{project.project_code}</span>
-                  </Link>
-                </div>
-              </td>
+          {projects.map((project) => {
+            const isMenuOpen = openMenuCode === project.unique_code;
+            return (
+              <tr key={project.unique_code} className={isMenuOpen ? "active-menu-row" : ""}>
+                <td>
+                  <div className="project-name">
+                    <Link
+                      href={`/projects/view/${project.unique_code}`}
+                    >
+                    <h4>{project.project_name}</h4>
+                    <span>{project.project_code}</span>
+                    </Link>
+                  </div>
+                </td>
 
-              <td>{project.owner_name ?? "—"}</td>
+                {!isClient && (
+                  <td>
+                    <div className="project-owner-cell">
+                      <AssigneeCell
+                        assignees={project.owner_name ? [{ unique_code: project.owner_code ?? project.unique_code, name: project.owner_name }] : []}
+                        ownerName={project.owner_name ?? "Unassigned"}
+                        extraCount={Math.max((project.users_count ?? project.users ?? 1) - 1, 0)}
+                        showCountText={false}
+                        onClick={onAssignClick ? () => onAssignClick(project) : undefined}
+                      />
+                    </div>
+                  </td>
+                )}
 
-              <td>
-                <ProjectProgress
-                  total={project.tasks?.total ?? 0}
-                  percent={project.tasks?.percent_complete ?? 0}
-                />
-              </td>
+                <td>
+                  <ProjectProgress
+                    total={project.tasks?.total ?? 0}
+                    percent={project.tasks?.percent_complete ?? 0}
+                  />
+                </td>
 
-              <td>{formatDateDMY(project.start_date)}</td>
+                <td>{formatDateDMY(project.start_date)}</td>
 
-              <td>{formatDateDMY(project.end_date)}</td>
+                <td>{formatDateDMY(project.end_date)}</td>
 
-              <td>
-                <ProjectStatus status={project.status} />
-              </td>
+                <td>
+                  <ProjectStatus status={project.status} />
+                </td>
 
-              <td>
-                <ProjectActions
-                  uniqueCode={project.unique_code}
-                  projectName={project.project_name ?? project.name ?? ""}
-                  status={project.status}
-                  onDelete={() => onDelete(project)}
-                  onStatusChange={(status) => onStatusChange(project, status)}
-                />
-              </td>
-            </tr>
-          ))}
+                {!isClient && (
+                  <td>
+                    <ProjectActions
+                      uniqueCode={project.unique_code}
+                      projectName={project.project_name ?? project.name ?? ""}
+                      status={project.status}
+                      isOpen={isMenuOpen}
+                      onToggleOpen={(open) => setOpenMenuCode(open ? project.unique_code : null)}
+                      onEdit={onEditClick ? () => onEditClick(project) : undefined}
+                      onDelete={() => onDelete(project)}
+                      onStatusChange={(status) => onStatusChange(project, status)}
+                    />
+                  </td>
+                )}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

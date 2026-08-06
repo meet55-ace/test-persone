@@ -2,7 +2,6 @@ export type TaskStatus =
   | "open"
   | "pending"
   | "in_progress"
-  | "completed"
   | "closed";
 
 export type TaskPriority = "none" | "low" | "medium" | "high";
@@ -42,6 +41,7 @@ export type Task = {
   client_unique_code?: string;
   client_company_name?: string;
   client_name?: string;
+  client_username?: string;
 };
 
 export type TaskFile = {

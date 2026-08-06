@@ -9,8 +9,9 @@ import "@/styles/page-header.css";
 type PageHeaderProps = {
   title?: string;
   subtitle?: string;
+  stats?: React.ReactNode;
 
-  breadcrumb: string;
+  breadcrumb?: string;
   breadcrumbLink?: string;
   currentPage?: string;
 
@@ -18,70 +19,58 @@ type PageHeaderProps = {
   buttonLink?: string;
   onButtonClick?: () => void;
   showButton?: boolean;
+  extraAction?: React.ReactNode;
 };
 export default function PageHeader({
   title,
-  subtitle,
-  breadcrumb,
-  breadcrumbLink,
-  currentPage,
+  // subtitle,
+  stats,
+  // breadcrumb,
+  // breadcrumbLink,
+  // currentPage,
   buttonText,
   buttonLink = "#",
   onButtonClick,
   showButton = false,
+  extraAction,
 }: PageHeaderProps) {
   const { user } = useAuth();
 
   return (
     <section className="page-header">
       <div className="page-header-top">
-        <div>
-          <div className="breadcrumb">
-            <Link href="/dashboard">Dashboard</Link>
-
-            <span>/</span>
-
-            {breadcrumbLink ? (
-              <Link href={breadcrumbLink}>
-                {breadcrumb}
-              </Link>
-            ) : (
-              <span>{breadcrumb}</span>
-            )}
-
-            {currentPage && (
-              <>
-                <span>/</span>
-                <span>{currentPage}</span>
-              </>
-            )}
+        <div className="page-header-left">
+          <div className="page-header-title-row">
+            {title && <h1>{title}</h1>}
           </div>
-
-          {title && <h1>{title}</h1>}
-
-          {subtitle && <p>{subtitle}</p>}
         </div>
 
-        {showButton && (user?.user_type === "admin" || user?.role === "admin") && (
-          onButtonClick ? (
-            <button
-              type="button"
-              onClick={onButtonClick}
-              className="page-header-btn"
-            >
-              <Plus size={18} />
-              <span>{buttonText}</span>
-            </button>
-          ) : (
-            <Link
-              href={buttonLink}
-              className="page-header-btn"
-            >
-              <Plus size={18} />
-              <span>{buttonText}</span>
-            </Link>
-          )
-        )}
+        {stats && <div className="page-header-center">{stats}</div>}
+
+        <div className="page-header-actions">
+          {showButton && (user?.user_type === "admin" || user?.role === "admin") && (
+            onButtonClick ? (
+              <button
+                type="button"
+                onClick={onButtonClick}
+                className="page-header-btn"
+              >
+                <Plus size={18} />
+                <span>{buttonText}</span>
+              </button>
+            ) : (
+              <Link
+                href={buttonLink}
+                className="page-header-btn"
+              >
+                <Plus size={18} />
+                <span>{buttonText}</span>
+              </Link>
+            )
+          )}
+
+          {extraAction}
+        </div>
       </div>
     </section>
   );

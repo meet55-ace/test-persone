@@ -3,23 +3,23 @@
     align-items: center;
     gap: 16px;
     margin: 24px 0;
-    padding: 24px;
+    /* padding: 24px; */
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
+    /* border: 1px solid var(--border); */
+    /* border-radius: 12px; */
     flex-wrap: wrap;
 }
 
 .project-search {
     flex: 1 1 320px;
-    min-width: 320px;
+    min-width: 100%;
     display: flex;
     align-items: center;
     gap: 12px;
-    height: 48px;
-    padding: 0 16px;
+    height: 38px;
+    padding: 0 12px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 6px;
     background: var(--card);
     transition: .25s ease;
 }
@@ -49,11 +49,11 @@
 
 .project-filters select {
     flex: 0 0 180px;
-    min-width: 180px;
-    height: 48px;
-    padding: 0 14px;
+    min-width: 100%;
+    height: 38px;
+    padding: 0 12px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 6px;
     background: var(--card);
     color: var(--foreground);
     font-size: 14px;

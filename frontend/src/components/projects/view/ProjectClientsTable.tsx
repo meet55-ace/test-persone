@@ -5,6 +5,7 @@ import { Search, Trash2, UserPlus, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "@/lib/api";
 import useAuth from "@/hooks/useAuth";
+import DeleteConfirmationModal from "./DeleteConfirmationModal";
 
 type ProjectClient = {
   id: number;
@@ -116,20 +117,32 @@ export default function ProjectClientsTable({
     }
   };
 
-  const handleUnassignClient = async (clientCode: string, clientName: string) => {
-    if (!confirm(`Are you sure you want to remove client "${clientName}" from this project?`)) {
-      return;
-    }
+  // Delete client modal state
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [clientToDelete, setClientToDelete] = useState<{ code: string; name: string } | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
+  const openDeleteModal = (code: string, name: string) => {
+    setClientToDelete({ code, name });
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDeleteClient = async () => {
+    if (!clientToDelete) return;
     try {
-      await api(`/projects/${projectCode}/clients/${clientCode}`, {
+      setDeleteLoading(true);
+      await api(`/projects/${projectCode}/clients/${clientToDelete.code}`, {
         method: "DELETE",
       });
       toast.success("Client removed from project.");
+      setDeleteModalOpen(false);
+      setClientToDelete(null);
       fetchProjectClients();
     } catch (err) {
       console.error(err);
       toast.error("Failed to remove client from project.");
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -198,7 +211,7 @@ export default function ProjectClientsTable({
                         <button
                           type="button"
                           className="delete-btn"
-                          onClick={() => handleUnassignClient(client.client_code, client.client_name)}
+                          onClick={() => openDeleteModal(client.client_code, client.client_name)}
                           title="Remove client from project"
                         >
                           <Trash2 size={18} />
@@ -282,6 +295,19 @@ export default function ProjectClientsTable({
           </div>
         </div>
       )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      <DeleteConfirmationModal
+        open={deleteModalOpen}
+        title="Remove Client from Project"
+        message={`Are you sure you want to remove client "${clientToDelete?.name}" from this project?`}
+        loading={deleteLoading}
+        onCancel={() => {
+          setDeleteModalOpen(false);
+          setClientToDelete(null);
+        }}
+        onConfirm={confirmDeleteClient}
+      />
     </div>
   );
 }

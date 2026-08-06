@@ -6,6 +6,7 @@ import { Pencil, Trash2, Search } from "lucide-react";
 
 import PageHeader from "@/components/common/PageHeader";
 import ClientDrawer from "@/components/clients/ClientDrawer";
+import DeleteConfirmationModal from "@/components/projects/view/DeleteConfirmationModal";
 import useAuth from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 
@@ -76,26 +77,32 @@ export default function ClientsManagementPage() {
     setDrawerOpen(true);
   };
 
-  // Delete Client
-  const handleDeleteClick = async (client: Client) => {
-    const fullName = `${client.first_name || ""} ${client.last_name || ""}`.trim();
-    if (
-      !confirm(
-        `Are you sure you want to delete client "${fullName}"? This will permanently delete their account.`
-      )
-    ) {
-      return;
-    }
+  // Delete Client Modal State
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
+  const handleDeleteClick = (client: Client) => {
+    setClientToDelete(client);
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDeleteClient = async () => {
+    if (!clientToDelete) return;
     try {
-      await api(`/clients/${client.id}`, { method: "DELETE" });
+      setDeleteLoading(true);
+      await api(`/clients/${clientToDelete.id}`, { method: "DELETE" });
       toast.success("Client deleted successfully.");
-      setClients((prev) => prev.filter((c) => c.id !== client.id));
+      setClients((prev) => prev.filter((c) => c.id !== clientToDelete.id));
+      setDeleteModalOpen(false);
+      setClientToDelete(null);
     } catch (err) {
       console.error(err);
       toast.error(
         err instanceof Error ? err.message : "Failed to delete client."
       );
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -283,6 +290,19 @@ export default function ClientsManagementPage() {
         client={selectedClient}
         onClose={() => setDrawerOpen(false)}
         onSaved={fetchClients}
+      />
+
+      {/* DELETE CONFIRMATION MODAL */}
+      <DeleteConfirmationModal
+        open={deleteModalOpen}
+        title="Delete Client"
+        message={`Are you sure you want to delete client "${clientToDelete ? `${clientToDelete.first_name || ""} ${clientToDelete.last_name || ""}`.trim() : ""}"? This action cannot be undone.`}
+        loading={deleteLoading}
+        onCancel={() => {
+          setDeleteModalOpen(false);
+          setClientToDelete(null);
+        }}
+        onConfirm={confirmDeleteClient}
       />
     </>
   );

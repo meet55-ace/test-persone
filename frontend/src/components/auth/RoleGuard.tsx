@@ -7,7 +7,7 @@ import useAuth from "@/hooks/useAuth";
 
 type Props = {
   children: React.ReactNode;
-  allowedRoles: ("admin" | "user")[];
+  allowedRoles: ("admin" | "user" | "client")[];
 };
 
 export default function RoleGuard({ children, allowedRoles }: Props) {

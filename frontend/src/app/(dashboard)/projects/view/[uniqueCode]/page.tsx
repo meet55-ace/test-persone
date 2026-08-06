@@ -24,6 +24,7 @@ import type { Project } from "@/types/project";
 import "@/styles/project-view.css";
 
 import ProjectClientsTable from "@/components/projects/view/ProjectClientsTable";
+import useAuth from "@/hooks/useAuth";
 
 type Tab =
   | "dashboard"
@@ -36,6 +37,9 @@ export default function ViewProjectPage() {
   const { uniqueCode } = useParams<{
     uniqueCode: string;
   }>();
+
+  const { user } = useAuth();
+  const isClient = user?.role === "client";
 
   const [project, setProject] =
     useState<Project | null>(null);
@@ -76,45 +80,67 @@ export default function ViewProjectPage() {
   };
 
   useEffect(() => {
-    async function fetchProject() {
-      try {
-        const [
-          projectResponse,
-          users,
-          documents,
-        ] = await Promise.all([
-          getProject(uniqueCode),
-          getProjectUsers(uniqueCode),
-          getProjectDocuments(uniqueCode),
-        ]);
+    async function loadData() {
+      if (!uniqueCode) return;
 
-        setProject(projectResponse);
-        setUserCount(users.length);
-        setDocumentCount(documents.length);
+      try {
+        setLoading(true);
+
+        const projectData = await getProject(uniqueCode);
+
+        setProject(projectData);
+
+        const usersData = await getProjectUsers(uniqueCode);
+
+        setUserCount(usersData.length);
+
+        const documentsData = await getProjectDocuments(
+          uniqueCode,
+        );
+
+        setDocumentCount(documentsData.length);
       } catch (error) {
         console.error(error);
 
-        toast.error("Failed to load project.");
+        toast.error("Failed to load project details.");
       } finally {
         setLoading(false);
       }
     }
 
-    fetchProject();
+    loadData();
   }, [uniqueCode]);
 
   if (loading) {
-    return <div>Loading...</div>;
+    return (
+      <main className="project-view-page">
+        <div className="container-custom">
+          <div className="project-empty">
+            Loading project details...
+          </div>
+        </div>
+      </main>
+    );
   }
 
   if (!project) {
     return (
-      <div className="container-custom">
-        Project not found.
-      </div>
+      <main className="project-view-page">
+        <div className="container-custom">
+          <PageHeader
+            breadcrumb="Projects"
+            breadcrumbLink="/projects"
+            currentPage="View Project"
+          />
+
+          <div className="project-empty">
+            Project not found.
+          </div>
+        </div>
+      </main>
     );
   }
-//sfsdfsdf
+
   return (
     <>
       <main className="project-view-page">
@@ -144,6 +170,7 @@ export default function ViewProjectPage() {
             userCount={userCount}
             clientCount={clientCount}
             documentCount={documentCount}
+            isClient={isClient}
           />
 
           {activeTab === "dashboard" && (

@@ -7,6 +7,7 @@ type Props = {
   userCount: number;
   clientCount?: number;
   documentCount?: number;
+  isClient?: boolean;
 
   onTabChange: (
     tab: "dashboard" | "tasks" | "users" | "clients" | "documents",
@@ -19,6 +20,7 @@ export default function ProjectTabs({
   userCount,
   clientCount = 0,
   documentCount = 0,
+  isClient = false,
   onTabChange,
 }: Props) {
   return (
@@ -42,25 +44,29 @@ export default function ProjectTabs({
         <span className="tab-count">{taskCount}</span>
       </button>
 
-      <button
-        className={`project-view-tab ${
-          activeTab === "users" ? "active" : ""
-        }`}
-        onClick={() => onTabChange("users")}
-      >
-        Users
-        <span className="tab-count">{userCount}</span>
-      </button>
+      {!isClient && (
+        <button
+          className={`project-view-tab ${
+            activeTab === "users" ? "active" : ""
+          }`}
+          onClick={() => onTabChange("users")}
+        >
+          Users
+          <span className="tab-count">{userCount}</span>
+        </button>
+      )}
 
-      <button
-        className={`project-view-tab ${
-          activeTab === "clients" ? "active" : ""
-        }`}
-        onClick={() => onTabChange("clients")}
-      >
-        Clients
-        <span className="tab-count">{clientCount}</span>
-      </button>
+      {!isClient && (
+        <button
+          className={`project-view-tab ${
+            activeTab === "clients" ? "active" : ""
+          }`}
+          onClick={() => onTabChange("clients")}
+        >
+          Clients
+          <span className="tab-count">{clientCount}</span>
+        </button>
+      )}
 
       <button
         className={`project-view-tab ${

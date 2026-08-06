@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { X, Paperclip } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -10,6 +10,7 @@ import useAuth from "@/hooks/useAuth";
 import { getTask, createTask, updateTask, uploadTaskFile } from "@/lib/task";
 import { createTaskList, getTaskLists, type TaskListItem } from "@/lib/taskList";
 import { taskToFormData } from "@/lib/taskFormUtils";
+import { getProjectUsers } from "@/lib/project";
 import { api } from "@/lib/api";
 
 import WYSIWYGEditor from "@/components/common/WYSIWYGEditor";
@@ -45,8 +46,9 @@ export default function TaskFormDrawer({
   const { employees, loading: employeesLoading } = useEmployees();
   const { user } = useAuth();
   const isClient = user?.role === "client";
-  const isAdmin = user?.user_type === "admin";
-  const isEmployee = user?.user_type === "user";
+  const isAdmin = user?.user_type === "admin" || user?.role === "admin";
+  const isPm = user?.role === "pm" || user?.role === "project_manager";
+  const isEmployee = (user?.user_type === "user" || user?.role === "employee") && !isPm && !isAdmin;
 
   const [formData, setFormData] = useState<TaskFormData>({
     project_code: "",
@@ -141,6 +143,39 @@ export default function TaskFormDrawer({
 
     fetchLists();
   }, [formData.project_code]);
+
+  // Filter employees by selected project users if project selected
+  const [projectUserCodes, setProjectUserCodes] = useState<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (formData.project_code) {
+      const proj = projects.find(
+        (p) => p.unique_code === formData.project_code || p.project_code === formData.project_code
+      );
+      const targetCode = proj?.unique_code || formData.project_code;
+
+      getProjectUsers(targetCode)
+        .then((res) => {
+          if (Array.isArray(res) && res.length > 0) {
+            setProjectUserCodes(new Set(res.map((u) => u.employee_code)));
+          } else {
+            setProjectUserCodes(null);
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to load project users for task drawer:", err);
+          setProjectUserCodes(null);
+        });
+    } else {
+      setProjectUserCodes(null);
+    }
+  }, [formData.project_code, projects]);
+
+  const selectableEmployees = useMemo(() => {
+    if (!projectUserCodes || projectUserCodes.size === 0) return employees;
+    const filtered = employees.filter((emp) => projectUserCodes.has(emp.unique_code));
+    return filtered.length > 0 ? filtered : employees;
+  }, [employees, projectUserCodes]);
 
   const handleFieldChange = (
     field: keyof TaskFormData,
@@ -483,7 +518,7 @@ export default function TaskFormDrawer({
                     <div className="form-group">
                       <label>Assign Employees</label>
                       <EmployeeMultiSelect
-                        employees={employees}
+                        employees={selectableEmployees}
                         selectedCodes={formData.assignee_codes}
                         onChange={handleAssigneesChange}
                         loading={employeesLoading}
