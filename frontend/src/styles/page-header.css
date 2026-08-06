@@ -52,7 +52,7 @@
 
 .page-header-center {
   display: flex;
-  justify-content: center;
+  justify-content: end;
   flex: 1;
 }
 .page-header-mini-stats {

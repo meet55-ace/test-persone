@@ -574,9 +574,9 @@ function AllTasksView({
             <div className="container-custom">
                 <div className="task-compact-header">
                     <div>
-                        <h1>
+                        {/* <h1>
                             {projectCode ? "Project Tasks" : "Tasks"}
-                        </h1>
+                        </h1> */}
 
                         <TaskViewDropdown
                             currentStatus={filters.status}
@@ -824,4 +824,4 @@ function AllTasksView({
             </div>
         </main>
     );
-}
+}
