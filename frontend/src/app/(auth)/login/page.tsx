@@ -14,7 +14,7 @@ export default function LoginPage() {
     const token = localStorage.getItem("token");
 
     if (token) {
-      router.push("/dashboard");
+      router.push("/projects");
     }
   }, [router]);
   return (
