@@ -69,7 +69,7 @@ export default function Header() {
     return (
       <header className="header">
         <div className="header-container container-custom">
-          <Link href="/dashboard" className="header-logo">
+          <Link href="/projects" className="header-logo">
             <Image
               src="/images/persone-logo.png"
               alt="Persone"

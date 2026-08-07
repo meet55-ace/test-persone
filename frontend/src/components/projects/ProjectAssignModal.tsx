@@ -30,7 +30,7 @@ export default function ProjectAssignModal({
 }: Props) {
   const { employees, loading: employeesLoading } = useEmployees();
   const [project, setProject] = useState<Project | null>(null);
-//   const [ setProjectUsers] = useState<ProjectUser[]>([]);
+  //   const [ setProjectUsers] = useState<ProjectUser[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [loadingProject, setLoadingProject] = useState(false);
   const [saving, setSaving] = useState(false);

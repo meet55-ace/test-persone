@@ -17,7 +17,7 @@ const defaultFilters: TaskFiltersState = {
   project_unique_code: "",
   search: "",
   page: 1,
-  limit: 10,
+  limit: 30,
 };
 
 export default function useTasks(projectCode?: string, initialStatus?: TaskStatus | "all") {

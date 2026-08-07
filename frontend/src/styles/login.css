@@ -28,7 +28,7 @@
   right: -100px;
 }
 
-.container-custom {
+.login-page .container-custom {
   position: relative;
   z-index: 2;
 }

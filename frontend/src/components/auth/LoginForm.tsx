@@ -62,7 +62,7 @@ export default function LoginForm() {
 
       toast.success("Login successful");
 
-      router.push("/dashboard");
+      router.push("/projects");
     } catch (error) {
       if (error instanceof Error) {
         switch (error.message) {

@@ -3,52 +3,57 @@
 import { useEffect, useState } from "react";
 
 import { getEmployees } from "@/lib/employee";
-
 import type { Employee } from "@/types/employee";
 
 import { getUser } from "@/lib/storage";
 
 export default function useEmployees() {
-    const [employees, setEmployees] = useState<Employee[]>([]);
-    
-    const [loading, setLoading] = useState(true);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
+  useEffect(() => {
+    async function fetchEmployees() {
+      try {
         const user = getUser();
-        const isAdmin = user?.user_type === "admin";
-        if (!isAdmin) {
-            setEmployees([]);
-            setLoading(false);
-            return;
+
+        const response = await getEmployees();
+
+        if (!Array.isArray(response)) {
+          setEmployees([]);
+          return;
         }
 
-        async function fetchEmployees() {
-            try {
-                const response = await getEmployees();
+        const currentUserCode = user?.user_code;
 
-                console.log("Employees API:", response);
+        const filtered = response.filter((employee) => {
+          // Hide admin accounts
+          if (employee.role === "admin" || employee.role === "superadmin") {
+            return false;
+          }
 
-                setEmployees(
-                    Array.isArray(response)
-                        ? response.filter(
-                            (employee) => employee.role !== 'admin' && employee.role !== 'superadmin'
-                        )
-                        : []
-                );
-            } catch (error) {
-                console.error(error);
-                setEmployees([]);
-            } finally {
-                setLoading(false);
-            }
-        }
+          // Hide currently logged in user (PM)
+          if (currentUserCode && employee.unique_code === currentUserCode) {
+            return false;
+          }
 
-        fetchEmployees();
-    }, []);
+          return true;
+        });
 
-    return {
-        employees,
-        loading,
-        setEmployees,
-    };
+        setEmployees(filtered);
+      } catch (error) {
+        console.error(error);
+        setEmployees([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchEmployees();
+  }, []);
+
+  return {
+    employees,
+    loading,
+    setEmployees,
+  };
 }

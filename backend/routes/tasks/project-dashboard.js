@@ -37,6 +37,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
                     SELECT COUNT(*)
                     FROM tasks t
                     WHERE t.project_id = p.id
+                    AND t.status != 'closed'
                 ) AS tasks_total,
 
                 (
@@ -94,7 +95,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
 
                 SUM(
                     CASE
-                        WHEN t.status!='completed'
+                        WHEN t.status NOT IN ('completed', 'closed')
                         THEN 1
                         ELSE 0
                     END

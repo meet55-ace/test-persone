@@ -81,8 +81,17 @@ export default function ProjectUsersTable({
 
   const unassignedEmployees = useMemo(() => {
     const assignedCodes = new Set(users.map((u) => u.employee_code));
-    return allEmployees.filter((emp) => !assignedCodes.has(emp.unique_code));
-  }, [allEmployees, users]);
+    return allEmployees.filter((emp) => {
+      if (assignedCodes.has(emp.unique_code)) return false;
+      const roleLower = String(emp.role || "").toLowerCase().trim();
+      const isPm = roleLower === "pm" || roleLower === "project manager" || roleLower === "project_manager";
+      if (projectRole === "Project Manager") {
+        return isPm;
+      } else {
+        return !isPm;
+      }
+    });
+  }, [allEmployees, users, projectRole]);
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -285,13 +294,33 @@ export default function ProjectUsersTable({
                   <label
                     style={{ display: "block", marginBottom: "8px", fontWeight: 600, fontSize: "14px" }}
                   >
+                    Project Role
+                  </label>
+                  <select
+                    className="drawer-select-input"
+                    value={projectRole}
+                    onChange={(e) => {
+                      setProjectRole(e.target.value);
+                      setSelectedEmployeeCode("");
+                    }}
+                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1" }}
+                  >
+                    <option value="Employee">Employee</option>
+                    <option value="Project Manager">Project Manager</option>
+                  </select>
+                </div>
+
+                <div style={{ marginBottom: "16px" }}>
+                  <label
+                    style={{ display: "block", marginBottom: "8px", fontWeight: 600, fontSize: "14px" }}
+                  >
                     Select Employee *
                   </label>
                   {loadingEmployees ? (
                     <div style={{ fontSize: "13px", color: "var(--muted)" }}>Loading employees...</div>
                   ) : unassignedEmployees.length === 0 ? (
                     <div style={{ fontSize: "13px", color: "var(--muted)", fontStyle: "italic" }}>
-                      All registered employees are already assigned to this project.
+                      No unassigned employees with this role found.
                     </div>
                   ) : (
                     <select
@@ -309,23 +338,6 @@ export default function ProjectUsersTable({
                       ))}
                     </select>
                   )}
-                </div>
-
-                <div style={{ marginBottom: "16px" }}>
-                  <label
-                    style={{ display: "block", marginBottom: "8px", fontWeight: 600, fontSize: "14px" }}
-                  >
-                    Project Role
-                  </label>
-                  <select
-                    className="drawer-select-input"
-                    value={projectRole}
-                    onChange={(e) => setProjectRole(e.target.value)}
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1" }}
-                  >
-                    <option value="Employee">Employee</option>
-                    <option value="Project Manager">Project Manager</option>
-                  </select>
                 </div>
               </div>
 

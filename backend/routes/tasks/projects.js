@@ -64,7 +64,7 @@ router.get('/', verifyToken, async (req, res) => {
         where += ' AND p.status = ?';
         params.push(req.query.status);
       }
-    } else if (req.user.user_type === 'user' || req.user.role === 'employee') {
+    } else if ((req.user.user_type === 'user' || req.user.role === 'employee') && req.user.role !== 'pm' && req.user.role !== 'project_manager') {
       where = 'WHERE p.id IN (SELECT pu.project_id FROM project_users pu WHERE pu.employee_id = (SELECT id FROM employees WHERE unique_code = ?))';
       params.push(req.user.user_code);
       if (req.query.status) {
@@ -81,12 +81,12 @@ router.get('/', verifyToken, async (req, res) => {
     const isClient = req.user.role === 'client';
     const clientIdEscaped = isClient ? pool.escape(req.user.client_id) : null;
     const tasksTotalQuery = isClient 
-      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = ${clientIdEscaped})` 
-      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id)`;
+      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = ${clientIdEscaped} AND t.status != 'closed')` 
+      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status != 'closed')`;
       
     const tasksCompletedQuery = isClient 
-      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = ${clientIdEscaped} AND t.status = 'closed')` 
-      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'closed')`;
+      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = ${clientIdEscaped} AND t.status = 'completed')` 
+      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'completed')`;
 
     const [rows] = await pool.query(`SELECT p.unique_code, p.project_code, p.name AS project_name, p.description, p.start_date, p.end_date, p.status,
       e.unique_code AS owner_code, CONCAT(e.first_name, ' ', e.last_name) AS owner_name,
@@ -113,7 +113,7 @@ router.get('/:projectCode', verifyToken, async (req, res) => {
 
     // Fetch task counts
     const [taskCounts] = await pool.query(
-      `SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS completed FROM tasks WHERE project_id = ?`,
+      `SELECT COUNT(CASE WHEN status != 'closed' THEN 1 END) AS total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed FROM tasks WHERE project_id = ?`,
       [project.id]
     );
     const totalTasks = taskCounts[0]?.total || 0;

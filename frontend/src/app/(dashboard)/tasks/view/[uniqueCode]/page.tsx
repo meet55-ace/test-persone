@@ -220,11 +220,19 @@ export default function ViewTaskPage() {
               <p className="task-view-meta">
                 {task.project_name}
                 {task.task_list_name ? ` / ${task.task_list_name}` : ""}
-                {(user?.role === "admin" || user?.role === "pm") && (task.client_username || task.client_name) && (
-                  <span style={{ marginLeft: "12px", color: "#0284c7", fontWeight: 600, fontSize: "13px" }}>
-                    (Client: @{task.client_username || task.client_name})
-                  </span>
-                )}
+                {(user?.role === "admin" || user?.role === "pm") &&
+                  (task.client_username || task.client_name) && (
+                    <span
+                      style={{
+                        marginLeft: "12px",
+                        color: "#0284c7",
+                        fontWeight: 600,
+                        fontSize: "13px",
+                      }}
+                    >
+                      (Client: @{task.client_username || task.client_name})
+                    </span>
+                  )}
               </p>
 
               <span className="task-view-code">
@@ -296,12 +304,37 @@ export default function ViewTaskPage() {
           </div>
 
           {/* Zoho Tabs Container */}
-          <div className="task-view-tabs-container" style={{ marginTop: '24px', background: '#fff', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
-            <div className="task-view-tabs-header" style={{ display: 'flex', gap: '24px', padding: '0 24px', borderBottom: '1px solid var(--border)', background: '#fafbfc' }}>
-              {(['Comments', 'Documents'] as const).map((tabName) => {
-               const tabKey = tabName.toLowerCase() as "comments" | "documents";
+          <div
+            className="task-view-tabs-container"
+            style={{
+              marginTop: "24px",
+              background: "#fff",
+              border: "1px solid var(--border)",
+              borderRadius: "8px",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              className="task-view-tabs-header"
+              style={{
+                display: "flex",
+                gap: "24px",
+                padding: "0 24px",
+                borderBottom: "1px solid var(--border)",
+                background: "#fafbfc",
+              }}
+            >
+              {(["Comments", "Documents"] as const).map((tabName) => {
+                const tabKey = tabName.toLowerCase() as
+                  | "comments"
+                  | "documents";
                 const isActive = activeTab === tabKey;
-                const count = tabKey === 'documents' ? (task.files?.length ?? 0) : (tabKey === 'comments' ? comments.length : null);
+                const count =
+                  tabKey === "documents"
+                    ? (task.files?.length ?? 0)
+                    : tabKey === "comments"
+                      ? comments.length
+                      : null;
 
                 return (
                   <button
@@ -309,25 +342,35 @@ export default function ViewTaskPage() {
                     type="button"
                     onClick={() => setActiveTab(tabKey)}
                     style={{
-                      padding: '14px 0',
-                      fontSize: '14px',
+                      padding: "14px 0",
+                      fontSize: "14px",
                       fontWeight: 600,
-                      color: isActive ? 'var(--blue)' : 'var(--muted)',
-                      borderBottom: isActive ? '2px solid var(--blue)' : '2px solid transparent',
-                      background: 'none',
-                      borderTop: 'none',
-                      borderLeft: 'none',
-                      borderRight: 'none',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      transition: 'all 0.15s ease'
+                      color: isActive ? "var(--blue)" : "var(--muted)",
+                      borderBottom: isActive
+                        ? "2px solid var(--blue)"
+                        : "2px solid transparent",
+                      background: "none",
+                      borderTop: "none",
+                      borderLeft: "none",
+                      borderRight: "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      transition: "all 0.15s ease",
                     }}
                   >
                     {tabName}
                     {count !== null && count > 0 && (
-                      <span style={{ fontSize: '12px', background: '#e2e8f0', color: '#475569', padding: '2px 6px', borderRadius: '10px' }}>
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          background: "#e2e8f0",
+                          color: "#475569",
+                          padding: "2px 6px",
+                          borderRadius: "10px",
+                        }}
+                      >
                         {count}
                       </span>
                     )}
@@ -336,43 +379,116 @@ export default function ViewTaskPage() {
               })}
             </div>
 
-            <div className="task-view-tab-content" style={{ padding: '24px' }}>
-              {activeTab === 'comments' && (
+            <div className="task-view-tab-content" style={{ padding: "24px" }}>
+              {activeTab === "comments" && (
                 <div>
-                  <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 600 }}>Comments</h3>
-                  
+                  <h3
+                    style={{
+                      margin: "0 0 16px 0",
+                      fontSize: "16px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Comments
+                  </h3>
+
                   {/* Comments list */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "16px",
+                      marginBottom: "24px",
+                    }}
+                  >
                     {comments.length === 0 ? (
-                      <p style={{ margin: 0, color: 'var(--muted)', fontSize: '14px', fontStyle: 'italic' }}>No comments added yet.</p>
+                      <p
+                        style={{
+                          margin: 0,
+                          color: "var(--muted)",
+                          fontSize: "14px",
+                          fontStyle: "italic",
+                        }}
+                      >
+                        No comments added yet.
+                      </p>
                     ) : (
                       comments.map((c) => {
                         const initials = c.employee_name
-                          ? c.employee_name.split(' ').map((n: string) => n.charAt(0)).join('').toUpperCase().substring(0, 2)
-                          : 'U';
+                          ? c.employee_name
+                              .split(" ")
+                              .map((n: string) => n.charAt(0))
+                              .join("")
+                              .toUpperCase()
+                              .substring(0, 2)
+                          : "U";
                         return (
-                          <div key={c.unique_code} style={{ display: 'flex', gap: '12px' }}>
-                            <div style={{
-                              width: '36px',
-                              height: '36px',
-                              borderRadius: '50%',
-                              background: '#e2e8f0',
-                              color: '#475569',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 600,
-                              fontSize: '13px',
-                              flexShrink: 0
-                            }}>
+                          <div
+                            key={c.unique_code}
+                            style={{ display: "flex", gap: "12px" }}
+                          >
+                            <div
+                              style={{
+                                width: "36px",
+                                height: "36px",
+                                borderRadius: "50%",
+                                background: "#e2e8f0",
+                                color: "#475569",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 600,
+                                fontSize: "13px",
+                                flexShrink: 0,
+                              }}
+                            >
                               {initials}
                             </div>
-                            <div style={{ flex: 1, background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                                <span style={{ fontWeight: 600, fontSize: '14px', color: '#1e293b' }}>{c.employee_name}</span>
-                                <span style={{ fontSize: '12px', color: 'var(--muted)' }}>{formatDateDMY(c.created_at)}</span>
+                            <div
+                              style={{
+                                flex: 1,
+                                background: "#f8fafc",
+                                padding: "12px 16px",
+                                borderRadius: "8px",
+                                border: "1px solid var(--border)",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  marginBottom: "4px",
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    fontWeight: 600,
+                                    fontSize: "14px",
+                                    color: "#1e293b",
+                                  }}
+                                >
+                                  {c.employee_name}
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: "12px",
+                                    color: "var(--muted)",
+                                  }}
+                                >
+                                  {formatDateDMY(c.created_at)}
+                                </span>
                               </div>
-                              <p style={{ margin: 0, fontSize: '14px', color: '#334155', whiteSpace: 'pre-wrap' }}>{c.comment_text}</p>
+                              <p
+                                style={{
+                                  margin: 0,
+                                  fontSize: "14px",
+                                  color: "#334155",
+                                  whiteSpace: "pre-wrap",
+                                }}
+                              >
+                                {c.comment_text}
+                              </p>
                             </div>
                           </div>
                         );
@@ -381,117 +497,219 @@ export default function ViewTaskPage() {
                   </div>
 
                   {/* Add comment form */}
-                  <form onSubmit={handleAddComment} style={{ display: 'flex', flexDirection: 'column', gap: '12px', borderTop: '1px solid var(--border)', paddingTop: '20px' }}>
+                  <form
+                    onSubmit={handleAddComment}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "12px",
+                      borderTop: "1px solid var(--border)",
+                      paddingTop: "20px",
+                    }}
+                  >
                     <textarea
                       placeholder="Add task comment..."
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       rows={3}
                       style={{
-                        width: '100%',
-                        padding: '12px',
-                        borderRadius: '6px',
-                        border: '1px solid var(--border)',
-                        fontSize: '14px',
-                        fontFamily: 'inherit',
-                        resize: 'vertical',
-                        outline: 'none'
+                        width: "100%",
+                        padding: "12px",
+                        borderRadius: "6px",
+                        border: "1px solid var(--border)",
+                        fontSize: "14px",
+                        fontFamily: "inherit",
+                        resize: "vertical",
+                        outline: "none",
                       }}
                       required
                     />
-                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <div
+                      style={{ display: "flex", justifyContent: "flex-end" }}
+                    >
                       <button
                         type="submit"
                         disabled={addingComment}
                         style={{
-                          padding: '8px 16px',
-                          fontSize: '14px',
+                          padding: "8px 16px",
+                          fontSize: "14px",
                           fontWeight: 600,
-                          color: '#fff',
-                          background: 'var(--blue)',
-                          border: 'none',
-                          borderRadius: '4px',
-                          cursor: 'pointer'
+                          color: "#fff",
+                          background: "var(--blue)",
+                          border: "none",
+                          borderRadius: "4px",
+                          cursor: "pointer",
                         }}
                       >
-                        {addingComment ? 'Adding...' : 'Add Comment'}
+                        {addingComment ? "Adding..." : "Add Comment"}
                       </button>
                     </div>
                   </form>
                 </div>
               )}
 
-              {activeTab === 'documents' && (
+              {activeTab === "documents" && (
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Associated Documents</h3>
-                    {(isAdmin || user?.role === "client" || user?.role === "employee") && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "16px",
+                    }}
+                  >
+                    <h3
+                      style={{ margin: 0, fontSize: "16px", fontWeight: 600 }}
+                    >
+                      Associated Documents
+                    </h3>
+                    {(isAdmin ||
+                      user?.role === "client" ||
+                      user?.role === "employee") && (
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploadingFile}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '6px 12px',
-                          fontSize: '13px',
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          padding: "6px 12px",
+                          fontSize: "13px",
                           fontWeight: 600,
-                          color: '#fff',
-                          background: 'var(--blue)',
-                          border: 'none',
-                          borderRadius: '4px',
-                          cursor: 'pointer'
+                          color: "#fff",
+                          background: "var(--blue)",
+                          border: "none",
+                          borderRadius: "4px",
+                          cursor: "pointer",
                         }}
                       >
-                        {uploadingFile ? 'Uploading...' : '+ Upload Document'}
+                        {uploadingFile ? "Uploading..." : "+ Upload Document"}
                       </button>
                     )}
                     <input
                       type="file"
                       ref={fileInputRef}
                       onChange={handleFileUpload}
-                      style={{ display: 'none' }}
+                      style={{ display: "none" }}
                     />
                   </div>
 
-                  {(!task.files || task.files.length === 0) ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 0', border: '2px dashed var(--border)', borderRadius: '6px', background: '#fafbfc' }}>
-                      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ marginBottom: '16px', opacity: 0.6 }}>
-                        <rect x="14" y="8" width="36" height="48" rx="4" fill="#e2e8f0" stroke="#cbd5e1" strokeWidth="2"/>
-                        <path d="M22 20H42M22 28H42M22 36H34" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round"/>
-                        <rect x="22" y="12" width="20" height="4" rx="1" fill="#94a3b8"/>
+                  {!task.files || task.files.length === 0 ? (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "40px 0",
+                        border: "2px dashed var(--border)",
+                        borderRadius: "6px",
+                        background: "#fafbfc",
+                      }}
+                    >
+                      <svg
+                        width="64"
+                        height="64"
+                        viewBox="0 0 64 64"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        style={{ marginBottom: "16px", opacity: 0.6 }}
+                      >
+                        <rect
+                          x="14"
+                          y="8"
+                          width="36"
+                          height="48"
+                          rx="4"
+                          fill="#e2e8f0"
+                          stroke="#cbd5e1"
+                          strokeWidth="2"
+                        />
+                        <path
+                          d="M22 20H42M22 28H42M22 36H34"
+                          stroke="#94a3b8"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                        <rect
+                          x="22"
+                          y="12"
+                          width="20"
+                          height="4"
+                          rx="1"
+                          fill="#94a3b8"
+                        />
                       </svg>
-                      <p style={{ margin: 0, fontSize: '15px', color: 'var(--muted)', fontWeight: 500 }}>No documents associated</p>
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: "15px",
+                          color: "var(--muted)",
+                          fontWeight: 500,
+                        }}
+                      >
+                        No documents associated
+                      </p>
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "12px",
+                      }}
+                    >
                       {task.files.map((file) => (
                         <div
                           key={file.unique_code}
                           style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '12px 16px',
-                            border: '1px solid var(--border)',
-                            borderRadius: '6px',
-                            background: '#f8fafc'
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            padding: "12px 16px",
+                            border: "1px solid var(--border)",
+                            borderRadius: "6px",
+                            background: "#f8fafc",
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <Paperclip size={18} style={{ color: 'var(--muted)' }} />
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "12px",
+                            }}
+                          >
+                            <Paperclip
+                              size={18}
+                              style={{ color: "var(--muted)" }}
+                            />
                             <div>
                               <a
                                 href={file.file_path}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                style={{ fontSize: '14px', fontWeight: 600, color: 'var(--blue)', textDecoration: 'none' }}
+                                style={{
+                                  fontSize: "14px",
+                                  fontWeight: 600,
+                                  color: "var(--blue)",
+                                  textDecoration: "none",
+                                }}
                               >
                                 {file.file_name}
                               </a>
-                              <div style={{ display: 'flex', gap: '8px', fontSize: '12px', color: 'var(--muted)', marginTop: '2px' }}>
-                                <span>Uploaded at {formatDateDMY(file.uploaded_at)}</span>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  gap: "8px",
+                                  fontSize: "12px",
+                                  color: "var(--muted)",
+                                  marginTop: "2px",
+                                }}
+                              >
+                                <span>
+                                  Uploaded at {formatDateDMY(file.uploaded_at)}
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -501,13 +719,13 @@ export default function ViewTaskPage() {
                               type="button"
                               onClick={() => handleFileDelete(file.unique_code)}
                               style={{
-                                padding: '6px',
-                                border: 'none',
-                                background: 'none',
-                                color: '#ef4444',
-                                cursor: 'pointer',
-                                borderRadius: '4px',
-                                transition: 'background-color 0.15s ease'
+                                padding: "6px",
+                                border: "none",
+                                background: "none",
+                                color: "#ef4444",
+                                cursor: "pointer",
+                                borderRadius: "4px",
+                                transition: "background-color 0.15s ease",
                               }}
                               title="Remove document"
                             >
@@ -567,6 +785,7 @@ export default function ViewTaskPage() {
           open={assignModalOpen}
           taskCode={task.unique_code}
           taskName={task.task_name}
+          projectCode={task?.project_unique_code}
           currentAssignees={assignees}
           onClose={() => setAssignModalOpen(false)}
           onSaved={handleAssigneesSaved}

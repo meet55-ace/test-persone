@@ -89,7 +89,7 @@ async function checkTaskAccess(req, res, next) {
     });
   }
 }
-router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'user', 'employee'), async (req, res) => {
+router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'project_manager', 'user', 'employee'), async (req, res) => {
   const {
     task_name,
     description,
@@ -201,7 +201,7 @@ router.get('/', verifyToken, async (req, res) => {
     if (req.user.role === 'client') {
       sql += ' AND t.client_id = ?';
       params.push(req.user.client_id);
-    } else if (req.user.user_type === 'user') {
+    } else if (req.user.user_type === 'user' && req.user.role !== 'pm' && req.user.role !== 'project_manager') {
       sql += ' AND t.id IN (SELECT ta.task_id FROM task_assignees ta WHERE ta.employee_id = (SELECT id FROM employees WHERE unique_code = ?))';
       params.push(req.user.user_code);
     }
@@ -345,7 +345,7 @@ router.get('/:taskCode', verifyToken, checkTaskAccess, async (req, res) => {
     });
   }
 });
-router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'employee', 'emp'), checkTaskAccess, async (req, res) => {
+router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'employee', 'emp', 'pm', 'project_manager'), checkTaskAccess, async (req, res) => {
   const {
     task_name,
     description,
@@ -396,7 +396,7 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
         message: 'Task updated successfully'
       });
     }
-    const isEmployee = req.user.user_type === 'user';
+    const isEmployee = req.user.user_type === 'user' && req.user.role !== 'pm' && req.user.role !== 'project_manager';
     if (isEmployee) {
       // Check if employee is assigned to this task
       const [
@@ -536,7 +536,7 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
     });
   }
 });
-router.delete('/:taskCode', verifyToken, requireRole('admin', 'client', 'pm', 'user', 'employee'), checkTaskAccess, async (req, res) => {
+router.delete('/:taskCode', verifyToken, requireRole('admin', 'client', 'pm', 'project_manager', 'user', 'employee'), checkTaskAccess, async (req, res) => {
   const isClient = req.user.role === 'client';
   const id = req.taskId;
   try {
