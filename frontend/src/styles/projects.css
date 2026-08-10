@@ -137,7 +137,6 @@
 .project-table tbody tr {
     transition: .3s;
 }
-
 .project-table tbody tr:hover {
     background: #fafbfd;
 }
