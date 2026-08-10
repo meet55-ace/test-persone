@@ -40,6 +40,7 @@ export default function ViewProjectPage() {
   const { user } = useAuth();
 
   const isClient = user?.role === "client";
+  const isEmployee = (user?.user_type === "user" || user?.role === "employee") && user?.role !== "pm" && user?.role !== "project_manager" && user?.user_type !== "admin";
 
   const [project, setProject] = useState<Project | null>(null);
 
@@ -279,6 +280,7 @@ export default function ViewProjectPage() {
           clientCount={clientCount}
           documentCount={documentCount}
           isClient={isClient}
+          isEmployee={isEmployee}
         />
 
         {/* ================================

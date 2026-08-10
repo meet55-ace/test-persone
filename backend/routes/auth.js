@@ -329,6 +329,55 @@ async function updateProfileHandler(req, res) {
   }
 }
 
+router.get('/profile', verifyToken, async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM user WHERE id = ? LIMIT 1', [req.user.id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    const user = rows[0];
+
+    let employee_id = null;
+    let client_id = null;
+    if (user.role === 'client' && user.user_code) {
+      const [clientRows] = await pool.query(
+        'SELECT id FROM clients WHERE unique_code = ? LIMIT 1',
+        [user.user_code]
+      );
+      if (clientRows.length > 0) {
+        client_id = clientRows[0].id;
+      }
+    } else if (user.user_code) {
+      const [empRows] = await pool.query(
+        'SELECT id FROM employees WHERE unique_code = ? LIMIT 1',
+        [user.user_code]
+      );
+      if (empRows.length > 0) {
+        employee_id = empRows[0].id;
+      }
+    }
+
+    res.json({
+      user: {
+        id: user.id,
+        user_code: user.user_code,
+        user_name: user.user_name,
+        email: user.email,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        role: user.role,
+        user_type: user.user_type,
+        employee_id,
+        client_id,
+        photo: user.photo,
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to fetch profile' });
+  }
+});
+
 router.put('/profile', verifyToken, updateProfileHandler);
 router.post('/profile', verifyToken, updateProfileHandler);
 

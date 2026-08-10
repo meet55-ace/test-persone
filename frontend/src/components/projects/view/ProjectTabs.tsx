@@ -8,6 +8,7 @@ type Props = {
   clientCount?: number;
   documentCount?: number;
   isClient?: boolean;
+  isEmployee?: boolean;
 
   onTabChange: (
     tab: "dashboard" | "tasks" | "users" | "clients" | "documents",
@@ -21,6 +22,7 @@ export default function ProjectTabs({
   clientCount = 0,
   documentCount = 0,
   isClient = false,
+  isEmployee = false,
   onTabChange,
 }: Props) {
   return (
@@ -56,7 +58,7 @@ export default function ProjectTabs({
         </button>
       )}
 
-      {!isClient && (
+      {!isClient && !isEmployee && (
         <button
           className={`project-view-tab ${
             activeTab === "clients" ? "active" : ""

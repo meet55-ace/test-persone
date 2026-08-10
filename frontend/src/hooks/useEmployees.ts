@@ -24,6 +24,12 @@ export default function useEmployees() {
       try {
         let allEmployees: Employee[];
 
+        if (user?.role === "client" || user?.user_type === "client") {
+          setEmployees([]);
+          setLoading(false);
+          return;
+        }
+
         /*
          * If employees are already cached,
          * don't make another API request.

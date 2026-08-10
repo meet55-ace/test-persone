@@ -77,6 +77,13 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
     }
 
     await conn.commit();
+    // Send email notification
+    try {
+      const { notifyProjectClientAdded } = await import('../../helpers/emailNotifications.js');
+      notifyProjectClientAdded(req.params.projectCode, codesToAssign);
+    } catch (e) {
+      console.error('Email notification failed:', e);
+    }
     res.status(201).json({ message: 'Client(s) assigned to project successfully' });
   } catch (err) {
     await conn.rollback();

@@ -47,6 +47,18 @@ router.post('/', verifyToken, requireRole('admin'), async (req, res) => {
     }
 
     await conn.commit();
+    // Send email notification to project members
+    if (Array.isArray(assignee_codes) && assignee_codes.length > 0) {
+      try {
+        const { notifyProjectUserAdded } = await import('./projectUsers.js'); // wait, import from helper instead
+      } catch (e) {}
+      try {
+        const { notifyProjectUserAdded } = await import('../../helpers/emailNotifications.js');
+        notifyProjectUserAdded(uniqueCode, assignee_codes);
+      } catch (e) {
+        console.error('Email notification failed:', e);
+      }
+    }
     res.status(201).json({ message: 'Project created successfully', project: { unique_code: uniqueCode, name, description: description || null, owner_code: owner_code || null, start_date: start_date || null, end_date: end_date || null, status: 'active' } });
   } catch (err) {
     await conn.rollback(); console.error(err); res.status(500).json({ error: 'Failed to create project' });
@@ -125,7 +137,7 @@ router.get('/:projectCode', verifyToken, async (req, res) => {
 
     // Fetch task counts
     const [taskCounts] = await pool.query(
-      `SELECT COUNT(CASE WHEN status != 'closed' THEN 1 END) AS total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed FROM tasks WHERE project_id = ?`,
+      `SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS completed FROM tasks WHERE project_id = ?`,
       [project.id]
     );
     const totalTasks = taskCounts[0]?.total || 0;

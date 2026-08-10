@@ -55,6 +55,21 @@ export default function ProfilePage() {
       setEmail(stored.email || "");
       setUsername(stored.user_name || "");
     }
+
+    api<{ user: UserType }>("/auth/profile")
+      .then((res) => {
+        if (res.user) {
+          setUser(res.user);
+          setUserData(res.user);
+          setFirstName(res.user.first_name || "");
+          setLastName(res.user.last_name || "");
+          setEmail(res.user.email || "");
+          setUsername(res.user.user_name || "");
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to fetch fresh profile:", err);
+      });
   }, []);
 
   const [showClientPassword, setShowClientPassword] = useState(false);

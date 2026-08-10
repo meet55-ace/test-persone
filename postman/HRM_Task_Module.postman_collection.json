@@ -417,6 +417,30 @@
             "method": "DELETE",
             "url": "{{base_url}}/tasks/{{task_code}}"
           }
+        },
+        {
+          "name": "List Task Comments",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/tasks/{{task_code}}/comments"
+          }
+        },
+        {
+          "name": "Add Task Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/tasks/{{task_code}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment_text\": \"This task is progressing nicely. Ready for review.\"\n}"
+            }
+          }
         }
       ]
     },
@@ -464,6 +488,18 @@
           "request": {
             "method": "DELETE",
             "url": "{{base_url}}/projects/{{project_code}}/documents/{{document_code}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reminders",
+      "item": [
+        {
+          "name": "Trigger Daily Task Reminders (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/test-reminders"
           }
         }
       ]

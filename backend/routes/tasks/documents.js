@@ -4,18 +4,45 @@ import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import cloudinary from '../../config/cloudinary.js';
 import pool from '../../db.js';
 import { verifyToken, requireRole } from '../../middleware/auth.js';
-import { makeUniqueCode } from './projectHelpers.js';
+import { makeUniqueCode, findEmployeeId } from './projectHelpers.js';
+import fs from 'fs';
+import path from 'path';
 
 const router = Router({ mergeParams: true });
 
-const storage = new CloudinaryStorage({
-  cloudinary,
-  params: async () => ({
-    folder: 'hrm-system-doc',
-    resource_type: 'auto',
-    public_id: `${Date.now()}-${makeUniqueCode()}`,
-  }),
-});
+const isCloudinaryConfigured = 
+  process.env.CLOUDINARY_CLOUD_NAME && 
+  process.env.CLOUDINARY_CLOUD_NAME !== 'hrm-system' && 
+  process.env.CLOUDINARY_CLOUD_NAME !== '' &&
+  process.env.CLOUDINARY_API_KEY && 
+  process.env.CLOUDINARY_API_SECRET;
+
+let storage;
+
+if (isCloudinaryConfigured) {
+  storage = new CloudinaryStorage({
+    cloudinary,
+    params: async () => ({
+      folder: 'hrm-system-doc',
+      resource_type: 'auto',
+      public_id: `${Date.now()}-${makeUniqueCode()}`,
+    }),
+  });
+} else {
+  const uploadDir = path.resolve('uploads');
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+
+  storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, 'uploads');
+    },
+    filename: (req, file, cb) => {
+      cb(null, `${Date.now()}-${makeUniqueCode()}-${file.originalname}`);
+    }
+  });
+}
 
 const upload = multer({ storage, limits: { fileSize: 20 * 1024 * 1024 } });
 
@@ -70,7 +97,7 @@ router.get('/', verifyToken, async (req, res) => {
 router.post(
   '/',
   verifyToken,
-  requireRole('admin','client'),
+  requireRole('admin', 'client', 'pm', 'project_manager', 'user', 'employee'),
   upload.single('file'),
   async (req, res) => {
     if (!req.file) {
@@ -81,16 +108,21 @@ router.post(
 
     try {
       const unique_code = makeUniqueCode();
-
-      const file_path = req.file.path;
+      const file_path = isCloudinaryConfigured
+        ? req.file.path
+        : `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
       const public_id = req.file.filename;
-
       const resource_type =
         req.file.mimetype.startsWith('image/')
           ? 'image'
           : req.file.mimetype.startsWith('video/')
             ? 'video'
             : 'raw';
+
+      let employeeId = null;
+      if (req.user && req.user.user_code) {
+        employeeId = await findEmployeeId(req.user.user_code);
+      }
 
       await pool.query(
         `INSERT INTO project_documents
@@ -111,7 +143,7 @@ router.post(
           file_path,
           public_id,
           resource_type,
-          req.user.employee_id || null,
+          employeeId,
         ]
       );
 
@@ -136,7 +168,7 @@ router.post(
 router.delete(
   '/:documentCode',
   verifyToken,
-  requireRole('admin','client'),
+  requireRole('admin', 'client', 'pm', 'project_manager', 'user', 'employee'),
   async (req, res) => {
     try {
       const [[document]] = await pool.query(
@@ -154,24 +186,37 @@ router.delete(
 
       console.log('DOCUMENT :', document);
 
-      if (document.public_id) {
-        const result = await cloudinary.uploader.destroy(
-          document.public_id,
-          {
-            resource_type: document.resource_type || 'image',
+      if (isCloudinaryConfigured) {
+        if (document.public_id) {
+          const result = await cloudinary.uploader.destroy(
+            document.public_id,
+            {
+              resource_type: document.resource_type || 'image',
+            }
+          );
+
+          console.log('CLOUDINARY RESULT :', result);
+
+          if (
+            result.result !== 'ok' &&
+            result.result !== 'not found'
+          ) {
+            return res.status(500).json({
+              error: 'Cloudinary delete failed',
+              cloudinary: result,
+            });
           }
-        );
-
-        console.log('CLOUDINARY RESULT :', result);
-
-        if (
-          result.result !== 'ok' &&
-          result.result !== 'not found'
-        ) {
-          return res.status(500).json({
-            error: 'Cloudinary delete failed',
-            cloudinary: result,
-          });
+        }
+      } else {
+        try {
+          if (document.public_id) {
+            const localPath = path.join('uploads', document.public_id);
+            if (fs.existsSync(localPath)) {
+              fs.unlinkSync(localPath);
+            }
+          }
+        } catch (unlinkErr) {
+          console.error('Failed to delete local document:', unlinkErr);
         }
       }
 

@@ -129,7 +129,6 @@ export default function useTasks(
 
         if (!cancelled) {
           setTasks([]);
-
           setPagination({
             page,
             limit,
