@@ -1,7 +1,9 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+
 import AssigneeCell from "@/components/tasks/AssigneeCell";
 import ProjectActions from "./ProjectActions";
 import ProjectProgress from "./ProjectProgress";
@@ -41,19 +43,25 @@ export default function ProjectTable({
   onEditClick,
   onAssignClick,
 }: Props) {
-  const [openMenuCode, setOpenMenuCode] = useState<string | null>(null);
+  const [openMenuCode, setOpenMenuCode] =
+    useState<string | null>(null);
+
+  // Completed projects ko table se hide karo
+  const visibleProjects = projects.filter(
+    (project) => project.status !== "closed",
+  );
 
   if (loading) {
     return (
-      <div className="project-empty">
+      <div className="task-empty">
         Loading...
       </div>
     );
   }
 
-  if (!projects.length) {
+  if (!visibleProjects.length) {
     return (
-      <div className="project-empty">
+      <div className="task-empty">
         No projects found.
       </div>
     );
@@ -65,27 +73,49 @@ export default function ProjectTable({
         <thead>
           <tr>
             <th>Project</th>
+
             {!isClient && <th>Owner</th>}
+
             <th>Tasks</th>
+
             <th>Start Date</th>
+
             <th>End Date</th>
+
             <th>Status</th>
+
             {!isClient && <th>Actions</th>}
           </tr>
         </thead>
 
         <tbody>
-          {projects.map((project) => {
-            const isMenuOpen = openMenuCode === project.unique_code;
+          {visibleProjects.map((project) => {
+            const isMenuOpen =
+              openMenuCode === project.unique_code;
+
+           
+
             return (
-              <tr key={project.unique_code} className={isMenuOpen ? "active-menu-row" : ""}>
+              <tr
+                key={project.unique_code}
+                className={
+                  isMenuOpen
+                    ? "active-menu-row"
+                    : ""
+                }
+              >
                 <td>
                   <div className="project-name">
                     <Link
                       href={`/projects/view/${project.unique_code}`}
                     >
-                    <h4>{project.project_name}</h4>
-                    <span>{project.project_code}</span>
+                      <h4>
+                        {project.project_name}
+                      </h4>
+
+                      <span>
+                        {project.project_code}
+                      </span>
                     </Link>
                   </div>
                 </td>
@@ -94,11 +124,38 @@ export default function ProjectTable({
                   <td>
                     <div className="project-owner-cell">
                       <AssigneeCell
-                        assignees={project.owner_name ? [{ unique_code: project.owner_code ?? project.unique_code, name: project.owner_name }] : []}
-                        ownerName={project.owner_name ?? "Unassigned"}
-                        extraCount={Math.max((project.users_count ?? project.users ?? 1) - 1, 0)}
+                        assignees={
+                          project.owner_name
+                            ? [
+                              {
+                                unique_code:
+                                  project.owner_code ??
+                                  project.unique_code,
+                                name:
+                                  project.owner_name,
+                              },
+                            ]
+                            : []
+                        }
+                        ownerName={
+                          project.owner_name ??
+                          "Unassigned"
+                        }
+                        extraCount={Math.max(
+                          (project.users_count ??
+                            project.users ??
+                            1) - 1,
+                          0,
+                        )}
                         showCountText={false}
-                        onClick={onAssignClick ? () => onAssignClick(project) : undefined}
+                        onClick={
+                          onAssignClick
+                            ? () =>
+                              onAssignClick(
+                                project,
+                              )
+                            : undefined
+                        }
                       />
                     </div>
                   </td>
@@ -107,29 +164,65 @@ export default function ProjectTable({
                 <td>
                   <ProjectProgress
                     total={project.tasks?.total ?? 0}
-                    percent={project.tasks?.percent_complete ?? 0}
+                    closed={project.tasks?.completed ?? 0}
                   />
                 </td>
 
-                <td>{formatDateDMY(project.start_date)}</td>
-
-                <td>{formatDateDMY(project.end_date)}</td>
+                <td>
+                  {formatDateDMY(
+                    project.start_date,
+                  )}
+                </td>
 
                 <td>
-                  <ProjectStatus status={project.status} />
+                  {formatDateDMY(
+                    project.end_date,
+                  )}
+                </td>
+
+                <td>
+                  <ProjectStatus
+                    status={project.status}
+                  />
                 </td>
 
                 {!isClient && (
                   <td>
                     <ProjectActions
-                      uniqueCode={project.unique_code}
-                      projectName={project.project_name ?? project.name ?? ""}
+                      uniqueCode={
+                        project.unique_code
+                      }
+                      projectName={
+                        project.project_name ??
+                        project.name ??
+                        ""
+                      }
                       status={project.status}
                       isOpen={isMenuOpen}
-                      onToggleOpen={(open) => setOpenMenuCode(open ? project.unique_code : null)}
-                      onEdit={onEditClick ? () => onEditClick(project) : undefined}
-                      onDelete={() => onDelete(project)}
-                      onStatusChange={(status) => onStatusChange(project, status)}
+                      onToggleOpen={(open) =>
+                        setOpenMenuCode(
+                          open
+                            ? project.unique_code
+                            : null,
+                        )
+                      }
+                      onEdit={
+                        onEditClick
+                          ? () =>
+                            onEditClick(
+                              project,
+                            )
+                          : undefined
+                      }
+                      onDelete={() =>
+                        onDelete(project)
+                      }
+                      onStatusChange={(status) =>
+                        onStatusChange(
+                          project,
+                          status,
+                        )
+                      }
                     />
                   </td>
                 )}
@@ -141,3 +234,4 @@ export default function ProjectTable({
     </div>
   );
 }
+

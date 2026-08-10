@@ -80,13 +80,25 @@ router.get('/', verifyToken, async (req, res) => {
 
     const isClient = req.user.role === 'client';
     const clientIdEscaped = isClient ? pool.escape(req.user.client_id) : null;
-    const tasksTotalQuery = isClient 
-      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = ${clientIdEscaped} AND t.status != 'closed')` 
-      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status != 'closed')`;
-      
-    const tasksCompletedQuery = isClient 
-      ? `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.client_id = ${clientIdEscaped} AND t.status = 'completed')` 
-      : `(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'completed')`;
+    const tasksTotalQuery = isClient
+  ? `(SELECT COUNT(*)
+      FROM tasks t
+      WHERE t.project_id = p.id
+      AND t.client_id = ${clientIdEscaped})`
+  : `(SELECT COUNT(*)
+      FROM tasks t
+      WHERE t.project_id = p.id)`;
+
+const tasksCompletedQuery = isClient
+  ? `(SELECT COUNT(*)
+      FROM tasks t
+      WHERE t.project_id = p.id
+      AND t.client_id = ${clientIdEscaped}
+      AND t.status = 'closed')`
+  : `(SELECT COUNT(*)
+      FROM tasks t
+      WHERE t.project_id = p.id
+      AND t.status = 'closed')`;
 
     const [rows] = await pool.query(`SELECT p.unique_code, p.project_code, p.name AS project_name, p.description, p.start_date, p.end_date, p.status,
       e.unique_code AS owner_code, CONCAT(e.first_name, ' ', e.last_name) AS owner_name,

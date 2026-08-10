@@ -7,49 +7,100 @@ import type { Employee } from "@/types/employee";
 
 import { getUser } from "@/lib/storage";
 
+let employeesCache: Employee[] | null = null;
+let employeesPromise: Promise<Employee[]> | null = null;
+
 export default function useEmployees() {
+  const user = getUser();
+  const currentUserCode = user?.user_code;
+
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function fetchEmployees() {
       try {
-        const user = getUser();
+        let allEmployees: Employee[];
 
-        const response = await getEmployees();
+        /*
+         * If employees are already cached,
+         * don't make another API request.
+         */
+        if (employeesCache !== null) {
+          allEmployees = employeesCache;
+        } else {
+          /*
+           * If another component is already fetching employees,
+           * reuse the same Promise.
+           */
+          if (!employeesPromise) {
+            employeesPromise = getEmployees()
+              .then((response) => {
+                if (!Array.isArray(response)) {
+                  return [];
+                }
 
-        if (!Array.isArray(response)) {
-          setEmployees([]);
+                employeesCache = response;
+
+                return response;
+              })
+              .finally(() => {
+                employeesPromise = null;
+              });
+          }
+
+          allEmployees = await employeesPromise;
+        }
+
+        if (cancelled) {
           return;
         }
 
-        const currentUserCode = user?.user_code;
-
-        const filtered = response.filter((employee) => {
-          // Hide admin accounts
-          if (employee.role === "admin" || employee.role === "superadmin") {
+        /*
+         * Filter only for this hook instance.
+         *
+         * Admin/superadmin accounts are hidden.
+         * Currently logged-in user is also hidden.
+         */
+        const filteredEmployees = allEmployees.filter((employee) => {
+          if (
+            employee.role === "admin" ||
+            employee.role === "superadmin"
+          ) {
             return false;
           }
 
-          // Hide currently logged in user (PM)
-          if (currentUserCode && employee.unique_code === currentUserCode) {
+          if (
+            currentUserCode &&
+            employee.unique_code === currentUserCode
+          ) {
             return false;
           }
 
           return true;
         });
 
-        setEmployees(filtered);
+        setEmployees(filteredEmployees);
       } catch (error) {
-        console.error(error);
-        setEmployees([]);
+        if (!cancelled) {
+          console.error("Failed to fetch employees:", error);
+          setEmployees([]);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     fetchEmployees();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserCode]);
 
   return {
     employees,

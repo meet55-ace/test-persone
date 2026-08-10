@@ -93,7 +93,7 @@ export default function DashboardPage() {
         return dueStr > todayStr;
     });
 
-    const completedTasks = tasks.filter(t => t.status === "closed");
+    const closedTasks = tasks.filter(t => t.status === "closed");
 
     const renderTaskCard = (t: Task) => {
         const progress = t.percent_complete ?? 0;
@@ -156,8 +156,8 @@ export default function DashboardPage() {
                                     <CheckCircle2 size={22} />
                                 </div>
                                 <div className="stat-card-info">
-                                    <h4>{completedTasks.length}</h4>
-                                    <p>Completed Tasks</p>
+                                    <h4>{closedTasks.length}</h4>
+                                    <p>Closed Tasks</p>
                                 </div>
                             </div>
                         </>
@@ -198,7 +198,7 @@ export default function DashboardPage() {
                                                 {p.description || "No description provided."}
                                             </p>
                                             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "#475569", borderTop: "1px solid #f1f5f9", paddingTop: "10px" }}>
-                                                <span>Tasks: {p.tasks?.completed ?? 0}/{p.tasks?.total ?? 0}</span>
+                                                <span>Tasks: {p.tasks?.closed ?? 0}/{p.tasks?.total ?? 0}</span>
                                                 <span>Progress: {p.tasks?.percent_complete ?? 0}%</span>
                                             </div>
                                         </div>
@@ -262,17 +262,17 @@ export default function DashboardPage() {
                                     </div>
                                 </div>
 
-                                {/* Completed Column */}
+                                {/* Closed Column */}
                                 <div className="task-board-column">
-                                    <div className="task-board-column-header completed">
-                                        <h4>Completed</h4>
-                                        <span className="column-badge">{completedTasks.length}</span>
+                                    <div className="task-board-column-header closed">
+                                        <h4>Closed</h4>
+                                        <span className="column-badge">{closedTasks.length}</span>
                                     </div>
                                     <div className="task-cards-list">
-                                        {completedTasks.length === 0 ? (
-                                            <div className="column-empty-state">No completed tasks</div>
+                                        {closedTasks.length === 0 ? (
+                                            <div className="column-empty-state">No closed tasks</div>
                                         ) : (
-                                            completedTasks.map(renderTaskCard)
+                                            closedTasks.map(renderTaskCard)
                                         )}
                                     </div>
                                 </div>

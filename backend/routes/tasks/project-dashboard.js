@@ -44,7 +44,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
                     SELECT COUNT(*)
                     FROM tasks t
                     WHERE t.project_id = p.id
-                    AND t.status = 'completed'
+                    AND t.status = 'closed'
                 ) AS tasks_completed
 
             FROM projects p
@@ -66,7 +66,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
 
 
         const chart = {
-            completed: 0,
+            closed: 0,
             pending: 0,
             open: 0,
             in_progress: 0
@@ -87,7 +87,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
 
                 SUM(
                     CASE
-                        WHEN t.status='completed'
+                        WHEN t.status='closed'
                         THEN 1
                         ELSE 0
                     END
@@ -95,7 +95,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
 
                 SUM(
                     CASE
-                        WHEN t.status NOT IN ('completed', 'closed')
+                        WHEN t.status != 'closed'
                         THEN 1
                         ELSE 0
                     END
@@ -106,8 +106,11 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
             JOIN employees e
                 ON e.id = pu.employee_id
 
+            LEFT JOIN task_assignees ta
+                ON ta.employee_id = e.id
+
             LEFT JOIN tasks t
-                ON t.owner_id = e.id
+                ON t.id = ta.task_id
                 AND t.project_id = pu.project_id
 
             WHERE pu.project_id = ?
@@ -149,7 +152,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
                 ON e.id = t.owner_id
 
             WHERE t.project_id = ?
-            AND t.status <> 'completed'
+            AND t.status <> 'closed'
             AND t.due_date < NOW()
 
             ORDER BY t.due_date ASC
@@ -189,7 +192,7 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
                 ON e.id = t.owner_id
 
             WHERE t.project_id = ?
-            AND t.status <> 'completed'
+            AND t.status <> 'closed'
 
             ORDER BY t.due_date ASC
         `, [projectId]);
