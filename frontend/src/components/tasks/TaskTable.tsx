@@ -24,16 +24,27 @@ type Props = {
   isClient?: boolean;
   isEmployee?: boolean;
 
+  showProjectColumn?: boolean;
+
   onAssignClick: (task: Task) => void;
   onDeleteClick: (task: Task) => void;
 
   onAddTaskList: (projectCode?: string) => void;
 
-  onEditTaskList: (projectCode: string, taskList: TaskListItem) => void;
+  onEditTaskList: (
+    projectCode: string,
+    taskList: TaskListItem
+  ) => void;
 
-  onDeleteTaskList: (projectCode: string, taskList: TaskListItem) => void;
+  onDeleteTaskList: (
+    projectCode: string,
+    taskList: TaskListItem
+  ) => void;
 
-  onAddTaskClick: (projectCode: string, taskListCode: string) => void;
+  onAddTaskClick: (
+    projectCode: string,
+    taskListCode: string
+  ) => void;
 
   onEditTaskClick: (taskCode: string) => void;
 };
@@ -46,12 +57,14 @@ export default function TaskTable({
   isClient = false,
   isEmployee = false,
 
+  showProjectColumn = true,
+
   onAssignClick,
   onDeleteClick,
-  onAddTaskList,
+  // onAddTaskList,
   onEditTaskList,
   onDeleteTaskList,
-  onAddTaskClick,
+  // onAddTaskClick,
   onEditTaskClick,
 }: Props) {
   if (loading) {
@@ -113,9 +126,10 @@ export default function TaskTable({
           <tr>
             <th>ID</th>
             <th>Task Name</th>
-            <th>Project</th>
+            {showProjectColumn && <th>Project</th>}
             <th>Owner</th>
             <th>Status</th>
+            <th>Priority</th>
             <th>Start Date</th>
             <th>Due Date</th>
             <th>Actions</th>
@@ -167,15 +181,16 @@ export default function TaskTable({
                       )}
                     </div>
                   </td>
-                  <td>{group.projectName}</td>
+                  {showProjectColumn && <td>{group.projectName}</td>}
                   <td />
                   <td />
                   <td />
                   <td />
                   <td />
+                  <td/>
                 </tr>
 
-                {!isClient && !isEmployee && (
+                {/* {!isClient && !isEmployee && (
                   <tr className="task-list-quick-row">
                     <td />
                     <td colSpan={7}>
@@ -197,7 +212,7 @@ export default function TaskTable({
                       </button>
                     </td>
                   </tr>
-                )}
+                )} */}
 
                 {group.items.map((task) => (
                   <tr key={task.unique_code} className="task-item-row">
@@ -225,14 +240,16 @@ export default function TaskTable({
                         )}
                     </td>
 
-                    <td>
-                      <Link
-                        href={`/projects/view/${task.project_unique_code}`}
-                        className="task-project-link"
-                      >
-                        {task.project_name}
-                      </Link>
-                    </td>
+                    {showProjectColumn && (
+                      <td>
+                        <Link
+                          href={`/projects/view/${task.project_unique_code}`}
+                          className="task-project-link"
+                        >
+                          {task.project_name}
+                        </Link>
+                      </td>
+                    )}
 
                     <td>
                       <AssigneeCell
@@ -259,6 +276,11 @@ export default function TaskTable({
 
                     <td>
                       <TaskStatus status={task.status} />
+                    </td>
+                    <td>
+                      <span className={`task-priority task-priority-${task.priority}`}>
+                        {task.priority}
+                      </span>
                     </td>
 
                     <td>{formatDateDMY(task.start_date)}</td>

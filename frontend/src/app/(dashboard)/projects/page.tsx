@@ -207,11 +207,7 @@ export default function ProjectsPage() {
                   <ClipboardList size={16} />
                 </div>
                 <div>
-                  <strong>{projects.reduce(
-                    (total, project) =>
-                      total + (project.tasks?.total ?? 0),
-                    0,
-                  )}</strong>
+                  <strong> {projects.reduce((total, project) => { const allTasks = project.tasks?.total ?? 0; const completedTasks = project.tasks?.completed ?? 0; const openTasks = Math.max(allTasks - completedTasks, 0,); return total + openTasks; }, 0,)} </strong>
                   <span>Tasks</span>
                 </div>
               </div>
@@ -245,9 +241,8 @@ export default function ProjectsPage() {
         )}
 
         <aside
-          className={`project-filter-drawer${
-            filtersOpen ? " open" : ""
-          }`}
+          className={`project-filter-drawer${filtersOpen ? " open" : ""
+            }`}
         >
           <div className="project-filter-drawer-header">
             <div>

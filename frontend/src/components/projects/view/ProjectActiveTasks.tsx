@@ -1,6 +1,7 @@
 "use client";
 
 import type { ActiveTask } from "@/types/project-dashboard";
+import { formatDateDMY } from "@/lib/utils";
 
 type Props = {
   tasks: ActiveTask[];
@@ -36,7 +37,7 @@ export default function ProjectActiveTasks({ tasks }: Props) {
                   {task.status.replace("_", " ")}
                 </span>
 
-                <span className="due-date">{task.due_date}</span>
+                <span className="due-date">{formatDateDMY(task.due_date)}</span>
               </div>
             </div>
           ))

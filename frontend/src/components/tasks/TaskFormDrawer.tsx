@@ -483,7 +483,7 @@ export default function TaskFormDrawer({
                 disabled={isEmployee}
               />
             </div>
-             {/* File Upload Section */}
+            {/* File Upload Section */}
             <div className="task-upload-section">
               <label>Attachments</label>
 
@@ -593,102 +593,122 @@ export default function TaskFormDrawer({
                   </div>
                 ) : null}
 
-                {/* Show assignment inputs only if not rejected */}
-                {formData.status !== "closed" && (
-                  <>
+                <>
+                  <div className="form-group">
+                    <label>Assign Employees</label>
+
+                    <EmployeeMultiSelect
+                      employees={selectableEmployees}
+                      selectedCodes={formData.assignee_codes}
+                      onChange={handleAssigneesChange}
+                      loading={employeesLoading}
+                      placeholder="Select employees to assign..."
+                      disabled={isEmployee}
+                    />
+                  </div>
+
+                  <div className="form-grid-2">
                     <div className="form-group">
-                      <label>Assign Employees</label>
-                      <EmployeeMultiSelect
-                        employees={selectableEmployees}
-                        selectedCodes={formData.assignee_codes}
-                        onChange={handleAssigneesChange}
-                        loading={employeesLoading}
-                        placeholder="Select employees to assign..."
+                      <label>Start Date</label>
+
+                      <input
+                        type="date"
+                        value={formData.start_date}
+                        onChange={(e) =>
+                          handleFieldChange("start_date", e.target.value)
+                        }
+                        onClick={(e) => {
+                          try {
+                            e.currentTarget.showPicker();
+                          } catch { }
+                        }}
                         disabled={isEmployee}
                       />
                     </div>
 
-                    <div className="form-grid-2">
-                      <div className="form-group">
-                        <label>Start Date</label>
-                        <input
-                          type="date"
-                          value={formData.start_date}
-                          onChange={(e) => handleFieldChange("start_date", e.target.value)}
-                          onClick={(e) => {
-                            try {
-                              e.currentTarget.showPicker();
-                            } catch {}
-                          }}
-                          disabled={isEmployee}
-                        />
-                      </div>
+                    <div className="form-group">
+                      <label>Due Date</label>
 
-                      <div className="form-group">
-                        <label>Due Date</label>
-                        <input
-                          type="date"
-                          value={formData.due_date}
-                          onChange={(e) => handleFieldChange("due_date", e.target.value)}
-                          onClick={(e) => {
-                            try {
-                              e.currentTarget.showPicker();
-                            } catch {}
-                          }}
-                          disabled={isEmployee}
-                        />
-                      </div>
+                      <input
+                        type="date"
+                        value={formData.due_date}
+                        onChange={(e) =>
+                          handleFieldChange("due_date", e.target.value)
+                        }
+                        onClick={(e) => {
+                          try {
+                            e.currentTarget.showPicker();
+                          } catch { }
+                        }}
+                        disabled={isEmployee}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-grid-2">
+                    <div className="form-group">
+                      <label>Priority</label>
+
+                      <select
+                        value={formData.priority}
+                        onChange={(e) =>
+                          handleFieldChange("priority", e.target.value)
+                        }
+                        disabled={isEmployee}
+                      >
+                        <option value="none">None</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                      </select>
                     </div>
 
-                    <div className="form-grid-2">
-                      <div className="form-group">
-                        <label>Priority</label>
-                        <select
-                          value={formData.priority}
-                          onChange={(e) => handleFieldChange("priority", e.target.value)}
-                          disabled={isEmployee}
-                        >
-                          <option value="none">None</option>
-                          <option value="low">Low</option>
-                          <option value="medium">Medium</option>
-                          <option value="high">High</option>
-                        </select>
-                      </div>
+                    <div className="form-group">
+                      <label>Status</label>
 
-                      <div className="form-group">
-                        <label>Status</label>
-                        <select
-                          value={formData.status}
-                          disabled={mode === "edit" && formData.status === "pending" && formData.assignee_codes.length === 0 && isAdmin}
-                          onChange={(e) => handleFieldChange("status", e.target.value)}
-                        >
-                          <option value="open">Open (Assigned)</option>
-                          <option value="pending">Pending (On Hold / In Review)</option>
-                          <option value="in_progress">In Progress</option>
-                          <option value="completed">Completed</option>
-                          <option value="closed">Closed</option>
-                        </select>
-                      </div>
+                      <select
+                        value={formData.status}
+                        disabled={
+                          mode === "edit" &&
+                          formData.status === "pending" &&
+                          formData.assignee_codes.length === 0 &&
+                          isAdmin
+                        }
+                        onChange={(e) =>
+                          handleFieldChange("status", e.target.value)
+                        }
+                      >
+                        <option value="open">Open (Assigned)</option>
+                        <option value="pending">Pending (On Hold / In Review)</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="closed">Closed</option>
+                      </select>
                     </div>
-                  </>
-                )}
+                  </div>
+                </>
 
-                {mode === "edit" && formData.status !== "closed" && (
+                {mode === "edit" && (
                   <div className="form-group">
                     <label>Progress (%)</label>
+
                     <input
                       type="number"
                       min={0}
                       max={100}
                       value={formData.percent_complete}
-                      onChange={(e) => handleFieldChange("percent_complete", Number(e.target.value))}
+                      onChange={(e) =>
+                        handleFieldChange(
+                          "percent_complete",
+                          Number(e.target.value)
+                        )
+                      }
                     />
                   </div>
                 )}
               </div>
             )}
 
-           
+
 
             <div className="task-drawer-footer">
               <button

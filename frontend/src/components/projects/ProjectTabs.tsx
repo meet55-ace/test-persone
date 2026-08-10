@@ -1,13 +1,13 @@
 "use client";
 
 type Props = {
-  activeTab: "active" | "completed" | "all";
+  activeTab: "active" | "closed" | "all";
   setActiveTab: React.Dispatch<
-    React.SetStateAction<"active" | "completed" | "all">
+    React.SetStateAction<"active" | "closed" | "all">
   >;
 
   activeCount: number;
-  completedCount: number;
+  closedCount: number;
   totalCount: number;
 };
 
@@ -15,7 +15,7 @@ export default function ProjectTabs({
   activeTab,
   setActiveTab,
   activeCount,
-  completedCount,
+  closedCount,
   totalCount,
 }: Props) {
   return (
@@ -31,11 +31,11 @@ export default function ProjectTabs({
 
       <button
         className={
-          activeTab === "completed" ? "project-tab active" : "project-tab"
+          activeTab === "closed" ? "project-tab active" : "project-tab"
         }
-        onClick={() => setActiveTab("completed")}
+        onClick={() => setActiveTab("closed")}
       >
-        Completed Projects ({completedCount})
+        Closed Projects ({closedCount})
       </button>
 
       <button

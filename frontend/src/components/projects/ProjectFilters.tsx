@@ -69,8 +69,8 @@ export default function ProjectFilters({
           Deactivated ({deactivatedCount})
         </option>
 
-        <option value="completed">
-          Completed
+        <option value="closed">
+          Closed
         </option>
       </select>
 
