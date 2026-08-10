@@ -1,9 +1,10 @@
-export type ProjectStatus = "active" | "deactivated" | "completed";
+export type ProjectStatus = "active" | "deactivated" | "closed";
 
 export type ProjectTasks = {
   total: number;
-  completed: number;
+  closed: number;
   percent_complete: number;
+  completed: number;
 };
 
 export type Project = {

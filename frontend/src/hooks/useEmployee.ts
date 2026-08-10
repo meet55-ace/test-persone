@@ -7,35 +7,50 @@ import { getEmployee } from "@/lib/employee";
 import type { Employee } from "@/types/employee";
 
 export default function useEmployee(uniqueCode: string) {
-  const [employee, setEmployee] = useState<Employee | null>(null);
+    const [employee, setEmployee] = useState<Employee | null>(null);
+    const [loading, setLoading] = useState(true);
 
-  const [loading, setLoading] = useState(true);
+    useEffect(() => {
+        // No employee code means there is nothing to fetch
+        if (!uniqueCode) {
+            setEmployee(null);
+            setLoading(false);
+            return;
+        }
 
-  useEffect(() => {
-    if (!uniqueCode) {
-      return;
-    }
+        let cancelled = false;
 
-    async function fetchEmployee() {
-      try {
-        const response = await getEmployee(uniqueCode);
+        async function fetchEmployee() {
+            setLoading(true);
 
-        console.log("Employee API Response:", response);
+            try {
+                const response = await getEmployee(uniqueCode);
 
-        setEmployee(response);
-      } catch (error) {
-        console.error(error);
-        setEmployee(null);
-      } finally {
-        setLoading(false);
-      }
-    }
+                // Component unmount/change hone ke baad state update mat karo
+                if (cancelled) return;
 
-    fetchEmployee();
-  }, [uniqueCode]);
+                setEmployee(response);
+            } catch (error) {
+                if (cancelled) return;
 
-  return {
-    employee,
-    loading,
-  };
+                console.error("Failed to fetch employee:", error);
+                setEmployee(null);
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        fetchEmployee();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [uniqueCode]);
+
+    return {
+        employee,
+        loading,
+    };
 }

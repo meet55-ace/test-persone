@@ -487,7 +487,7 @@ export default function TaskFormDrawer({
                 disabled={isEmployee}
               />
             </div>
-             {/* File Upload Section */}
+            {/* File Upload Section */}
             <div className="task-upload-section">
               <label>Attachments</label>
 
@@ -620,11 +620,13 @@ export default function TaskFormDrawer({
                         <input
                           type="date"
                           value={formData.start_date}
-                          onChange={(e) => handleFieldChange("start_date", e.target.value)}
+                          onChange={(e) =>
+                            handleFieldChange("start_date", e.target.value)
+                          }
                           onClick={(e) => {
                             try {
                               e.currentTarget.showPicker();
-                            } catch {}
+                            } catch { }
                           }}
                           disabled={isEmployee}
                         />
@@ -635,11 +637,13 @@ export default function TaskFormDrawer({
                         <input
                           type="date"
                           value={formData.due_date}
-                          onChange={(e) => handleFieldChange("due_date", e.target.value)}
+                          onChange={(e) =>
+                            handleFieldChange("due_date", e.target.value)
+                          }
                           onClick={(e) => {
                             try {
                               e.currentTarget.showPicker();
-                            } catch {}
+                            } catch { }
                           }}
                           disabled={isEmployee}
                         />
@@ -651,7 +655,9 @@ export default function TaskFormDrawer({
                         <label>Priority</label>
                         <select
                           value={formData.priority}
-                          onChange={(e) => handleFieldChange("priority", e.target.value)}
+                          onChange={(e) =>
+                            handleFieldChange("priority", e.target.value)
+                          }
                           disabled={isEmployee}
                         >
                           <option value="none">None</option>
@@ -665,8 +671,15 @@ export default function TaskFormDrawer({
                         <label>Status</label>
                         <select
                           value={formData.status}
-                          disabled={mode === "edit" && formData.status === "pending" && formData.assignee_codes.length === 0 && isAdmin}
-                          onChange={(e) => handleFieldChange("status", e.target.value)}
+                          disabled={
+                            mode === "edit" &&
+                            formData.status === "pending" &&
+                            formData.assignee_codes.length === 0 &&
+                            isAdmin
+                          }
+                          onChange={(e) =>
+                            handleFieldChange("status", e.target.value)
+                          }
                         >
                           <option value="open">Open (Assigned)</option>
                           <option value="pending">Pending (On Hold / In Review)</option>
@@ -677,12 +690,10 @@ export default function TaskFormDrawer({
                     </div>
                   </>
                 )}
-
-
               </div>
             )}
 
-           
+
 
             <div className="task-drawer-footer">
               <button

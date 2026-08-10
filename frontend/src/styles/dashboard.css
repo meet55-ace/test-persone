@@ -59,7 +59,7 @@
 .task-board-column-header.upcoming {
   border-bottom-color: #3b82f6;
 }
-.task-board-column-header.completed {
+.task-board-column-header.closed {
   border-bottom-color: #10b981;
 }
 
@@ -91,7 +91,7 @@
   background: #eff6ff;
   color: #2563eb;
 }
-.task-board-column-header.completed .column-badge {
+.task-board-column-header.closed .column-badge {
   background: #ecfdf5;
   color: #059669;
 }
@@ -186,7 +186,7 @@
   border-radius: 10px;
 }
 
-.task-board-column-header.completed ~ .task-cards-list .task-progress-bar {
+.task-board-column-header.closed ~ .task-cards-list .task-progress-bar {
   background: #10b981;
 }
 

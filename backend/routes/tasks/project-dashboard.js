@@ -106,8 +106,11 @@ router.get('/', verifyToken, requireRole('admin'), async (req, res) => {
             JOIN employees e
                 ON e.id = pu.employee_id
 
+            LEFT JOIN task_assignees ta
+                ON ta.employee_id = e.id
+
             LEFT JOIN tasks t
-                ON t.owner_id = e.id
+                ON t.id = ta.task_id
                 AND t.project_id = pu.project_id
 
             WHERE pu.project_id = ?

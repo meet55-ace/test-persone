@@ -52,9 +52,21 @@ export default function AssignEmployeeModal({
   }, [open, projectCode]);
 
   const selectableEmployees = useMemo(() => {
-    if (!projectCode || projectUsers.length === 0) return employees;
-    const projectEmpCodes = new Set(projectUsers.map((pu) => pu.employee_code));
-    return employees.filter((emp) => projectEmpCodes.has(emp.unique_code));
+    if (!projectCode) {
+      return [];
+    }
+
+    if (projectUsers.length === 0) {
+      return [];
+    }
+
+    const projectEmpCodes = new Set(
+      projectUsers.map((pu) => pu.employee_code),
+    );
+
+    return employees.filter((emp) =>
+      projectEmpCodes.has(emp.unique_code),
+    );
   }, [employees, projectCode, projectUsers]);
 
   const assigneeCodes = useMemo(
@@ -66,21 +78,30 @@ export default function AssignEmployeeModal({
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !projectCode) {
+      setProjectUsers([]);
+      return;
+    }
 
-    queueMicrotask(() => {
-      setSelected((prev) => {
-        if (
-          prev.length === assigneeCodes.length &&
-          prev.every((code, index) => code === assigneeCodes[index])
-        ) {
-          return prev;
-        }
+    setProjectUsersLoading(true);
 
-        return assigneeCodes;
+    getProjectUsers(projectCode)
+      .then((users) => {
+        setProjectUsers(
+          Array.isArray(users) ? users : [],
+        );
+      })
+      .catch((err) => {
+        console.error(
+          "Failed to load project users:",
+          err,
+        );
+        setProjectUsers([]);
+      })
+      .finally(() => {
+        setProjectUsersLoading(false);
       });
-    });
-  }, [open, assigneeCodes]);
+  }, [open, projectCode]);
 
   if (!open || !taskCode) {
     return null;

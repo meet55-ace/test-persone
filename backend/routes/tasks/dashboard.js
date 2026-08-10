@@ -37,9 +37,9 @@ router.get('/', verifyToken, async (req, res) => {
       `SELECT
          e.id AS employee_id,
          CONCAT(e.first_name, ' ', e.last_name) AS user_name,
-         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.due_date < ? AND t.status != 'closed') AS tasks_overdue,
-         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.due_date = ?) AS tasks_today,
-         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.status != 'closed') AS tasks_all_open
+         (SELECT COUNT(DISTINCT t.id) FROM tasks t JOIN task_assignees ta ON ta.task_id = t.id WHERE ta.employee_id = e.id AND t.project_id = ? AND t.due_date < ? AND t.status != 'closed') AS tasks_overdue,
+         (SELECT COUNT(DISTINCT t.id) FROM tasks t JOIN task_assignees ta ON ta.task_id = t.id WHERE ta.employee_id = e.id AND t.project_id = ? AND t.due_date = ?) AS tasks_today,
+         (SELECT COUNT(DISTINCT t.id) FROM tasks t JOIN task_assignees ta ON ta.task_id = t.id WHERE ta.employee_id = e.id AND t.project_id = ? AND t.status != 'closed') AS tasks_all_open
        FROM project_users pu
        JOIN employees e ON e.id = pu.employee_id
        WHERE pu.project_id = ?

@@ -1,30 +1,68 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { getProjects } from "@/lib/project";
-
 import type { Project } from "@/types/project";
 
-export default function useProjects() {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+let projectsCache: Project[] | null = null;
+let projectsPromise: Promise<Project[]> | null = null;
 
-  const fetchProjects = async () => {
+export default function useProjects() {
+  const [projects, setProjects] = useState<Project[]>(
+    projectsCache ?? [],
+  );
+
+  const [loading, setLoading] = useState(
+    projectsCache === null,
+  );
+
+  const fetchProjects = useCallback(async () => {
     try {
-      const response = await getProjects();
-      setProjects(response);
+      // Already cached
+      if (projectsCache !== null) {
+        setProjects(projectsCache);
+        setLoading(false);
+        return;
+      }
+
+      // If another useProjects() instance is already
+      // fetching, reuse the same request.
+      if (!projectsPromise) {
+        projectsPromise = getProjects()
+          .then((response) => {
+            if (!Array.isArray(response)) {
+              return [];
+            }
+
+            return response;
+          })
+          .finally(() => {
+            projectsPromise = null;
+          });
+      }
+
+      const data = await projectsPromise;
+
+      // Store globally for all useProjects() instances
+      projectsCache = data;
+
+      setProjects(data);
     } catch (error) {
-      console.error(error);
+      console.error(
+        "Failed to fetch projects:",
+        error,
+      );
+
       setProjects([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProjects();
-  }, []);
+  }, [fetchProjects]);
 
   return {
     projects,

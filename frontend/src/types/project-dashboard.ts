@@ -1,5 +1,5 @@
 export type TaskStatus = {
-  status: "open" | "pending" | "in_progress" | "completed" | "closed";
+  status: "open" | "pending" | "in_progress" | "closed";
 
   count: number;
 };
@@ -41,7 +41,7 @@ export type ActiveTask = {
 
   priority: "high" | "medium" | "low";
 
-  status: "open" | "pending" | "in_progress" | "completed" | "closed";
+  status: "open" | "pending" | "in_progress" | "closed";
 
   percent_complete: number;
 

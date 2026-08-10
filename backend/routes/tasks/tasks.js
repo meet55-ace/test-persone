@@ -172,7 +172,7 @@ router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'project_mana
     const finalStartDate = toDate(start_date);
     const finalDueDate = toDate(due_date);
     const finalPriority = priority || 'none';
-    const percentComplete = ['closed'].includes(finalStatus) ? 100 : 0;
+    const percentComplete = finalStatus === 'closed' ? 100 : 0;
     const finalClientId = isClient ? req.user.client_id : null;
     const [result] = await conn.query(`INSERT INTO tasks (unique_code,project_id,task_list_id,task_name,description,owner_id,start_date,due_date,priority,status,percent_complete,client_id) 
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -445,7 +445,7 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
       }
       await conn.beginTransaction();
       await conn.query('UPDATE tasks SET status = ?, percent_complete = ? WHERE id = ?',
-        [status || task.status, percent_complete ?? (['closed'].includes(status) ? 100 : task.percent_complete), id]);
+        [status || task.status, percent_complete ?? (status === 'closed' ? 100 : task.percent_complete), id]);
       // Notify Admin
       await notifyAdmins('Task Status Updated by Employee', `Employee "${req.user.user_name}" has updated task "${task.task_name}" status to "${status}".`, conn);
       await conn.commit();
@@ -453,7 +453,7 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
       if (status && status !== task.status) {
         try {
           const { notifyTaskStatusChanged } = await import('../../helpers/emailNotifications.js');
-          await notifyTaskStatusChanged(id, task.status, status, req.user);
+          notifyTaskStatusChanged(id, task.status, status, req.user);
         } catch (e) {
           console.error('Email status update failed:', e);
         }
@@ -478,7 +478,7 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
       }
     }
     await conn.beginTransaction();
-    const updateParams = [task_name, description || null, list, toDate(start_date), toDate(due_date), priority || 'none', status, percent_complete ?? (['closed'].includes(status) ? 100 : 0), id];
+    const updateParams = [task_name, description || null, list, toDate(start_date), toDate(due_date), priority || 'none', status, percent_complete ?? (status === 'closed' ? 100 : 0), id];
     if (assigneeIds !== null) {
       await conn.query('UPDATE tasks SET task_name=?,description=?,task_list_id=?,start_date=?,due_date=?,priority=?,status=?,percent_complete=?,owner_id=? WHERE id=?', [...updateParams.slice(0, 8), assigneeIds[0] ?? null, id]);
     } else {
@@ -573,7 +573,7 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
         });
       }
     }
-    const [r] = await pool.query('UPDATE tasks SET status=?,percent_complete=IF(? IN (\'closed\'),100,percent_complete) WHERE id=?', [status, status, id]);
+    const [r] = await pool.query('UPDATE tasks SET status=?,percent_complete=IF(? = \'closed\',100,percent_complete) WHERE id=?', [status, status, id]);
     if (!r.affectedRows) return res.status(404).json({
       error: 'Task not found'
     });
@@ -584,8 +584,8 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
         await notifyTaskClient(id, 'Task Started', `Work has started on task "${task.task_name}" by employee "${userName}".`);
         await notifyAdmins('Task Started', `Employee "${userName}" has started work on task "${task.task_name}".`);
       } else if (status === 'closed') {
-        await notifyTaskClient(id, 'Task Completed', `Task "${task.task_name}" has been completed!`);
-        await notifyAdmins('Task Completed', `Employee "${userName}" has completed task "${task.task_name}".`);
+        await notifyTaskClient(id, 'Task Closed', `Task "${task.task_name}" has been closed!`);
+        await notifyAdmins('Task Closed', `Employee "${userName}" has closed task "${task.task_name}".`);
       } else {
         await notifyTaskClient(id, 'Task Status Updated', `Status of task "${task.task_name}" was updated to "${status}".`);
         await notifyAdmins('Task Status Updated', `User "${userName}" updated status of task "${task.task_name}" to "${status}".`);

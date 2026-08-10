@@ -21,10 +21,7 @@ const STATUS_CONFIG = {
     label: "In Progress",
     color: "#ec0d91",
   },
-  completed: {
-    label: "Completed",
-    color: "#8cc641",
-  },
+
   closed: {
     label: "Closed",
     color: "#738092",

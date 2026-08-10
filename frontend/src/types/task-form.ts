@@ -7,6 +7,6 @@ export type TaskFormData = {
   start_date: string;
   due_date: string;
   priority: "none" | "low" | "medium" | "high";
-  status: "open" | "pending" | "in_progress" | "completed" | "closed";
+  status: "open" | "pending" | "in_progress" | "closed";
   percent_complete: number;
 };

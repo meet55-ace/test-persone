@@ -16,50 +16,53 @@ import DeleteTaskListModal from "./DeleteTaskListModal";
 
 import useAuth from "@/hooks/useAuth";
 import useTasks from "@/hooks/useTasks";
-import useProjects from "@/hooks/useProjects";
+// import useProjects from "@/hooks/useProjects";
 
 import { deleteTask, updateTaskStatus } from "@/lib/task";
 
 import {
-    createTaskList,
-    deleteTaskList,
-    getTaskLists,
-    updateTaskList,
-    type TaskListItem,
+  createTaskList,
+  deleteTaskList,
+  getTaskLists,
+  updateTaskList,
+  type TaskListItem,
 } from "@/lib/taskList";
-
 
 import type { Task, TaskAssignee, TaskStatus } from "@/types/task";
 import "@/styles/tasks.css";
 
 type Props = {
-    projectCode?: string;
-    lockProject?: boolean;
+  projectCode?: string;
+  projectName?: string;
+  lockProject?: boolean;
 };
 
 export default function TaskManager({
-    projectCode,
-    lockProject = false,
+  projectCode,
+  projectName,
+  lockProject = false,
 }: Props) {
-    const { user } = useAuth();
-    const isClient = user?.role === "client";
-    const isPm = user?.role === "pm" || user?.role === "project_manager";
-    const isEmployee = (user?.user_type === "user" || user?.role === "employee") && !isPm && !isClient && user?.user_type !== "admin";
-    // const canManageTasks = isPm || (!isClient && !isEmployee);
+  const { user } = useAuth();
+  const isClient = user?.role === "client";
+  const isPm = user?.role === "pm" || user?.role === "project_manager";
+  const isEmployee = (user?.user_type === "user" || user?.role === "employee") && !isPm && !isClient && user?.user_type !== "admin";
+  // const canManageTasks = isPm || (!isClient && !isEmployee);
 
-    return (
-      <AllTasksView
-        projectCode={projectCode}
-        lockProject={lockProject}
-        isClient={isClient}
-        isEmployee={isEmployee}
-        isPm={isPm}
-      />
-    );
+  return (
+    <AllTasksView
+      projectCode={projectCode}
+      projectName={projectName}
+      lockProject={lockProject}
+      isClient={isClient}
+      isEmployee={isEmployee}
+      isPm={isPm}
+    />
+  );
 }
 
 type AllTasksProps = {
   projectCode?: string;
+  projectName?: string;
   lockProject?: boolean;
   isClient?: boolean;
   isEmployee?: boolean;
@@ -68,6 +71,7 @@ type AllTasksProps = {
 
 function AllTasksView({
   projectCode,
+  projectName,
   lockProject = false,
   isClient = false,
   isEmployee = false,
@@ -82,9 +86,11 @@ function AllTasksView({
     filters,
     updateFilters,
     setPage,
-  } = useTasks(projectCode, isClient || isEmployee ? "all" : undefined);
+  } = useTasks(
+    projectCode,
+    isClient || isEmployee ? "all" : undefined,
+  );
 
-  const { projects } = useProjects();
   const canManageTasks = !isEmployee;
 
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -175,45 +181,39 @@ function AllTasksView({
   }, []);
 
   const fetchTaskLists = useCallback(async () => {
-    const selectedProject = projectCode ?? filters.project_unique_code;
+    const selectedProject =
+      projectCode ?? filters.project_unique_code;
 
-    if (!projects.length) {
+    if (!selectedProject) {
       setTaskLists([]);
       return;
     }
 
     try {
-      const validProjects = projects.filter((p) => Boolean(p.unique_code));
-      const activeProjects = selectedProject
-        ? validProjects.filter(
-            (project) => project.unique_code === selectedProject,
-          )
-        : validProjects;
+      const response = await getTaskLists(selectedProject);
 
-      const lists = await Promise.all(
-        activeProjects.map(async (project) => {
-          const response = await getTaskLists(project.unique_code);
-
-          return response.map((list) => ({
-            ...list,
-            project_unique_code: project.unique_code,
-            project_name:
-              project.project_name ?? project.name ?? "Unnamed Project",
-          }));
-        }),
+      setTaskLists(
+        response.map((list) => ({
+          ...list,
+          project_unique_code: selectedProject,
+          project_name: projectName ?? "Project",
+        })),
       );
-
-      setTaskLists(lists.flat());
     } catch (error) {
-      console.error(error);
-
+      console.error("Failed to fetch task lists:", error);
       setTaskLists([]);
     }
-  }, [projectCode, filters.project_unique_code, projects]);
+  }, [
+    projectCode,
+    filters.project_unique_code,
+    projectName,
+  ]);
 
   useEffect(() => {
     fetchTaskLists();
   }, [fetchTaskLists]);
+
+
 
   const openNewTaskListDrawer = (
     project = projectCode ?? filters.project_unique_code,
@@ -236,11 +236,11 @@ function AllTasksView({
       previousTasks.map((task) =>
         task.unique_code === activeTask.unique_code
           ? {
-              ...task,
-              assignees,
-              owner_name: assignees[0]?.name,
-              owner_unique_code: assignees[0]?.unique_code,
-            }
+            ...task,
+            assignees,
+            owner_name: assignees[0]?.name,
+            owner_unique_code: assignees[0]?.unique_code,
+          }
           : task,
       ),
     );
@@ -376,6 +376,7 @@ function AllTasksView({
     } finally {
       setTaskListDeleting(false);
     }
+
   };
 
   const handleStatusChange = async (taskCode: string, newStatus: TaskStatus) => {
@@ -478,7 +479,7 @@ function AllTasksView({
           <TaskFilters
             filters={filters}
             onChange={updateFilters}
-            projects={projects}
+            projects={[]}
             disableProject={lockProject}
           />
         </aside>
@@ -497,6 +498,7 @@ function AllTasksView({
           onAddTaskList={openNewTaskListDrawer}
           onEditTaskList={handleEditTaskList}
           onDeleteTaskList={handleDeleteTaskList}
+          showProjectColumn={!projectCode}
           onAddTaskClick={(projectCode, taskListCode) => {
             setTaskFormDrawerMode("create");
 
@@ -527,11 +529,11 @@ function AllTasksView({
           open={assignModalOpen}
           taskCode={activeTask?.unique_code ?? null}
           taskName={activeTask?.task_name}
+          projectCode={activeTask?.project_unique_code}
           currentAssignees={activeTask?.assignees ?? []}
           onClose={() => setAssignModalOpen(false)}
           onSaved={handleAssigneesSaved}
         />
-
         <DeleteTaskModal
           open={deleteModalOpen}
           task={taskToDelete}
@@ -544,8 +546,8 @@ function AllTasksView({
 
         <TaskListDrawer
           open={taskListDrawerOpen}
-          projects={projects}
           initialProjectCode={taskListProjectCode}
+          initialProjectName={projectName}
           taskList={taskListToEdit}
           saving={taskListSaving}
           lockProject={lockProject}

@@ -1,13 +1,13 @@
 "use client";
 
 type Props = {
-  status: "active" | "deactivated" | "completed";
+  status: "active" | "deactivated" | "closed";
 };
 
 const statusLabels: Record<Props["status"], string> = {
   active: "Active",
   deactivated: "Deactivated",
-  completed: "Completed",
+  closed: "Closed",
 };
 
 export default function ProjectStatus({ status }: Props) {
