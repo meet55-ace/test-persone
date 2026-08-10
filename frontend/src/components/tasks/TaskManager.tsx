@@ -18,7 +18,7 @@ import useAuth from "@/hooks/useAuth";
 import useTasks from "@/hooks/useTasks";
 import useProjects from "@/hooks/useProjects";
 
-import { deleteTask } from "@/lib/task";
+import { deleteTask, updateTaskStatus } from "@/lib/task";
 
 import {
     createTaskList,
@@ -29,7 +29,7 @@ import {
 } from "@/lib/taskList";
 
 
-import type { Task, TaskAssignee } from "@/types/task";
+import type { Task, TaskAssignee, TaskStatus } from "@/types/task";
 import "@/styles/tasks.css";
 
 type Props = {
@@ -71,8 +71,9 @@ function AllTasksView({
   lockProject = false,
   isClient = false,
   isEmployee = false,
-  isPm = false,
+  isPm: _isPm = false,
 }: AllTasksProps) {
+  const { user } = useAuth();
   const {
     tasks,
     setTasks,
@@ -84,7 +85,7 @@ function AllTasksView({
   } = useTasks(projectCode, isClient || isEmployee ? "all" : undefined);
 
   const { projects } = useProjects();
-  const canManageTasks = isPm || (!isClient && !isEmployee);
+  const canManageTasks = !isEmployee;
 
   const [assignModalOpen, setAssignModalOpen] = useState(false);
 
@@ -376,6 +377,24 @@ function AllTasksView({
       setTaskListDeleting(false);
     }
   };
+
+  const handleStatusChange = async (taskCode: string, newStatus: TaskStatus) => {
+    try {
+      await updateTaskStatus(taskCode, newStatus);
+      setTasks((prevTasks) =>
+        prevTasks.map((t) =>
+          t.unique_code === taskCode ? { ...t, status: newStatus } : t
+        )
+      );
+      toast.success("Task status updated successfully.");
+    } catch (error) {
+      console.error(error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update task status."
+      );
+    }
+  };
+
   return (
     <main className="task-page">
       <div className="container-custom">
@@ -392,8 +411,8 @@ function AllTasksView({
           </div>
 
           <div className="task-toolbar">
-            {canManageTasks &&
-              (isClient ? (
+            {canManageTasks && (
+              <>
                 <button
                   type="button"
                   className="task-add-button"
@@ -406,35 +425,19 @@ function AllTasksView({
                   }}
                 >
                   <Plus size={16} />
-                  <span>Add Task Request</span>
+                  <span>Add Task</span>
                 </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="task-add-button"
-                    onClick={() => {
-                      setTaskFormDrawerMode("create");
-                      setTaskFormDrawerProjectCode(projectCode ?? "");
-                      setTaskFormDrawerTaskListCode("");
-                      setTaskFormDrawerTaskCode("");
-                      setTaskFormDrawerOpen(true);
-                    }}
-                  >
-                    <Plus size={16} />
-                    <span>Add Task</span>
-                  </button>
 
-                  <button
-                    type="button"
-                    className="task-secondary-icon-button"
-                    onClick={() => openNewTaskListDrawer()}
-                  >
-                    <Plus size={15} />
-                    <span>Task List</span>
-                  </button>
-                </>
-              ))}
+                <button
+                  type="button"
+                  className="task-secondary-icon-button"
+                  onClick={() => openNewTaskListDrawer()}
+                >
+                  <Plus size={15} />
+                  <span>Task List</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -486,7 +489,9 @@ function AllTasksView({
           loading={loading}
           isClient={isClient}
           isEmployee={isEmployee}
-        //   isPm={isPm}
+          currentUserCode={user?.user_code}
+          userRole={user?.role}
+          onStatusChange={handleStatusChange}
           onAssignClick={handleAssignClick}
           onDeleteClick={handleDeleteClick}
           onAddTaskList={openNewTaskListDrawer}

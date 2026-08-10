@@ -78,6 +78,12 @@ export default function useTasks(projectCode?: string, initialStatus?: TaskStatu
 
         if (!cancelled) {
           setTasks([]);
+          setPagination({
+            page: 1,
+            limit: filters.limit,
+            total: 0,
+            total_pages: 0,
+          });
         }
       } finally {
         if (!cancelled) {

@@ -63,6 +63,8 @@ export default function TaskFormDrawer({
     percent_complete: 0,
   });
 
+  const [taskClientCode, setTaskClientCode] = useState<string | undefined>(undefined);
+
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -89,6 +91,7 @@ export default function TaskFormDrawer({
     setQuickAddName("");
 
     if (mode === "create") {
+      setTaskClientCode(undefined);
       setFormData({
         project_code: initialProjectCode,
         task_list_code: initialTaskListCode,
@@ -98,13 +101,14 @@ export default function TaskFormDrawer({
         start_date: "",
         due_date: "",
         priority: "none",
-        status: isClient ? "pending" : "open",
+        status: "open",
         percent_complete: 0,
       });
     } else if (mode === "edit" && taskCode) {
       setLoading(true);
       getTask(taskCode)
         .then((taskData) => {
+          setTaskClientCode(taskData.client_unique_code);
           setFormData(taskToFormData(taskData));
           if (taskData.files) {
             setExistingFiles(taskData.files);
@@ -119,7 +123,7 @@ export default function TaskFormDrawer({
           setLoading(false);
         });
     }
-  }, [open, mode, taskCode, initialProjectCode, initialTaskListCode, onClose, isClient]);
+  }, [open, mode, taskCode, initialProjectCode, initialTaskListCode, onClose]);
 
   // Fetch task lists dynamically based on selected project
   useEffect(() => {
@@ -565,7 +569,7 @@ export default function TaskFormDrawer({
               )}
             </div>
 
-            {!isClient && (
+            {(!isClient || (isClient && (mode === "create" || taskClientCode === user?.user_code || !taskClientCode))) && (
               <div className="task-info-section">
                 <h3 className="section-title">Task Information</h3>
 
@@ -596,17 +600,19 @@ export default function TaskFormDrawer({
                 {/* Show assignment inputs only if not rejected */}
                 {formData.status !== "closed" && (
                   <>
-                    <div className="form-group">
-                      <label>Assign Employees</label>
-                      <EmployeeMultiSelect
-                        employees={selectableEmployees}
-                        selectedCodes={formData.assignee_codes}
-                        onChange={handleAssigneesChange}
-                        loading={employeesLoading}
-                        placeholder="Select employees to assign..."
-                        disabled={isEmployee}
-                      />
-                    </div>
+                    {!isClient && (
+                      <div className="form-group">
+                        <label>Assign Employees</label>
+                        <EmployeeMultiSelect
+                          employees={selectableEmployees}
+                          selectedCodes={formData.assignee_codes}
+                          onChange={handleAssigneesChange}
+                          loading={employeesLoading}
+                          placeholder="Select employees to assign..."
+                          disabled={isEmployee}
+                        />
+                      </div>
+                    )}
 
                     <div className="form-grid-2">
                       <div className="form-group">
@@ -665,7 +671,6 @@ export default function TaskFormDrawer({
                           <option value="open">Open (Assigned)</option>
                           <option value="pending">Pending (On Hold / In Review)</option>
                           <option value="in_progress">In Progress</option>
-                          <option value="completed">Completed</option>
                           <option value="closed">Closed</option>
                         </select>
                       </div>
@@ -673,18 +678,7 @@ export default function TaskFormDrawer({
                   </>
                 )}
 
-                {mode === "edit" && formData.status !== "closed" && (
-                  <div className="form-group">
-                    <label>Progress (%)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={formData.percent_complete}
-                      onChange={(e) => handleFieldChange("percent_complete", Number(e.target.value))}
-                    />
-                  </div>
-                )}
+
               </div>
             )}
 

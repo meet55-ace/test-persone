@@ -21,19 +21,47 @@ import {
   findIdByCode,
   makeUniqueCode
 } from './projectHelpers.js';
+import fs from 'fs';
+import path from 'path';
+
 const router = Router({
   mergeParams: true
 });
-// const uploadDir = path.resolve('uploads/tasks');
-// fs.mkdirSync(uploadDir, { recursive: true });
-const storage = new CloudinaryStorage({
-  cloudinary,
-  params: async (req, file) => ({
-    folder: "hrm-system-doc/tasks",
-    resource_type: "auto",
-    public_id: `${Date.now()}-${makeUniqueCode()}`,
-  }),
-});
+
+const isCloudinaryConfigured = 
+  process.env.CLOUDINARY_CLOUD_NAME && 
+  process.env.CLOUDINARY_CLOUD_NAME !== 'hrm-system' && 
+  process.env.CLOUDINARY_CLOUD_NAME !== '' &&
+  process.env.CLOUDINARY_API_KEY && 
+  process.env.CLOUDINARY_API_SECRET;
+
+let storage;
+
+if (isCloudinaryConfigured) {
+  storage = new CloudinaryStorage({
+    cloudinary,
+    params: async (req, file) => ({
+      folder: "hrm-system-doc/tasks",
+      resource_type: "auto",
+      public_id: `${Date.now()}-${makeUniqueCode()}`,
+    }),
+  });
+} else {
+  const uploadDir = path.resolve('uploads');
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+
+  storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, 'uploads');
+    },
+    filename: (req, file, cb) => {
+      cb(null, `${Date.now()}-${makeUniqueCode()}-${file.originalname}`);
+    }
+  });
+}
+
 const upload = multer({
   storage,
   limits: {
@@ -104,9 +132,7 @@ router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'project_mana
   if (!task_name) return res.status(400).json({
     error: 'Task name is required'
   });
-  const isClient = req.user.role === 'client';
-  // Clients are forced to default status 'pending' (Pending Admin Review)
-  const finalStatus = isClient ? 'pending' : status;
+  const finalStatus = status || 'open';
   if (!validStatuses.has(finalStatus)) return res.status(400).json({
     error: 'Invalid task status'
   });
@@ -115,32 +141,38 @@ router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'project_mana
   });
   const conn = await pool.getConnection();
   try {
+    const isClient = req.user.role === 'client';
     const list = await listId(task_list_code, req.projectId, conn);
     if (task_list_code && !list) return res.status(400).json({
       error: 'Task list not found'
     });
-    // Clients cannot specify assignees; automatically assign ALL project users
     let assigneeIds = [];
     if (isClient) {
       const [puRows] = await conn.query('SELECT DISTINCT employee_id FROM project_users WHERE project_id = ?', [req.projectId]);
       assigneeIds = puRows.map((r) => r.employee_id);
     } else {
-      const codes = [...new Set(assignee_codes?.length ? assignee_codes : (owner_code ? [owner_code] : []))];
-      if (codes.length) {
+      const codes = assignee_codes && Array.isArray(assignee_codes) ? [...new Set(assignee_codes)] : [];
+      if (codes.length > 0) {
         const [rows] = await conn.query(`SELECT id, unique_code FROM employees WHERE unique_code IN (${codes.map(() => '?').join(',')})`, codes);
         if (rows.length !== codes.length) return res.status(400).json({
           error: 'One or more assignees not found'
         });
         assigneeIds = rows.map((r) => r.id);
+      } else {
+        const fallbackCodes = owner_code ? [owner_code] : [];
+        if (fallbackCodes.length > 0) {
+          const [rows] = await conn.query(`SELECT id, unique_code FROM employees WHERE unique_code IN (${fallbackCodes.map(() => '?').join(',')})`, fallbackCodes);
+          assigneeIds = rows.map((r) => r.id);
+        }
       }
     }
     const unique_code = makeUniqueCode();
     await conn.beginTransaction();
     const ownerId = assigneeIds[0] ?? null;
-    const finalStartDate = isClient ? null : toDate(start_date);
-    const finalDueDate = isClient ? null : toDate(due_date);
-    const finalPriority = isClient ? 'none' : (priority || 'none');
-    const percentComplete = ['completed', 'closed'].includes(finalStatus) ? 100 : 0;
+    const finalStartDate = toDate(start_date);
+    const finalDueDate = toDate(due_date);
+    const finalPriority = priority || 'none';
+    const percentComplete = ['closed'].includes(finalStatus) ? 100 : 0;
     const finalClientId = isClient ? req.user.client_id : null;
     const [result] = await conn.query(`INSERT INTO tasks (unique_code,project_id,task_list_id,task_name,description,owner_id,start_date,due_date,priority,status,percent_complete,client_id) 
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -164,6 +196,12 @@ router.post('/', verifyToken, requireRole('admin', 'client', 'pm', 'project_mana
       await notifyTaskAssignees(result.insertId, 'New Task Assigned', `You have been assigned to task "${task_name}".`, null, conn);
     }
     await conn.commit();
+    try {
+      const { notifyTaskCreated } = await import('../../helpers/emailNotifications.js');
+      notifyTaskCreated(result.insertId, req.user);
+    } catch (e) {
+      console.error('Email notification failed for task creation:', e);
+    }
     res.status(201).json({
       message: 'Task created successfully',
       task: {
@@ -375,26 +413,23 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
     if (!task) return res.status(404).json({
       error: 'Task not found'
     });
+    const [oldAssignees] = await conn.query(
+      'SELECT e.unique_code FROM task_assignees ta JOIN employees e ON e.id = ta.employee_id WHERE ta.task_id = ?',
+      [id]
+    );
+    const oldAssigneeCodes = oldAssignees.map(r => r.unique_code);
     const list = await listId(task_list_code, task.project_id, conn);
     if (task_list_code && !list) return res.status(400).json({
       error: 'Task list not found'
     });
     const isClient = req.user.role === 'client';
     if (isClient) {
-      // Clients can only update if task is still pending admin review (status: pending, no assignees)
-      if (task.status !== 'pending' || task.assignee_count > 0) {
+      const [[taskOwner]] = await conn.query('SELECT client_id FROM tasks WHERE id = ?', [id]);
+      if (!taskOwner || taskOwner.client_id !== req.user.client_id) {
         return res.status(403).json({
-          error: 'Forbidden: You cannot modify this task after it has been approved/assigned by Admin'
+          error: 'Forbidden: You cannot modify this task because you did not add it'
         });
       }
-      await conn.beginTransaction();
-      await conn.query('UPDATE tasks SET task_name = ?, description = ? WHERE id = ?',
-        [task_name, description || null, id]);
-      await notifyAdmins('Client Task Request Updated', `Client "${req.user.user_name}" has updated task request "${task_name}".`, conn);
-      await conn.commit();
-      return res.json({
-        message: 'Task updated successfully'
-      });
     }
     const isEmployee = req.user.user_type === 'user' && req.user.role !== 'pm' && req.user.role !== 'project_manager';
     if (isEmployee) {
@@ -410,16 +445,26 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
       }
       await conn.beginTransaction();
       await conn.query('UPDATE tasks SET status = ?, percent_complete = ? WHERE id = ?',
-        [status || task.status, percent_complete ?? (['completed', 'closed'].includes(status) ? 100 : task.percent_complete), id]);
+        [status || task.status, percent_complete ?? (['closed'].includes(status) ? 100 : task.percent_complete), id]);
       // Notify Admin
       await notifyAdmins('Task Status Updated by Employee', `Employee "${req.user.user_name}" has updated task "${task.task_name}" status to "${status}".`, conn);
       await conn.commit();
+
+      if (status && status !== task.status) {
+        try {
+          const { notifyTaskStatusChanged } = await import('../../helpers/emailNotifications.js');
+          await notifyTaskStatusChanged(id, task.status, status, req.user);
+        } catch (e) {
+          console.error('Email status update failed:', e);
+        }
+      }
+
       return res.json({
         message: 'Task updated successfully'
       });
     }
     // Admin updates
-    const codes = assignee_codes ? [...new Set(assignee_codes)] : (owner_code ? [owner_code] : null);
+    const codes = isClient ? null : (assignee_codes ? [...new Set(assignee_codes)] : (owner_code ? [owner_code] : null));
     let assigneeIds = null;
     if (codes) {
       if (codes.length) {
@@ -433,7 +478,7 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
       }
     }
     await conn.beginTransaction();
-    const updateParams = [task_name, description || null, list, toDate(start_date), toDate(due_date), priority || 'none', status, percent_complete ?? (['completed', 'closed'].includes(status) ? 100 : 0), id];
+    const updateParams = [task_name, description || null, list, toDate(start_date), toDate(due_date), priority || 'none', status, percent_complete ?? (['closed'].includes(status) ? 100 : 0), id];
     if (assigneeIds !== null) {
       await conn.query('UPDATE tasks SET task_name=?,description=?,task_list_id=?,start_date=?,due_date=?,priority=?,status=?,percent_complete=?,owner_id=? WHERE id=?', [...updateParams.slice(0, 8), assigneeIds[0] ?? null, id]);
     } else {
@@ -470,6 +515,26 @@ router.put('/:taskCode', verifyToken, requireRole('admin', 'client', 'user', 'em
       }
     }
     await conn.commit();
+    try {
+      const emailNotif = await import('../../helpers/emailNotifications.js');
+      if (status && status !== task.status) {
+        emailNotif.notifyTaskStatusChanged(id, task.status, status, req.user);
+      }
+      if (priority && priority !== task.priority) {
+        emailNotif.notifyTaskPriorityChanged(id, task.priority, priority, req.user);
+      }
+      if (due_date && toDate(due_date) !== toDate(task.due_date)) {
+        emailNotif.notifyTaskDueDateChanged(id, task.due_date, due_date, req.user);
+      }
+      if (codes) {
+        const newlyAssigned = codes.filter(c => !oldAssigneeCodes.includes(c));
+        if (newlyAssigned.length > 0) {
+          emailNotif.notifyTaskAssigned(id, newlyAssigned);
+        }
+      }
+    } catch (e) {
+      console.error('Email notifications failed for task update:', e);
+    }
     res.json({
       message: 'Task updated successfully'
     });
@@ -488,7 +553,7 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
     status
   } = req.body;
   if (!validStatuses.has(status)) return res.status(400).json({
-    error: 'status must be open, pending, in_progress, completed, or closed'
+    error: 'status must be open, pending, in_progress, or closed'
   });
   try {
     const id = req.taskId;
@@ -508,7 +573,7 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
         });
       }
     }
-    const [r] = await pool.query('UPDATE tasks SET status=?,percent_complete=IF(? IN (\'completed\',\'closed\'),100,percent_complete) WHERE id=?', [status, status, id]);
+    const [r] = await pool.query('UPDATE tasks SET status=?,percent_complete=IF(? IN (\'closed\'),100,percent_complete) WHERE id=?', [status, status, id]);
     if (!r.affectedRows) return res.status(404).json({
       error: 'Task not found'
     });
@@ -518,12 +583,18 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
       if (status === 'in_progress') {
         await notifyTaskClient(id, 'Task Started', `Work has started on task "${task.task_name}" by employee "${userName}".`);
         await notifyAdmins('Task Started', `Employee "${userName}" has started work on task "${task.task_name}".`);
-      } else if (status === 'completed') {
+      } else if (status === 'closed') {
         await notifyTaskClient(id, 'Task Completed', `Task "${task.task_name}" has been completed!`);
         await notifyAdmins('Task Completed', `Employee "${userName}" has completed task "${task.task_name}".`);
       } else {
         await notifyTaskClient(id, 'Task Status Updated', `Status of task "${task.task_name}" was updated to "${status}".`);
         await notifyAdmins('Task Status Updated', `User "${userName}" updated status of task "${task.task_name}" to "${status}".`);
+      }
+      try {
+        const { notifyTaskStatusChanged } = await import('../../helpers/emailNotifications.js');
+        notifyTaskStatusChanged(id, task.status, status, req.user);
+      } catch (e) {
+        console.error('Email status update failed:', e);
       }
     }
     res.json({
@@ -536,7 +607,7 @@ router.patch('/:taskCode/status', verifyToken, checkTaskAccess, async (req, res)
     });
   }
 });
-router.delete('/:taskCode', verifyToken, requireRole('admin', 'client', 'pm', 'project_manager', 'user', 'employee'), checkTaskAccess, async (req, res) => {
+router.delete('/:taskCode', verifyToken, requireRole('admin', 'client', 'pm', 'project_manager'), checkTaskAccess, async (req, res) => {
   const isClient = req.user.role === 'client';
   const id = req.taskId;
   try {
@@ -548,9 +619,10 @@ router.delete('/:taskCode', verifyToken, requireRole('admin', 'client', 'pm', 'p
       error: 'Task not found'
     });
     if (isClient) {
-      if (task.status !== 'pending' || task.assignee_count > 0) {
+      const [[taskOwner]] = await pool.query('SELECT client_id FROM tasks WHERE id = ?', [id]);
+      if (!taskOwner || taskOwner.client_id !== req.user.client_id) {
         return res.status(403).json({
-          error: 'Forbidden: You cannot delete this task after it has been approved/assigned by Admin'
+          error: 'Forbidden: You cannot delete this task because you did not add it'
         });
       }
       await notifyAdmins('Client Task Request Deleted', `Client "${req.user.user_name}" has deleted task request "${task.task_name}".`);
@@ -592,7 +664,9 @@ router.post(
       console.log(req.file);
 
       const public_id = req.file.filename;
-      const file_path = req.file.path;
+      const file_path = isCloudinaryConfigured
+        ? req.file.path
+        : `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
       const resource_type = req.file.mimetype.startsWith("image/")
         ? "image"
         : req.file.mimetype.startsWith("video/")
@@ -621,6 +695,14 @@ router.post(
           resource_type,
         ]
       );
+
+      // Send email notification for document upload
+      try {
+        const { notifyNewDocument } = await import('../../helpers/emailNotifications.js');
+        notifyNewDocument(id, req.file.originalname, req.user);
+      } catch (e) {
+        console.error('Email document upload notification failed:', e);
+      }
 
       res.status(201).json({
         message: "File uploaded successfully",
@@ -665,13 +747,26 @@ router.delete(
         });
       }
 
-      if (file.public_id) {
-        await cloudinary.uploader.destroy(
-          file.public_id,
-          {
-            resource_type: file.resource_type || "image",
+      if (isCloudinaryConfigured) {
+        if (file.public_id) {
+          await cloudinary.uploader.destroy(
+            file.public_id,
+            {
+              resource_type: file.resource_type || "image",
+            }
+          );
+        }
+      } else {
+        try {
+          if (file.public_id) {
+            const localPath = path.join('uploads', file.public_id);
+            if (fs.existsSync(localPath)) {
+              fs.unlinkSync(localPath);
+            }
           }
-        );
+        } catch (unlinkErr) {
+          console.error('Failed to delete local file:', unlinkErr);
+        }
       }
 
       await pool.query(
@@ -770,6 +865,12 @@ router.post('/:taskCode/comments', verifyToken, checkTaskAccess, async (req, res
     } else if (req.user.user_type === 'admin') {
       await notifyTaskClient(id, 'Admin Comment on Task', `Admin "${userName}" commented on task "${taskName}".`);
       await notifyTaskAssignees(id, 'Admin Comment on Task', `Admin "${userName}" commented on task "${taskName}".`);
+    }
+    try {
+      const { notifyNewComment } = await import('../../helpers/emailNotifications.js');
+      notifyNewComment(id, comment_text, req.user);
+    } catch (e) {
+      console.error('Email comment notification failed:', e);
     }
     res.status(201).json({
       message: 'Comment added successfully',

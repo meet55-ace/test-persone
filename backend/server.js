@@ -39,8 +39,8 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json()); // lets req.body work for JSON requests
-// app.use('/uploads', express.static('uploads'));
+app.use(express.json());
+app.use('/uploads', express.static('uploads'));
 
 app.use('/api/auth', authRouter); // so POST /login becomes POST /api/auth/login
 app.use('/api/employees', employeesRouter);
@@ -69,4 +69,27 @@ app.get('/api/test-admin-only', verifyToken, requireRole('admin'), (req, res) =>
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
+});
+
+// Daily Task Reminders Scheduler
+import { sendDailyReminders } from './helpers/emailNotifications.js';
+let lastRemindersDate = null;
+setInterval(() => {
+  const now = new Date();
+  const dateStr = now.toDateString();
+  if (now.getHours() >= 9 && lastRemindersDate !== dateStr) {
+    lastRemindersDate = dateStr;
+    sendDailyReminders().catch(err => console.error('Daily Reminders Error:', err));
+  }
+}, 60000);
+
+// Add admin route to trigger reminders manually
+app.post('/api/test-reminders', verifyToken, requireRole('admin'), async (req, res) => {
+  try {
+    await sendDailyReminders();
+    res.json({ message: 'Daily reminders triggered manually' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
 });

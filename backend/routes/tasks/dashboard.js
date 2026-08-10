@@ -23,11 +23,11 @@ router.get('/', verifyToken, async (req, res) => {
       [projectId]
     );
 
-    // 2) Overdue Work Items — tasks past due_date and not completed/closed
+    // 2) Overdue Work Items — tasks past due_date and not closed
     const [overdueTasks] = await pool.query(
       `SELECT t.id, t.task_name, t.due_date, CONCAT(e.first_name, ' ', e.last_name) AS owner_name
        FROM tasks t LEFT JOIN employees e ON e.id = t.owner_id
-       WHERE t.project_id = ? AND t.due_date < ? AND t.status NOT IN ('completed', 'closed')
+       WHERE t.project_id = ? AND t.due_date < ? AND t.status != 'closed'
        ORDER BY t.due_date ASC`,
       [projectId, today]
     );
@@ -37,9 +37,9 @@ router.get('/', verifyToken, async (req, res) => {
       `SELECT
          e.id AS employee_id,
          CONCAT(e.first_name, ' ', e.last_name) AS user_name,
-         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.due_date < ? AND t.status NOT IN ('completed','closed')) AS tasks_overdue,
+         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.due_date < ? AND t.status != 'closed') AS tasks_overdue,
          (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.due_date = ?) AS tasks_today,
-         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.status NOT IN ('completed','closed')) AS tasks_all_open
+         (SELECT COUNT(*) FROM tasks t WHERE t.owner_id = e.id AND t.project_id = ? AND t.status != 'closed') AS tasks_all_open
        FROM project_users pu
        JOIN employees e ON e.id = pu.employee_id
        WHERE pu.project_id = ?

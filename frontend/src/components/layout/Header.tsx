@@ -17,7 +17,10 @@ import {
 
 import { logout } from "@/lib/auth";
 import useAuth from "@/hooks/useAuth";
-// import { api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { setUser } from "@/lib/storage";
+import { useEffect } from "react";
+import type { User as UserType } from "@/types/user";
 
 
 import "@/styles/header.css";
@@ -32,6 +35,19 @@ import "@/styles/header.css";
 
 export default function Header() {
     const { user, loading } = useAuth();
+
+    useEffect(() => {
+        if (loading || !user) return;
+        api<{ user: UserType }>("/auth/profile")
+            .then((res) => {
+                if (res.user) {
+                    setUser(res.user);
+                }
+            })
+            .catch((err) => {
+                console.error("Failed to sync profile:", err);
+            });
+    }, [loading, user]);
 
     const [mobileMenu, setMobileMenu] = useState(false);
     const [profileDropdown, setProfileDropdown] = useState(false);
@@ -86,7 +102,7 @@ export default function Header() {
                 <span>Employees</span>
               </Link>
             )}
-            {(user?.user_type === "admin" || user?.role === "client" || user?.role === "pm") && (
+            {(user?.user_type === "admin" || user?.role === "client" || user?.role === "pm" || user?.role === "employee" || user?.user_type === "user") && (
               <Link href="/projects" className="nav-link">
                 <span>Projects</span>
               </Link>
@@ -150,7 +166,7 @@ export default function Header() {
             {user?.user_type === "admin" && (
               <Link href="/employees">Employees</Link>
             )}
-            {(user?.user_type === "admin" || user?.role === "client" || user?.role === "pm") && (
+            {(user?.user_type === "admin" || user?.role === "client" || user?.role === "pm" || user?.role === "employee" || user?.user_type === "user") && (
               <Link href="/projects">Projects</Link>
             )}
 

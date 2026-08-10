@@ -6,7 +6,7 @@ const router = Router({ mergeParams: true });
 router.get("/", verifyToken, async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT tl.unique_code, tl.name, tl.sort_order, tl.is_completed_list, (SELECT COUNT(*) FROM tasks t WHERE t.task_list_id=tl.id) AS tasks_total, (SELECT COUNT(*) FROM tasks t WHERE t.task_list_id=tl.id AND t.status='completed') AS tasks_completed FROM task_lists tl WHERE tl.project_id=? ORDER BY tl.sort_order, tl.id`,
+      `SELECT tl.unique_code, tl.name, tl.sort_order, tl.is_completed_list, (SELECT COUNT(*) FROM tasks t WHERE t.task_list_id=tl.id) AS tasks_total, (SELECT COUNT(*) FROM tasks t WHERE t.task_list_id=tl.id AND t.status='closed') AS tasks_completed FROM task_lists tl WHERE tl.project_id=? ORDER BY tl.sort_order, tl.id`,
       [req.projectId],
     );
     res.json(rows);
@@ -15,7 +15,7 @@ router.get("/", verifyToken, async (req, res) => {
     res.status(500).json({ error: "Failed to fetch task lists" });
   }
 });
-router.post("/", verifyToken, requireRole("admin"), async (req, res) => {
+router.post("/", verifyToken, requireRole("admin", "client", "pm", "project_manager"), async (req, res) => {
   if (!req.body.name)
     return res.status(400).json({ error: "Task list name is required" });
   try {
@@ -50,7 +50,7 @@ router.post("/", verifyToken, requireRole("admin"), async (req, res) => {
 router.put(
   "/:taskListCode",
   verifyToken,
-  requireRole("admin"),
+  requireRole("admin", "client", "pm", "project_manager"),
   async (req, res) => {
     try {
       const { name, sort_order, is_completed_list } = req.body;
@@ -76,7 +76,7 @@ router.put(
 router.delete(
   "/:taskListCode",
   verifyToken,
-  requireRole("admin"),
+  requireRole("admin", "client", "pm", "project_manager"),
   async (req, res) => {
     try {
       const [r] = await pool.query(

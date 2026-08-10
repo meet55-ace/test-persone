@@ -10,7 +10,7 @@ import TaskActions from "./TaskActions";
 
 import { formatDateDMY } from "@/lib/utils";
 
-import type { Task } from "@/types/task";
+import type { Task, TaskStatus as TaskStatusType } from "@/types/task";
 import type { TaskListItem } from "@/lib/taskList";
 
 type Props = {
@@ -23,6 +23,8 @@ type Props = {
   loading?: boolean;
   isClient?: boolean;
   isEmployee?: boolean;
+  currentUserCode?: string;
+  userRole?: string;
 
   onAssignClick: (task: Task) => void;
   onDeleteClick: (task: Task) => void;
@@ -36,6 +38,7 @@ type Props = {
   onAddTaskClick: (projectCode: string, taskListCode: string) => void;
 
   onEditTaskClick: (taskCode: string) => void;
+  onStatusChange?: (taskCode: string, newStatus: TaskStatusType) => void;
 };
 
 export default function TaskTable({
@@ -45,6 +48,8 @@ export default function TaskTable({
 
   isClient = false,
   isEmployee = false,
+  currentUserCode,
+  userRole: _userRole,
 
   onAssignClick,
   onDeleteClick,
@@ -53,6 +58,7 @@ export default function TaskTable({
   onDeleteTaskList,
   onAddTaskClick,
   onEditTaskClick,
+  onStatusChange,
 }: Props) {
   if (loading) {
     return <div className="task-empty">Loading...</div>;
@@ -175,7 +181,7 @@ export default function TaskTable({
                   <td />
                 </tr>
 
-                {!isClient && !isEmployee && (
+                {!isEmployee && (
                   <tr className="task-list-quick-row">
                     <td />
                     <td colSpan={7}>
@@ -258,7 +264,30 @@ export default function TaskTable({
                     </td>
 
                     <td>
-                      <TaskStatus status={task.status} />
+                      {!isClient && (!isEmployee || task.assignees?.some(a => a.unique_code === currentUserCode)) ? (
+                        <select
+                          value={task.status}
+                          className={`task-status ${task.status}`}
+                          style={{
+                            border: "none",
+                            cursor: "pointer",
+                            outline: "none",
+                            fontFamily: "inherit",
+                            fontWeight: 600,
+                            paddingRight: "8px",
+                            WebkitAppearance: "menulist",
+                            MozAppearance: "menulist",
+                          }}
+                          onChange={(e) => onStatusChange?.(task.unique_code, e.target.value as TaskStatusType)}
+                        >
+                          <option value="open">Open</option>
+                          <option value="pending">Pending</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      ) : (
+                        <TaskStatus status={task.status} />
+                      )}
                     </td>
 
                     <td>{formatDateDMY(task.start_date)}</td>
@@ -266,12 +295,13 @@ export default function TaskTable({
                     <td>{formatDateDMY(task.due_date)}</td>
 
                     <td>
-                      {!isClient || task.status === "pending" ? (
+                      {!isClient || task.client_unique_code === currentUserCode || task.status === "pending" ? (
                         <TaskActions
                           uniqueCode={task.unique_code}
                           onEdit={() => onEditTaskClick(task.unique_code)}
                           onDelete={() => onDeleteClick(task)}
                           showDelete={!isEmployee}
+                          showEdit={!isEmployee}
                         />
                       ) : (
                         <span

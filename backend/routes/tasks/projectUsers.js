@@ -58,6 +58,13 @@ router.post('/', verifyToken, requireRole('admin', 'pm'), async (req, res) => {
         await pool.query('UPDATE user SET role = ? WHERE user_code = ?', ['pm', code]);
       }
     }
+    // Send email notification
+    try {
+      const { notifyProjectUserAdded } = await import('../../helpers/emailNotifications.js');
+      notifyProjectUserAdded(req.params.projectCode, employee_codes);
+    } catch (e) {
+      console.error('Email notification failed:', e);
+    }
     res.status(201).json({ message: 'User(s) added to project successfully' });
   } catch (err) {
     console.error(err);

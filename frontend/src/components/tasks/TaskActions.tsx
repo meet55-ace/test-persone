@@ -8,9 +8,10 @@ type Props = {
   onEdit: () => void;
   onDelete?: () => void;
   showDelete?: boolean;
+  showEdit?: boolean;
 };
 
-export default function TaskActions({ uniqueCode, onEdit, onDelete, showDelete = true }: Props) {
+export default function TaskActions({ uniqueCode, onEdit, onDelete, showDelete = true, showEdit = true }: Props) {
   return (
     <div className="table-actions">
       <Link
@@ -21,15 +22,17 @@ export default function TaskActions({ uniqueCode, onEdit, onDelete, showDelete =
         <Eye size={18} />
       </Link>
 
-      <button
-        type="button"
-        className="edit-btn"
-        title="Edit Task"
-        onClick={onEdit}
-        aria-label="Edit Task"
-      >
-        <Pencil size={18} />
-      </button>
+      {showEdit && (
+        <button
+          type="button"
+          className="edit-btn"
+          title="Edit Task"
+          onClick={onEdit}
+          aria-label="Edit Task"
+        >
+          <Pencil size={18} />
+        </button>
+      )}
 
       {showDelete && onDelete && (
         <button

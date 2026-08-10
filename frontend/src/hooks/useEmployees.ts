@@ -16,6 +16,12 @@ export default function useEmployees() {
       try {
         const user = getUser();
 
+        if (user?.role === "client" || user?.user_type === "client") {
+          setEmployees([]);
+          setLoading(false);
+          return;
+        }
+
         const response = await getEmployees();
 
         if (!Array.isArray(response)) {

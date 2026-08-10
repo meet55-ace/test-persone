@@ -28,6 +28,8 @@ export default function ViewTaskPage() {
   const router = useRouter();
 
   const { isAdmin, user } = useAuth();
+  const isPm = user?.role === "pm" || user?.role === "project_manager";
+  const isClient = user?.role === "client";
   const { task, setTask, loading, error } = useTask(uniqueCode);
 
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -243,7 +245,7 @@ export default function ViewTaskPage() {
             </div>
           </div>
 
-          {isAdmin && (
+          {(isAdmin || isPm || (isClient && task.client_unique_code === user?.user_code)) && (
             <div className="task-view-header-actions">
               <button
                 type="button"
@@ -564,8 +566,10 @@ export default function ViewTaskPage() {
                       Associated Documents
                     </h3>
                     {(isAdmin ||
+                      isPm ||
                       user?.role === "client" ||
-                      user?.role === "employee") && (
+                      user?.role === "employee" ||
+                      user?.user_type === "user") && (
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
@@ -714,7 +718,7 @@ export default function ViewTaskPage() {
                             </div>
                           </div>
 
-                          {isAdmin && (
+                          {(isAdmin || isPm) && (
                             <button
                               type="button"
                               onClick={() => handleFileDelete(file.unique_code)}
@@ -748,7 +752,7 @@ export default function ViewTaskPage() {
                 Assigned Employees ({assignees.length})
               </h3>
 
-              {isAdmin && (
+              {(isAdmin || isPm) && (
                 <button
                   type="button"
                   className="assignee-change-btn"
